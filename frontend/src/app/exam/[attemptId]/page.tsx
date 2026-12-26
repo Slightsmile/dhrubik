@@ -165,6 +165,11 @@ function ExamRunner({ attemptId }: { attemptId: string }) {
     void submit();
   }, [data, remainingMs, submit]);
 
+  // The server auto-submits an expired attempt when it is fetched — go to results.
+  useEffect(() => {
+    if (data?.session.attempt.status === "SUBMITTED") router.replace(`/results/${attemptId}`);
+  }, [data, attemptId, router]);
+
   // Desktop keyboard shortcuts: A–D or 1–4 to answer, ←/→ to move, M to mark.
   useEffect(() => {
     function onKey(e: KeyboardEvent) {

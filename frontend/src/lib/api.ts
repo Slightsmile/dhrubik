@@ -77,3 +77,21 @@ export function formatDate(iso: string): string {
 export function formatDuration(minutes: number): string {
   return minutes >= 60 ? `${Math.floor(minutes / 60)}h ${minutes % 60}m` : `${minutes}m`;
 }
+
+const SHORT_SUBJECT: Record<string, string> = {
+  "Bangla Language & Literature": "Bangla",
+  "English Language & Literature": "English",
+  "Geography, Environment & Disaster": "Geography",
+  "International Affairs": "International",
+  "Bangladesh Affairs": "Bangladesh",
+  "General Science": "Science",
+  "Computer & ICT": "Computer",
+  "Mathematical Reasoning": "Maths",
+  "Mental Ability": "Mental",
+  "Ethics & Good Governance": "Ethics",
+};
+
+/** Compact label for chart axes. */
+export function shortName(name: string): string {
+  return SHORT_SUBJECT[name] ?? (name.length > 16 ? `${name.slice(0, 15)}…` : name);
+}

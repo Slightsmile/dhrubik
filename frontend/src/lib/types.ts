@@ -90,3 +90,46 @@ export interface ExamConfigs {
   resetsAt: string;
   configs: ExamConfigView[];
 }
+
+// ── Results ──────────────────────────────────────────────────────────────────
+
+export interface BreakdownRow {
+  id: string;
+  name: string;
+  subjectId?: string;
+  subject?: string;
+  total: number;
+  correct: number;
+  incorrect: number;
+  unanswered: number;
+  /** Correct ÷ answered, as a percentage. */
+  accuracy: number;
+  score: number;
+}
+
+export interface ReviewAnswer {
+  questionId: string;
+  position: number;
+  question: string;
+  optionA: string;
+  optionB: string;
+  optionC: string;
+  optionD: string;
+  correctAnswer: Option;
+  selectedOption: Option | null;
+  isCorrect: boolean;
+  isMarkedForReview: boolean;
+  explanation: string;
+  isPlaceholder: boolean;
+  subjectId: string;
+  subject: string;
+  topicId: string;
+  topic: string;
+}
+
+export interface AttemptResult {
+  attempt: AttemptSummary;
+  marking: { marksCorrect: number; marksWrong: number; passPercentage: number };
+  breakdown: { subjects: BreakdownRow[]; topics: BreakdownRow[] };
+  answers: ReviewAnswer[];
+}

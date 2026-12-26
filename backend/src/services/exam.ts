@@ -1,31 +1,12 @@
-import { Prisma, type ExamConfig } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import { ApiError } from "../lib/errors";
-import { MODE_LABEL, toAttemptSummary, type ExamQuestion } from "../lib/examTypes";
-import { computeEndsAt, isAttemptExpired, isAttemptOpen, shuffle } from "../lib/examUtils";
+import { MODE_LABEL, toAttemptSummary, type AttemptSummary, type ExamQuestion } from "../lib/examTypes";
+import { computeEndsAt, isAttemptExpired, isAttemptOpen, shuffle, SUBMIT_GRACE_MS } from "../lib/examUtils";
 import { prisma } from "../lib/prisma";
 import type { ConfigMode, SaveAnswerInput } from "../lib/schemas";
+import { attemptWithAnswers, getOwnedAttempt, type AnswerWithQuestion } from "./attempt";
+import { submitExam } from "./results";
 import { countTodayAttempts, getPlanState, startOfDayInDhaka } from "./subscription";
-
-// Each answer together with its question text and subject/topic names.
-const questionInclude = {
-  question: {
-    include: { subject: { select: { id: true, name: true } }, topic: { select: { id: true, name: true } } },
-  },
-} as const satisfies Prisma.AttemptAnswerInclude;
-
-type AnswerWithQuestion = Prisma.AttemptAnswerGetPayload<{ include: typeof questionInclude }>;
-
-// Query args: an attempt plus its answers in exam order.
-const attemptWithAnswers = {
-  include: { answers: { include: questionInclude, orderBy: { position: "asc" } } },
-} as const satisfies Prisma.ExamAttemptDefaultArgs;
-
-export async function getOwnedAttempt(userId: string, attemptId: string) {
-  const attempt = await prisma.examAttempt.findUnique({ where: { id: attemptId }, ...attemptWithAnswers });
-  // 404 (not 403) so attempt ids of other users can't be probed.
-  if (!attempt || attempt.userId !== userId) throw new ApiError(404, "Exam attempt not found");
-  return attempt;
-}
 
 /** Question + option fields only — no answer key. */
 export function toExamQuestion(answer: AnswerWithQuestion): ExamQuestion {
@@ -59,19 +40,6 @@ export interface ExamConfigView {
   availableQuestions: number;
 }
 
-function toConfigView(config: ExamConfig, availableQuestions: number): ExamConfigView {
-  return {
-    mode: config.mode as ConfigMode,
-    questionCount: config.questionCount,
-    durationMinutes: config.durationMinutes,
-    marksCorrect: config.marksCorrect,
-    marksWrong: config.marksWrong,
-    passPercentage: config.passPercentage,
-    freeDailyLimit: config.freeDailyLimit,
-    availableQuestions,
-  };
-}
-
 /** Everything the dashboard needs to render the exam mode cards. */
 export async function getExamConfigs(userId: string) {
   const [configs, activeCount, plan, usedToday, inProgress] = await Promise.all([
@@ -89,12 +57,20 @@ export async function getExamConfigs(userId: string) {
     isActivePro: plan.isActivePro,
     usedToday,
     resetsAt: new Date(startOfDayInDhaka().getTime() + 24 * 60 * 60 * 1000),
-    configs: configs.map((c) => ({
-      ...toConfigView(c, activeCount),
-      usedToday: usedToday[c.mode as ConfigMode] ?? 0,
-      inProgressId:
-        inProgress.find((a) => a.mode === c.mode && !isAttemptExpired(a))?.id ?? null,
-    })),
+    configs: configs.map((c) => {
+      const view: ExamConfigView = {
+        mode: c.mode as ConfigMode,
+        questionCount: c.questionCount,
+        durationMinutes: c.durationMinutes,
+        marksCorrect: c.marksCorrect,
+        marksWrong: c.marksWrong,
+        passPercentage: c.passPercentage,
+        freeDailyLimit: c.freeDailyLimit,
+        availableQuestions: activeCount,
+      };
+      const live = inProgress.find((a) => a.mode === c.mode && !isAttemptExpired(a));
+      return { ...view, usedToday: usedToday[c.mode as ConfigMode] ?? 0, inProgressId: live?.id ?? null };
+    }),
   };
 }
 
@@ -102,7 +78,7 @@ export async function getExamConfigs(userId: string) {
  * Starts an exam: checks the plan / Free daily limit, draws a random set of
  * active questions matching the ExamConfig, and fixes `endsAt` on the server.
  */
-export async function startExam(userId: string, mode: ConfigMode) {
+export async function startExam(userId: string, mode: ConfigMode): Promise<AttemptSummary> {
   const config = await prisma.examConfig.findUnique({ where: { mode } });
   if (!config) throw new ApiError(404, `No exam configuration for ${mode}`);
 
@@ -149,25 +125,25 @@ export async function startExam(userId: string, mode: ConfigMode) {
   return toAttemptSummary(attempt, now);
 }
 
-/** Attempt state for the exam screen. Never contains answers or explanations. */
+/**
+ * Attempt state for the exam screen. Never contains answers or explanations.
+ * An expired attempt is auto-submitted on fetch and returned as SUBMITTED.
+ */
 export async function getExamSession(userId: string, attemptId: string) {
   const attempt = await getOwnedAttempt(userId, attemptId);
-  if (attempt.status === "SUBMITTED") {
-    throw new ApiError(409, "This exam has already been submitted", { attemptId }, "EXAM_SUBMITTED");
-  }
-  if (isAttemptOpen(attempt)) {
+
+  if (attempt.status !== "SUBMITTED" && isAttemptOpen(attempt)) {
     const config = await prisma.examConfig.findUnique({ where: { mode: attempt.mode as ConfigMode } });
     return {
       attempt: { ...toAttemptSummary(attempt), serverTime: new Date() },
-      config: config && {
-        marksCorrect: config.marksCorrect,
-        marksWrong: config.marksWrong,
-        passPercentage: config.passPercentage,
-      },
+      config: config && { marksCorrect: config.marksCorrect, marksWrong: config.marksWrong, passPercentage: config.passPercentage },
       questions: attempt.answers.map(toExamQuestion),
     };
   }
-  throw new ApiError(409, "Time is up — this exam is being submitted", { attemptId }, "EXAM_EXPIRED");
+
+  // Submitted already, or the clock ran out: finalise it and return the summary.
+  const submitted = attempt.status === "SUBMITTED" ? toAttemptSummary(attempt) : await submitExam(userId, attemptId);
+  return { attempt: { ...submitted, serverTime: new Date() }, questions: [] as ExamQuestion[] };
 }
 
 /** Real-time save of a selected option and/or the review flag. */
@@ -188,7 +164,10 @@ export async function saveAnswer(userId: string, attemptId: string, input: SaveA
         ...(input.isMarkedForReview !== undefined && { isMarkedForReview: input.isMarkedForReview }),
       },
     });
-    return { serverTime: new Date(), answer: { questionId: answer.questionId, selectedOption: answer.selectedOption, isMarkedForReview: answer.isMarkedForReview } };
+    return {
+      serverTime: new Date(),
+      answer: { questionId: answer.questionId, selectedOption: answer.selectedOption, isMarkedForReview: answer.isMarkedForReview },
+    };
   } catch (err) {
     if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2025") {
       throw new ApiError(404, "Question is not part of this exam");
@@ -197,12 +176,23 @@ export async function saveAnswer(userId: string, attemptId: string, input: SaveA
   }
 }
 
-/** Latest attempts, newest first. */
+/** Latest attempts, newest first. Expired in-progress attempts are auto-submitted. */
 export async function listAttempts(userId: string, limit = 20) {
+  await autoSubmitExpired(userId);
   const attempts = await prisma.examAttempt.findMany({
     where: { userId },
     orderBy: { startedAt: "desc" },
     take: Math.min(Math.max(limit, 1), 100),
   });
   return attempts.map((a) => toAttemptSummary(a));
+}
+
+/** Finalises every in-progress attempt that is past its end time + grace. */
+export async function autoSubmitExpired(userId: string) {
+  const stale = await prisma.examAttempt.findMany({
+    where: { userId, status: "IN_PROGRESS", endsAt: { lt: new Date(Date.now() - SUBMIT_GRACE_MS) } },
+    select: { id: true },
+  });
+  for (const { id } of stale) await submitExam(userId, id);
+  return stale.length;
 }

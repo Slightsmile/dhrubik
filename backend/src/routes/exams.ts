@@ -3,6 +3,7 @@ import { attemptIdSchema, saveAnswerSchema, startExamSchema, type SaveAnswerInpu
 import { currentUser, requireAuth } from "../middleware/auth";
 import { validate, validated } from "../middleware/validate";
 import { getExamConfigs, getExamSession, listAttempts, saveAnswer, startExam } from "../services/exam";
+import { getResult, submitExam } from "../services/results";
 
 const router = Router();
 
@@ -37,5 +38,16 @@ router.patch(
     res.json(await saveAnswer(currentUser(res).id, params.attemptId, body));
   },
 );
+
+router.post("/:attemptId/submit", validate({ params: attemptIdSchema }), async (_req, res) => {
+  const { params } = validated<unknown, { attemptId: string }>(res);
+  const attempt = await submitExam(currentUser(res).id, params.attemptId);
+  res.json({ attempt, redirect: `/results/${attempt.id}` });
+});
+
+router.get("/:attemptId/result", validate({ params: attemptIdSchema }), async (_req, res) => {
+  const { params } = validated<unknown, { attemptId: string }>(res);
+  res.json(await getResult(currentUser(res).id, params.attemptId));
+});
 
 export default router;

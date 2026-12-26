@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useAuth } from "./auth";
 
 /**
@@ -11,17 +11,18 @@ import { useAuth } from "./auth";
 export function useRequireUser(options: { adminOnly?: boolean } = {}) {
   const { status, user } = useAuth();
   const router = useRouter();
-  const pathname = usePathname();
   const adminOnly = options.adminOnly ?? false;
 
   useEffect(() => {
     if (status === "loading") return;
+    // Read the location at redirect time — a pathname hook would make every
+    // page under this gate dynamic under cacheComponents.
     if (status === "anon") {
-      router.replace(`/login?next=${encodeURIComponent(pathname)}`);
+      router.replace(`/login?next=${encodeURIComponent(window.location.pathname)}`);
       return;
     }
     if (adminOnly && user && user.role !== "ADMIN") router.replace("/dashboard");
-  }, [status, user, adminOnly, router, pathname]);
+  }, [status, user, adminOnly, router]);
 
   return {
     ready: status === "authed" && !!user && (!adminOnly || user.role === "ADMIN"),
