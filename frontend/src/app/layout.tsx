@@ -24,6 +24,19 @@ export const metadata: Metadata = {
   },
   description:
     "AI-powered BCS Preliminary online exam practice: full 100-question mocks, quick runs, a personal Mistake Vault and a study plan built from your results.",
+  // The navy mark vanishes on dark browser themes, so each scheme gets its own.
+  icons: {
+    icon: [
+      { url: "/logo-mark.svg", type: "image/svg+xml", media: "(prefers-color-scheme: light)" },
+      { url: "/logo-mark-dark.svg", type: "image/svg+xml", media: "(prefers-color-scheme: dark)" },
+    ],
+    apple: [
+      { url: "/apple-touch-icon.png", sizes: "180x180", media: "(prefers-color-scheme: light)" },
+      { url: "/apple-touch-icon-dark.png", sizes: "180x180", media: "(prefers-color-scheme: dark)" },
+    ],
+  },
+  // Lets Safari open the site full-screen once it is added to the home screen.
+  appleWebApp: { capable: true, statusBarStyle: "default", title: "Dhrubik" },
 };
 
 export const viewport: Viewport = {
@@ -37,6 +50,16 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className={`${inter.variable} ${bengali.variable} h-full antialiased`}>
       <body className="flex min-h-dvh flex-col">
         <AuthProvider>{children}</AuthProvider>
+        {/* Registers the service worker that makes the site installable and receives push.
+            Also captures Chrome's one-shot install event before React mounts, since
+            the install button only appears if it gets that event. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              `if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){})})}` +
+              `window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__dhrubikInstallPrompt=e})`,
+          }}
+        />
       </body>
     </html>
   );

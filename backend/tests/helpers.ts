@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { expect } from "vitest";
 import request from "supertest";
+import { generateVAPIDKeys } from "web-push";
 import type { AnswerOption } from "@prisma/client";
 import { createApp } from "../src/app";
 import { prisma } from "../src/lib/prisma";
@@ -8,6 +9,10 @@ import { prisma } from "../src/lib/prisma";
 process.env.NODE_ENV = "test";
 // Force the AI fallback path: no outbound calls from the test suite.
 process.env.GEMINI_API_KEY = "";
+// A throwaway VAPID pair, so the notification suite does not depend on the local .env.
+const vapid = generateVAPIDKeys();
+process.env.VAPID_PUBLIC_KEY = vapid.publicKey;
+process.env.VAPID_PRIVATE_KEY = vapid.privateKey;
 
 export const app = createApp();
 

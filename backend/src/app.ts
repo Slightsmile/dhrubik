@@ -10,6 +10,7 @@ import aiRoutes from "./routes/ai";
 import authRoutes from "./routes/auth";
 import examRoutes from "./routes/exams";
 import mistakeVaultRoutes from "./routes/mistakeVault";
+import notificationRoutes from "./routes/notifications";
 import profileRoutes from "./routes/profile";
 import questionRoutes from "./routes/questions";
 import subscriptionRoutes from "./routes/subscription";
@@ -44,6 +45,7 @@ export function createApp() {
   app.use("/api/questions", questionRoutes);
   app.use("/api/exams", examRoutes);
   app.use("/api/mistake-vault", mistakeVaultRoutes);
+  app.use("/api/notifications", notificationRoutes);
   app.use("/api/ai", aiRoutes);
   app.use("/api/admin", adminRoutes);
 

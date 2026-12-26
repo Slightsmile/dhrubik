@@ -8,6 +8,7 @@ import { useAuth } from "@/lib/auth";
 import { api, ApiError, formatDate, MODE_LABEL } from "@/lib/api";
 import type { AttemptSummary, ConfigMode, ExamConfigs } from "@/lib/types";
 import { Badge, Button, Card, PageLoader, buttonClasses } from "@/components/ui";
+import { InstallAppCard } from "@/components/InstallAppCard";
 import { useFetch } from "@/lib/useFetch";
 
 function resetTime(iso: string) {
@@ -71,6 +72,8 @@ export default function DashboardPage() {
           {user?.targetBcsBatch ? `Preparing for the ${user.targetBcsBatch}.` : "Set your target batch on your profile to tailor your plan."}
         </p>
       </header>
+
+      <InstallAppCard />
 
       {error && (
         <Card className="p-5 text-sm text-cherry">

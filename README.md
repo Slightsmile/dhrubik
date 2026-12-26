@@ -18,6 +18,7 @@ Built for the MARKORA SOLUTIONS technical assessment. Bangla and English content
 - [How it works](#how-it-works)
 - [Test credentials](#test-credentials)
 - [Testing](#testing)
+- [Installable app & notifications](#installable-app--notifications)
 - [Security](#security)
 - [Deployment](#deployment)
 - [Project layout](#project-layout)
@@ -36,7 +37,9 @@ Built for the MARKORA SOLUTIONS technical assessment. Bangla and English content
 | **Subscriptions** | Free plan with a daily exam limit; Pro via simulated bKash / SSLCommerz checkout |
 | **Admin** | CRUD for questions, subjects and topics; read-only users, subscriptions and results; exam settings |
 | **Landing page** | Public page at `/` — hero with a preview of the exam screen, exam rules, modes, features, how it works, Free vs Pro plans |
-| **Branding** | The Dhrubik logo (`Dhrubik Logo.png`) in every header; the mark alone is the app icon and favicon |
+| **Branding** | Dhrubik logo as vector art (SVG) in every header; the mark alone is the favicon and app icon, in light and dark variants |
+| **Installable app** | Web app manifest + service worker; an **Install app** button on the dashboard adds Dhrubik to a phone's home screen and opens full-screen |
+| **Push notifications** | Allow notifications on the dashboard; the server sends web push (VAPID) to each registered device, and a test notification confirms it works |
 
 ### Pages
 
@@ -294,6 +297,14 @@ erDiagram
         enum status "ACTIVE | MASTERED"
         datetime lastAttemptedAt
     }
+    User ||--o{ PushSubscription : "receives push on"
+    PushSubscription {
+        string userId FK
+        string endpoint UK "push service URL"
+        string p256dh "device key"
+        string auth "device key"
+        datetime createdAt
+    }
 ```
 
 ---
@@ -325,7 +336,16 @@ Base URL: `http://localhost:4000/api` (or `/api` through the frontend). Every re
 | Method | Path | Auth | Body | Notes |
 | --- | --- | --- | --- | --- |
 | GET | `/subscription/status` | 🔒 | — | Plan, per-mode `freeDailyLimit`, `usedToday`, `resetsAt` |
-| POST | `/subscription/checkout` | 🔒 | `{ paymentMethod: "SIMULATED_BKASH" \| "SIMULATED_SSLCOMMERZ" }` | `201 { message, subscription }`. Activates Pro for 30 days (extends an active subscription), records a unique `paymentRef` |
+| POST | `/subscription/checkout` | 🔒 | `{ paymentMethod: "SIMULATED_BKASH" \| "SIMULATED_SSLCOMMERZ" }` | `201 { message, subscription }`. Activates Pro for 30 days (extends an active subscription), records a unique `paymentRef`. Also pushes a confirmation to the user's devices |
+
+### Notifications (web push)
+
+| Method | Path | Auth | Body / Query | Notes |
+| --- | --- | --- | --- | --- |
+| GET | `/notifications/status` | 🔒 | — | `{ enabled, vapidPublicKey, devices }`. `enabled` is `false` until the server has VAPID keys |
+| POST | `/notifications/subscribe` | 🔒 | `{ endpoint, keys: { p256dh, auth } }` | Registers one device (the browser's push subscription). `201 { subscribed: true }`. `503 NOTIFICATIONS_DISABLED` without VAPID keys |
+| DELETE | `/notifications/subscription` | 🔒 | `?endpoint=` | Forgets one device. `{ subscribed: false, removed }` |
+| POST | `/notifications/test` | 🔒 | — | Sends a test notification to the caller's devices. `400 NO_SUBSCRIPTION` if none is registered, `502 PUSH_FAILED` if the push service refused |
 
 ### Question bank (public, read-only)
 
@@ -450,7 +470,7 @@ Created by `npm run db:seed`. The password for all three is **`Password123!`** (
 ```bash
 cd backend
 npm run test:unit          # 53 unit tests — no database needed
-npm run test               # 73 tests: unit + integration against PostgreSQL
+npm run test               # 79 tests: unit + integration against PostgreSQL
 npm run typecheck          # tsc --noEmit
 ```
 
@@ -463,8 +483,51 @@ npm run typecheck          # tsc --noEmit
 | `tests/unit/subscription.test.ts` | BST day boundary, JWT duration parsing |
 | `tests/integration/exam.flow.test.ts` | Auth, answer-key leak checks, real-time answers, auto-submit on expiry, concurrent submits, Free daily limit, Pro gating, vault `ACTIVE → MASTERED`, ownership |
 | `tests/integration/admin.test.ts` | Admin access control, question CRUD with Bangla, validation, in-use deletes, ExamConfig editing |
+| `tests/integration/notifications.test.ts` | Device registration and removal, ownership, validation, a test push to a non-existent device is reported as failed |
 
 The integration suite needs a migrated, seeded database at `DATABASE_URL` (it tells you exactly what to run if it cannot find one). It creates its own uniquely named users and removes them afterwards.
+
+---
+
+## Installable app & notifications
+
+Dhrubik is a **Progressive Web App**, so it installs on Android, iOS and desktop without an app store.
+
+| Piece | Where | What it does |
+| --- | --- | --- |
+| Manifest | `frontend/src/app/manifest.ts` | Name, theme, start page, icons (`any`, `maskable` for Android, `monochrome` for themed icons) |
+| Icons | `frontend/public/icon-*.png`, `apple-touch-icon*.png` | Generated from the SVG logos; the dark variants are used by dark-mode browser themes and iOS |
+| Service worker | `frontend/public/sw.js` | Receives pushes and shows notifications; network-first pages with an offline fallback (`/offline`) |
+| Install card | `frontend/src/components/InstallAppCard.tsx` | On the dashboard: **Install app** where the browser offers a dialog (Chrome, Edge, Samsung Internet), step-by-step instructions elsewhere (iOS, Firefox) |
+| Push backend | `backend/src/services/notifications.ts`, `routes/notifications.ts` | Stores each device's subscription and sends to it with `web-push` |
+
+**How a user gets notifications**
+
+1. Opens the dashboard and presses **Install app** (or adds the site to the home screen by hand).
+2. Presses **Allow**. The browser asks for notification permission and creates a push subscription; the frontend posts it to `POST /notifications/subscribe`.
+3. The server can now reach that device. Press **Send a test notification** to confirm; a Pro checkout also pushes a confirmation.
+
+**Setup**
+
+```bash
+cd backend
+npx web-push generate-vapid-keys      # copy both keys into .env
+```
+
+```dotenv
+VAPID_PUBLIC_KEY="…"
+VAPID_PRIVATE_KEY="…"                 # secret — never commit it
+VAPID_SUBJECT="mailto:you@example.com"
+```
+
+Without keys the app works normally; the dashboard simply reports that notifications aren't configured.
+
+Things that are easy to get wrong:
+
+- **Push needs HTTPS.** `localhost` works for development; a deployed site must be served over HTTPS or the browser will not offer notifications or installation.
+- **Only the VAPID keys that subscribed a device can reach it.** Changing keys invalidates every existing subscription — users have to allow notifications again.
+- **iOS** delivers push only to an app added to the home screen, on iOS 16.4 or later, and only after the user grants permission inside that app.
+- **Chrome shows its install dialog only after a short delay** and not at all in some embedded or automated browsers; the card then falls back to instructions.
 
 ---
 
@@ -490,7 +553,7 @@ The integration suite needs a migrated, seeded database at `DATABASE_URL` (it te
 | --- | --- |
 | Build | `npm ci && npm run build && npx prisma migrate deploy` |
 | Start | `npm start` (runs `node dist/index.js`) |
-| Environment | `DATABASE_URL`, `JWT_SECRET`, `FRONTEND_URL`, `NODE_ENV=production`, `PORT` (platform-provided), optional `GEMINI_API_KEY`, `GEMINI_MODEL` |
+| Environment | `DATABASE_URL`, `JWT_SECRET`, `FRONTEND_URL`, `NODE_ENV=production`, `PORT` (platform-provided), optional `GEMINI_API_KEY`, `GEMINI_MODEL`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (see [Installable app & notifications](#installable-app--notifications)) |
 
 Seed once after the first deploy: `npm run db:seed`. The app trusts one proxy hop (`trust proxy = 1`) so rate limiting sees real client IPs.
 
@@ -511,7 +574,8 @@ No CORS changes are needed for the browser: it only talks to the Vercel origin. 
 ```
 .
 ├── MARKORA_BCS_50_MCQ_Dataset.csv     # official 50 MCQs (UTF-8, BOM)
-├── Dhrubik Logo.png                 # brand logo (source file)
+├── Dhrubik Logo.png                   # brand logo (source file, light)
+├── Dark Mode Dhrubik Logo.png         # brand logo (source file, dark)
 ├── docker-compose.yml                 # local PostgreSQL
 ├── backend/
 │   ├── prisma/
@@ -526,18 +590,19 @@ No CORS changes are needed for the browser: it only talks to the Vercel origin. 
 │   │   ├── lib/                       # pure logic: scoring, exam timer, csv, auth, schemas…
 │   │   ├── middleware/                # auth, validate, rate limits
 │   │   ├── routes/                    # HTTP endpoints
-│   │   └── services/                  # exam, results, vault, history, ai, subscription
+│   │   └── services/                  # exam, results, vault, history, ai, subscription, notifications
 │   └── tests/                         # vitest unit + integration
 └── frontend/
+    ├── public/                        # sw.js (service worker), SVG logos, install / home-screen icons
     └── src/
         ├── app/                       # App Router pages
         │   ├── (app)/                 # dashboard, results, mistake-vault, ai, upgrade, profile
         │   ├── exam/[attemptId]/      # the exam engine
         │   ├── admin/                 # admin dashboard
-        │   ├── page.tsx                  # landing page
-│   ├── icon.png                   # app icon / favicon (Dhrubik mark)
-│   └── login · register
-        ├── public/                     # logo.png (mark + wordmark), logo-mark.png
-        ├── components/                # UI primitives, shell, logo, charts, review, admin panels
+        │   ├── page.tsx               # landing page
+        │   ├── manifest.ts            # web app manifest (installable app)
+        │   ├── offline/               # shown by the service worker when offline
+        │   └── login · register
+        ├── components/                # UI primitives, shell, logo, install card, charts, review, admin panels
         └── lib/                       # api client, auth context, hooks, types
 ```

@@ -72,6 +72,22 @@ export const vaultRetrySchema = z.object({
   count: z.number().int().min(1).max(50).default(20),
 });
 
+// ── Push notifications ───────────────────────────────────────────────────────
+
+// The browser's PushSubscription, serialised. `keys` are the per-device secrets
+// the push service needs to encrypt messages for this device.
+export const pushSubscribeSchema = z.object({
+  endpoint: z.url("endpoint must be a valid URL").max(2048),
+  keys: z.object({
+    p256dh: z.string().min(1).max(512),
+    auth: z.string().min(1).max(128),
+  }),
+});
+
+export const endpointQuerySchema = z.object({
+  endpoint: z.url().max(2048),
+});
+
 export const explainSchema = z.object({
   questionId: z.string().min(1, "questionId is required"),
   selectedOption: optionSchema.nullable().optional(),

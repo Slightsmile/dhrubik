@@ -15,6 +15,12 @@ const envSchema = z.object({
   // Optional: when empty the AI service runs in deterministic fallback mode.
   GEMINI_API_KEY: z.string().default(""),
   GEMINI_MODEL: z.string().default("gemini-flash-latest"),
+  // Optional: web push. Generate a pair with `npx web-push generate-vapid-keys`.
+  // With either key empty the notification feature is reported as off.
+  VAPID_PUBLIC_KEY: z.string().default(""),
+  VAPID_PRIVATE_KEY: z.string().default(""),
+  // How the push service can reach this server if something goes wrong.
+  VAPID_SUBJECT: z.string().default("mailto:admin@example.com"),
 });
 
 export type Env = z.infer<typeof envSchema>;

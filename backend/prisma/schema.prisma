@@ -33,17 +33,18 @@ enum PaymentMethod {
 }
 
 model User {
-  id            String         @id @default(cuid())
-  name          String
-  email         String         @unique
-  passwordHash  String
-  role          Role           @default(USER)
+  id             String         @id @default(cuid())
+  name           String
+  email          String         @unique
+  passwordHash   String
+  role           Role           @default(USER)
   targetBcsBatch String?
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
-  subscription  Subscription?
-  attempts      ExamAttempt[]
-  vaultItems    MistakeVault[]
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  subscription   Subscription?
+  attempts       ExamAttempt[]
+  vaultItems     MistakeVault[]
+  pushSubs       PushSubscription[]
 
   @@map("users")
 }
@@ -67,9 +68,9 @@ model Subscription {
 // ── Question bank ─────────────────────────────────────────────────────────────
 
 model Subject {
-  id        String    @id @default(cuid())
-  name      String    @unique
-  createdAt DateTime  @default(now())
+  id        String     @id @default(cuid())
+  name      String     @unique
+  createdAt DateTime   @default(now())
   topics    Topic[]
   questions Question[]
 
@@ -77,10 +78,10 @@ model Subject {
 }
 
 model Topic {
-  id        String    @id @default(cuid())
+  id        String     @id @default(cuid())
   subjectId String
   name      String
-  subject   Subject   @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  subject   Subject    @relation(fields: [subjectId], references: [id], onDelete: Cascade)
   questions Question[]
 
   @@unique([subjectId, name])
@@ -96,8 +97,8 @@ enum AnswerOption {
 }
 
 model Question {
-  id            String       @id @default(cuid())
-  externalId    String?      @unique
+  id            String          @id @default(cuid())
+  externalId    String?         @unique
   subjectId     String
   topicId       String
   question      String
@@ -107,12 +108,12 @@ model Question {
   optionD       String
   correctAnswer AnswerOption
   explanation   String
-  isPlaceholder Boolean      @default(false)
-  isActive      Boolean      @default(true)
-  createdAt     DateTime     @default(now())
-  updatedAt     DateTime     @updatedAt
-  subject       Subject      @relation(fields: [subjectId], references: [id])
-  topic         Topic        @relation(fields: [topicId], references: [id])
+  isPlaceholder Boolean         @default(false)
+  isActive      Boolean         @default(true)
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  subject       Subject         @relation(fields: [subjectId], references: [id])
+  topic         Topic           @relation(fields: [topicId], references: [id])
   answers       AttemptAnswer[]
   vaultItems    MistakeVault[]
 
@@ -151,22 +152,22 @@ enum AttemptStatus {
 }
 
 model ExamAttempt {
-  id               String          @id @default(cuid())
-  userId           String
-  mode             ExamMode
-  status           AttemptStatus   @default(IN_PROGRESS)
-  startedAt        DateTime        @default(now())
-  endsAt           DateTime
-  submittedAt      DateTime?
-  totalQuestions   Int             @default(0)
-  correctCount     Int             @default(0)
-  incorrectCount   Int             @default(0)
-  unansweredCount  Int             @default(0)
-  score            Float           @default(0)
-  percentage       Float           @default(0)
-  passed           Boolean         @default(false)
-  answers          AttemptAnswer[]
-  user             User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id              String          @id @default(cuid())
+  userId          String
+  mode            ExamMode
+  status          AttemptStatus   @default(IN_PROGRESS)
+  startedAt       DateTime        @default(now())
+  endsAt          DateTime
+  submittedAt     DateTime?
+  totalQuestions  Int             @default(0)
+  correctCount    Int             @default(0)
+  incorrectCount  Int             @default(0)
+  unansweredCount Int             @default(0)
+  score           Float           @default(0)
+  percentage      Float           @default(0)
+  passed          Boolean         @default(false)
+  answers         AttemptAnswer[]
+  user            User            @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, startedAt])
   @@index([userId, status])
@@ -175,15 +176,15 @@ model ExamAttempt {
 }
 
 model AttemptAnswer {
-  id                String       @id @default(cuid())
+  id                String        @id @default(cuid())
   attemptId         String
   questionId        String
   selectedOption    AnswerOption?
-  isMarkedForReview Boolean      @default(false)
+  isMarkedForReview Boolean       @default(false)
   isCorrect         Boolean?
-  position          Int          @default(0)
-  attempt           ExamAttempt  @relation(fields: [attemptId], references: [id], onDelete: Cascade)
-  question          Question     @relation(fields: [questionId], references: [id])
+  position          Int           @default(0)
+  attempt           ExamAttempt   @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  question          Question      @relation(fields: [questionId], references: [id])
 
   @@unique([attemptId, questionId])
   @@index([attemptId, position])
@@ -199,18 +200,35 @@ enum VaultStatus {
 }
 
 model MistakeVault {
-  id               String       @id @default(cuid())
-  userId           String
-  questionId       String
-  wrongCount       Int          @default(0)
-  status           VaultStatus  @default(ACTIVE)
-  lastAttemptedAt  DateTime     @default(now())
-  createdAt        DateTime     @default(now())
-  updatedAt        DateTime     @updatedAt
-  user             User         @relation(fields: [userId], references: [id], onDelete: Cascade)
-  question         Question     @relation(fields: [questionId], references: [id])
+  id              String      @id @default(cuid())
+  userId          String
+  questionId      String
+  wrongCount      Int         @default(0)
+  status          VaultStatus @default(ACTIVE)
+  lastAttemptedAt DateTime    @default(now())
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  user            User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  question        Question    @relation(fields: [questionId], references: [id])
 
   @@unique([userId, questionId])
   @@index([userId, status])
   @@map("mistake_vault")
+}
+
+// ── Push notifications ───────────────────────────────────────────────────────
+
+// One row per device (browser or phone) that has allowed notifications.
+model PushSubscription {
+  id        String   @id @default(cuid())
+  userId    String
+  // The push service's URL for this device; also the key used to unsubscribe.
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("push_subscriptions")
 }

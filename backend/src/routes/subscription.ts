@@ -5,6 +5,7 @@ import { prisma } from "../lib/prisma";
 import { checkoutSchema } from "../lib/schemas";
 import { currentUser, requireAuth } from "../middleware/auth";
 import { validate, validated } from "../middleware/validate";
+import { sendToUser } from "../services/notifications";
 import { countTodayAttempts, getPlanState, startOfDayInDhaka, subscriptionExpiry } from "../services/subscription";
 
 const router = Router();
@@ -73,6 +74,15 @@ router.post("/checkout", requireAuth, validate({ body: checkoutSchema }), async 
     update: data,
     create: { userId, ...data },
   });
+
+  // Tell the user's devices, if any have allowed notifications. Delivery must
+  // never decide whether checkout succeeded, so failures are only logged.
+  void sendToUser(userId, {
+    title: "Dhrubik Pro is active",
+    body: `Unlimited exams, the Mistake Vault and the AI coach until ${subscription.expiryDate.toLocaleDateString("en-GB", { day: "numeric", month: "long" })}.`,
+    url: "/dashboard",
+    tag: "dhrubik-pro",
+  }).catch((err: unknown) => console.warn("[push] pro confirmation not sent:", (err as Error).message));
 
   res.status(201).json({
     message: "Payment successful (simulated). You are now on Pro.",
