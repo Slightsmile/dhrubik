@@ -18,7 +18,7 @@ export function useRequireUser(options: { adminOnly?: boolean } = {}) {
     // Read the location at redirect time — a pathname hook would make every
     // page under this gate dynamic under cacheComponents.
     if (status === "anon") {
-      router.replace(`/login?next=${encodeURIComponent(window.location.pathname)}`);
+      router.replace("/login");
       return;
     }
     if (adminOnly && user && user.role !== "ADMIN") router.replace("/dashboard");

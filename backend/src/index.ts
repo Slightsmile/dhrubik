@@ -5,7 +5,7 @@ const env = getEnv();
 const app = createApp();
 
 const server = app.listen(env.PORT, () => {
-  console.log(`[api] MARKORA BCS API ready on http://localhost:${env.PORT} (${env.NODE_ENV})`);
+  console.log(`[api] Dhrubik BCS API ready on http://localhost:${env.PORT} (${env.NODE_ENV})`);
 });
 
 for (const signal of ["SIGTERM", "SIGINT"] as const) {

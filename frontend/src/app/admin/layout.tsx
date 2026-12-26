@@ -32,7 +32,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             <Link href="/dashboard" className="flex size-11 items-center justify-center rounded-full hover:bg-paper" aria-label="Back to the app">
               <ArrowLeft className="size-5" aria-hidden />
             </Link>
-            <span className="text-lg font-bold tracking-[0.18em]">MARKORA</span>
+            <span className="text-lg font-bold tracking-tight">Dhrubik</span>
             <Badge tone="moss">Admin</Badge>
           </div>
           <div className="flex items-center gap-2">

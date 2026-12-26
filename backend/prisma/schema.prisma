@@ -1,4 +1,4 @@
-// MARKORA BCS Preliminary Exam Platform — database schema
+// Dhrubik BCS Preliminary Exam Platform — database schema
 // PostgreSQL · Prisma ORM 6
 
 generator client {

@@ -19,8 +19,8 @@ const bengali = Noto_Sans_Bengali({
 
 export const metadata: Metadata = {
   title: {
-    default: "MARKORA — BCS Preliminary Practice",
-    template: "%s · MARKORA",
+    default: "Dhrubik — BCS Preliminary Practice",
+    template: "%s · Dhrubik",
   },
   description:
     "AI-powered BCS Preliminary online exam practice: full 100-question mocks, quick runs, a personal Mistake Vault and a study plan built from your results.",

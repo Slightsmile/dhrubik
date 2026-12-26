@@ -39,7 +39,7 @@ export async function signUp(label: string, options: { pro?: boolean } = {}): Pr
 
 /** Token for the seeded admin (see prisma/seed.ts). */
 export async function adminToken(): Promise<string> {
-  const res = await api("post", "/api/auth/login", undefined, { email: "admin@markora.test", password: SEED_PASSWORD });
+  const res = await api("post", "/api/auth/login", undefined, { email: "admin@dhrubik.test", password: SEED_PASSWORD });
   if (res.status !== 200) throw new Error(`admin login failed (${res.status}) — is the database seeded? Run: npm run db:seed`);
   return res.body.token;
 }

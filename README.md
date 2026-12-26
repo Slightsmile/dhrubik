@@ -1,4 +1,4 @@
-# MARKORA — AI-Powered BCS Preliminary Online Examination Platform
+# Dhrubik — AI-Powered BCS Preliminary Online Examination Platform
 
 A production-ready, mobile-first platform for practising the **BCS Preliminary** exam: a 100-question Full Mock and a 50-question Quick Run under real exam conditions (server-side timer, negative marking), a personal **Mistake Vault**, and a backend-only **AI coach** that explains questions and builds a 7-day study plan.
 
@@ -106,7 +106,7 @@ node -e "console.log(require('crypto').randomBytes(48).toString('base64'))"
 npm run db:local                 # real PostgreSQL 17 binaries, data in backend/.pgdata
 ```
 
-This starts a cluster on `localhost:5432` and creates the `markora_bcs` database — the same URL as `.env.example`. Leave it running and run the next steps in another terminal. Available for macOS (arm64/x64), Linux (x64/arm64) and Windows x64; press `Ctrl+C` to stop, data persists.
+This starts a cluster on `localhost:5432` and creates the `dhrubik_bcs` database — the same URL as `.env.example`. Leave it running and run the next steps in another terminal. Available for macOS (arm64/x64), Linux (x64/arm64) and Windows x64; press `Ctrl+C` to stop, data persists.
 
 </details>
 
@@ -422,9 +422,9 @@ Created by `npm run db:seed`. The password for all three is **`Password123!`** (
 
 | Role | Email | Password | Plan |
 | --- | --- | --- | --- |
-| Free user | `free@markora.test` | `Password123!` | Free — 1 Full Mock and 1 Quick Run per day |
-| Pro user | `pro@markora.test` | `Password123!` | Pro (active 30 days) |
-| Admin | `admin@markora.test` | `Password123!` | Admin — full access to `/admin` |
+| Free user | `free@dhrubik.test` | `Password123!` | Free — 1 Full Mock and 1 Quick Run per day |
+| Pro user | `pro@dhrubik.test` | `Password123!` | Pro (active 30 days) |
+| Admin | `admin@dhrubik.test` | `Password123!` | Admin — full access to `/admin` |
 
 ---
 

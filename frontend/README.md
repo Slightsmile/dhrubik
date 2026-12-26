@@ -1,4 +1,4 @@
-# Frontend — MARKORA BCS Preliminary platform
+# Frontend — Dhrubik
 
 Next.js 16 (App Router) · TypeScript · Tailwind CSS 4 · Recharts · Lucide icons.
 

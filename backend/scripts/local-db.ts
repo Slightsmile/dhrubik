@@ -18,9 +18,9 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { PrismaClient } from "@prisma/client";
 
-const USER = process.env.PGUSER || "markora";
-const PASSWORD = process.env.PGPASSWORD || "markora";
-const DATABASE = process.env.PGDATABASE || "markora_bcs";
+const USER = process.env.PGUSER || "dhrubik";
+const PASSWORD = process.env.PGPASSWORD || "dhrubik";
+const DATABASE = process.env.PGDATABASE || "dhrubik_bcs";
 const PORT = Number(process.env.PGPORT || 5432);
 const DATA_DIR = resolve(process.cwd(), ".pgdata");
 
@@ -71,7 +71,7 @@ async function main() {
 
   if (!existsSync(join(DATA_DIR, "PG_VERSION"))) {
     console.log(`Initialising PostgreSQL cluster in ${DATA_DIR} …`);
-    const pwDir = mkdtempSync(join(tmpdir(), "markora-pg-"));
+    const pwDir = mkdtempSync(join(tmpdir(), "dhrubik-pg-"));
     const pwFile = join(pwDir, "pw");
     writeFileSync(pwFile, PASSWORD);
     try {

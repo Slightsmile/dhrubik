@@ -3,7 +3,7 @@ import jwt from "jsonwebtoken";
 import { Role, type User } from "@prisma/client";
 import { getEnv } from "../config/env";
 
-export const COOKIE_NAME = "markora_token";
+export const COOKIE_NAME = "dhrubik_token";
 
 export interface AuthUser {
   id: string;

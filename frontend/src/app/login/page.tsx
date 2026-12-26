@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth";
@@ -9,9 +9,9 @@ import { Button, Field, inputClass } from "@/components/ui";
 
 /** Demo accounts created by `npm run db:seed` (see README). */
 const DEMO_ACCOUNTS = [
-  { label: "Free user", email: "free@markora.test" },
-  { label: "Pro user", email: "pro@markora.test" },
-  { label: "Admin", email: "admin@markora.test" },
+  { label: "Free user", email: "free@dhrubik.test" },
+  { label: "Pro user", email: "pro@dhrubik.test" },
+  { label: "Admin", email: "admin@dhrubik.test" },
 ];
 const DEMO_PASSWORD = "Password123!";
 
@@ -23,13 +23,19 @@ function fieldErrors(err: unknown): Record<string, string> {
 }
 
 export default function LoginPage() {
-  const { refresh } = useAuth();
+  const { status, refresh } = useAuth();
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  // Already signed in? Straight to the dashboard.
+  useEffect(() => {
+    if (status === "authed") router.replace("/dashboard");
+  }, [status, router]);
+
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -39,8 +45,8 @@ export default function LoginPage() {
     try {
       await api.post("/auth/login", { email, password });
       await refresh();
-      const next = new URLSearchParams(window.location.search).get("next");
-      router.replace(next && next.startsWith("/") ? next : "/dashboard");
+      // Login always lands on the dashboard.
+      router.replace("/dashboard");
     } catch (err) {
       setErrors(fieldErrors(err));
       if (!(err instanceof ApiError) || err.status !== 400) {
@@ -53,8 +59,8 @@ export default function LoginPage() {
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center px-6 py-12">
-      <Link href="/" className="text-lg font-bold tracking-[0.18em]">
-        MARKORA
+      <Link href="/" className="text-xl font-bold tracking-tight">
+        Dhrubik
       </Link>
       <h1 className="mt-8 text-4xl font-bold tracking-[-0.03em]">Log in</h1>
       <p className="mt-2 text-ink-soft">Pick up where you left off.</p>

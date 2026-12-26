@@ -1,5 +1,5 @@
 /**
- * Idempotent seed script for the MARKORA BCS Preliminary Exam Platform.
+ * Idempotent seed script for the Dhrubik BCS Preliminary Exam Platform.
  *
  *   npx prisma db seed        (or: npm run db:seed)
  *
@@ -224,15 +224,15 @@ async function seedUsers() {
   const in30Days = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
 
   const free = await prisma.user.upsert({
-    where: { email: "free@markora.test" },
+    where: { email: "free@dhrubik.test" },
     update: { passwordHash },
-    create: { name: "Free User", email: "free@markora.test", passwordHash, role: Role.USER, targetBcsBatch: "47th BCS" },
+    create: { name: "Free User", email: "free@dhrubik.test", passwordHash, role: Role.USER, targetBcsBatch: "47th BCS" },
   });
 
   const pro = await prisma.user.upsert({
-    where: { email: "pro@markora.test" },
+    where: { email: "pro@dhrubik.test" },
     update: { passwordHash },
-    create: { name: "Pro User", email: "pro@markora.test", passwordHash, role: Role.USER, targetBcsBatch: "47th BCS" },
+    create: { name: "Pro User", email: "pro@dhrubik.test", passwordHash, role: Role.USER, targetBcsBatch: "47th BCS" },
   });
   await prisma.subscription.upsert({
     where: { userId: pro.id },
@@ -249,9 +249,9 @@ async function seedUsers() {
   });
 
   const admin = await prisma.user.upsert({
-    where: { email: "admin@markora.test" },
+    where: { email: "admin@dhrubik.test" },
     update: { passwordHash, role: Role.ADMIN },
-    create: { name: "Admin", email: "admin@markora.test", passwordHash, role: Role.ADMIN, targetBcsBatch: "47th BCS" },
+    create: { name: "Admin", email: "admin@dhrubik.test", passwordHash, role: Role.ADMIN, targetBcsBatch: "47th BCS" },
   });
 
   console.log(`  ✓ Users: ${free.email} (FREE), ${pro.email} (PRO), ${admin.email} (ADMIN)`);

@@ -68,7 +68,7 @@ describe("parseDataset", () => {
   });
 });
 
-describe("the real MARKORA dataset", () => {
+describe("the real dataset", () => {
   it("loads all 50 official MCQs with UTF-8 Bangla intact", () => {
     const rows = loadDataset(DATASET);
     expect(rows).toHaveLength(50);

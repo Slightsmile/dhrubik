@@ -5,18 +5,18 @@
 services:
   db:
     image: postgres:17-alpine
-    container_name: markora-bcs-db
+    container_name: dhrubik-bcs-db
     restart: unless-stopped
     environment:
-      POSTGRES_USER: markora
-      POSTGRES_PASSWORD: markora
-      POSTGRES_DB: markora_bcs
+      POSTGRES_USER: dhrubik
+      POSTGRES_PASSWORD: dhrubik
+      POSTGRES_DB: dhrubik_bcs
     ports:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U markora -d markora_bcs"]
+      test: ["CMD-SHELL", "pg_isready -U dhrubik -d dhrubik_bcs"]
       interval: 5s
       timeout: 5s
       retries: 10

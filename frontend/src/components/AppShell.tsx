@@ -85,7 +85,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <header className="sticky top-0 z-20 border-b border-line bg-paper/90 backdrop-blur">
         <div className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between gap-4 px-4">
           <Link href="/dashboard" className="flex items-baseline gap-2">
-            <span className="text-lg font-bold tracking-[0.18em]">MARKORA</span>
+            <span className="text-lg font-bold tracking-tight">Dhrubik</span>
             <span className="hidden text-xs font-medium text-muted sm:inline">BCS Preliminary</span>
           </Link>
 

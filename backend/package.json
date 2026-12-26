@@ -5,7 +5,7 @@
   "engines": {
     "node": ">=20.12.0"
   },
-  "description": "MARKORA BCS Preliminary Exam Platform - API",
+  "description": "Dhrubik BCS Preliminary Exam Platform - API",
   "main": "dist/index.js",
   "scripts": {
     "dev": "tsx watch src/index.ts",

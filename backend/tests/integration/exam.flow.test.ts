@@ -15,7 +15,7 @@ describe("exam lifecycle over HTTP", () => {
     expect(reg.status).toBe(201);
     expect(reg.body.user).not.toHaveProperty("passwordHash");
     const cookie = reg.headers["set-cookie"]?.[0] ?? "";
-    expect(cookie).toMatch(/markora_token=/);
+    expect(cookie).toMatch(/dhrubik_token=/);
     expect(cookie).toMatch(/HttpOnly/i);
     expect(cookie).toMatch(/SameSite=Lax/i);
 
