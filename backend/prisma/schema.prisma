@@ -181,10 +181,12 @@ model AttemptAnswer {
   selectedOption    AnswerOption?
   isMarkedForReview Boolean      @default(false)
   isCorrect         Boolean?
+  position          Int          @default(0)
   attempt           ExamAttempt  @relation(fields: [attemptId], references: [id], onDelete: Cascade)
   question          Question     @relation(fields: [questionId], references: [id])
 
   @@unique([attemptId, questionId])
+  @@index([attemptId, position])
   @@index([questionId])
   @@map("attempt_answers")
 }

@@ -1,26 +1,75 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* ── Design tokens ───────────────────────────────────────────────────────────
+   Minimalist, editorial, high-contrast. Warm paper neutrals, ink text, one
+   green primary (a nod to the Bangladesh flag) used only for actions/state. */
+@theme {
+  --color-ink: #0d1210;
+  --color-ink-soft: #2b332f;
+  --color-muted: #65706a;
+  --color-line: #e1e4de;
+  --color-line-strong: #c9cec7;
+  --color-paper: #f6f6f2;
+  --color-surface: #ffffff;
+
+  --color-moss: #0f7b4d;
+  --color-moss-deep: #0a5c39;
+  --color-moss-soft: #e3f1e9;
+
+  --color-cherry: #c0122f;
+  --color-cherry-soft: #fbe7ea;
+
+  --color-amber: #a3640f;
+  --color-amber-soft: #fdf0d8;
+
+  --radius-card: 1rem;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  /* Latin glyphs from Inter; Bengali glyphs fall through to Noto Sans Bengali. */
+  --font-sans: var(--font-inter), var(--font-bengali), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  -webkit-tap-highlight-color: transparent;
+  text-size-adjust: 100%;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  min-height: 100dvh;
+}
+
+/* Bengali script reads small at Latin sizes — lift it a little. */
+.bn {
+  font-family: var(--font-bengali), var(--font-inter), sans-serif;
+  font-size: 1.125em;
+  line-height: 1.75;
+}
+
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Respect users who prefer less motion. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

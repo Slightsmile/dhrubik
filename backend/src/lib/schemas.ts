@@ -35,6 +35,33 @@ export const checkoutSchema = z.object({
   paymentMethod: z.enum(PaymentMethod),
 });
 
+// ── Exams ────────────────────────────────────────────────────────────────────
+
+export const CONFIG_MODES = ["FULL_MOCK", "QUICK_RUN"] as const;
+export const configModeSchema = z.enum(CONFIG_MODES);
+export type ConfigMode = z.infer<typeof configModeSchema>;
+
+export const startExamSchema = z.object({
+  mode: configModeSchema,
+});
+
+export const attemptIdSchema = z.object({
+  attemptId: z.string().min(1, "attemptId is required"),
+});
+
+export const saveAnswerSchema = z
+  .object({
+    questionId: z.string().min(1, "questionId is required"),
+    selectedOption: optionSchema.nullable().optional(),
+    isMarkedForReview: z.boolean().optional(),
+  })
+  .refine((v) => v.selectedOption !== undefined || v.isMarkedForReview !== undefined, {
+    message: "Provide selectedOption and/or isMarkedForReview",
+  });
+
+export type StartExamInput = z.infer<typeof startExamSchema>;
+export type SaveAnswerInput = z.infer<typeof saveAnswerSchema>;
+
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
 export type ProfileUpdateInput = z.infer<typeof profileUpdateSchema>;

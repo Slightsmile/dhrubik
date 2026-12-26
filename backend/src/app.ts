@@ -6,7 +6,9 @@ import { getEnv } from "./config/env";
 import { errorHandler, notFoundHandler } from "./lib/errors";
 import { aiLimiter, apiLimiter, authLimiter } from "./middleware/rateLimit";
 import authRoutes from "./routes/auth";
+import examRoutes from "./routes/exams";
 import profileRoutes from "./routes/profile";
+import questionRoutes from "./routes/questions";
 import subscriptionRoutes from "./routes/subscription";
 
 export function createApp() {
@@ -36,6 +38,8 @@ export function createApp() {
   app.use("/api/auth", authRoutes);
   app.use("/api/profile", profileRoutes);
   app.use("/api/subscription", subscriptionRoutes);
+  app.use("/api/questions", questionRoutes);
+  app.use("/api/exams", examRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

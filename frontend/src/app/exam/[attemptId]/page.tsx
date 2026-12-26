@@ -1,0 +1,444 @@
+"use client";
+
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useParams, useRouter } from "next/navigation";
+import { ChevronLeft, ChevronRight, Flag, LayoutGrid, X } from "lucide-react";
+import { api, ApiError, hasBengali, MODE_LABEL } from "@/lib/api";
+import type { ExamQuestion, ExamSession, Option } from "@/lib/types";
+import { Badge, Button, ErrorState, Modal, PageLoader, Spinner, buttonClasses } from "@/components/ui";
+import { useFetch } from "@/lib/useFetch";
+
+const OPTIONS: Option[] = ["A", "B", "C", "D"];
+const EMPTY: ExamQuestion[] = [];
+
+type SaveState = "idle" | "saving" | "saved" | "error";
+
+interface Patch {
+  questionId: string;
+  selectedOption?: Option | null;
+  isMarkedForReview?: boolean;
+}
+
+interface SessionData {
+  session: ExamSession;
+  questions: ExamQuestion[];
+  /** Client clock (ms) when the server payload arrived. */
+  receivedAt: number;
+  /** endsAt − serverTime as reported by the server. */
+  baseRemainingMs: number;
+}
+
+function mmss(ms: number) {
+  const total = Math.max(0, Math.ceil(ms / 1000));
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
+}
+
+export default function ExamPage() {
+  // useParams() is runtime data under cacheComponents → it must sit inside Suspense.
+  return (
+    <Suspense fallback={<PageLoader label="Preparing your exam…" />}>
+      <ExamRoute />
+    </Suspense>
+  );
+}
+
+function ExamRoute() {
+  const { attemptId } = useParams<{ attemptId: string }>();
+  // Keyed so a different attempt remounts the runner with fresh state.
+  return <ExamRunner key={attemptId} attemptId={attemptId} />;
+}
+
+function ExamRunner({ attemptId }: { attemptId: string }) {
+  const router = useRouter();
+
+  const source = useCallback(async (): Promise<SessionData> => {
+    const session = await api.get<ExamSession>(`/exams/${attemptId}`);
+    return {
+      session,
+      questions: session.questions,
+      receivedAt: Date.now(),
+      baseRemainingMs: new Date(session.attempt.endsAt).getTime() - new Date(session.attempt.serverTime).getTime(),
+    };
+  }, [attemptId]);
+  const { data, error, reload } = useFetch(source);
+
+  // Locally edited copy of the answers; falls back to the server payload.
+  const [edited, setEdited] = useState<ExamQuestion[] | null>(null);
+  const [index, setIndex] = useState(0);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [saveState, setSaveState] = useState<SaveState>("idle");
+  const [now, setNow] = useState<number | null>(null);
+
+  const saveQueue = useRef<Promise<unknown>>(Promise.resolve());
+  const submittingRef = useRef(false);
+  const autoSubmitted = useRef(false);
+
+  // The countdown is always derived from the server's endsAt: refreshes or a
+  // wrong device clock cannot extend it, because the offset is taken from the
+  // server's own clock at load time.
+  const tick = now ?? data?.receivedAt ?? 0;
+  const remainingMs = data ? data.baseRemainingMs - (tick - data.receivedAt) : 0;
+
+  useEffect(() => {
+    if (!data) return;
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [data]);
+
+  const questions = edited ?? data?.questions ?? EMPTY;
+  const current = questions[index];
+  const answered = questions.filter((q) => q.selectedOption !== null).length;
+  const marked = questions.filter((q) => q.isMarkedForReview).length;
+
+  /** Queue a PATCH; serialised so rapid taps can't race each other. */
+  const persist = useCallback(
+    (patch: Patch) => {
+      setSaveState("saving");
+      const send = (attempt: number): Promise<unknown> =>
+        api.patch(`/exams/${attemptId}/answer`, patch).catch((err: unknown) => {
+          // 403 (time is up) and 409 (already submitted) will never succeed on retry.
+          const fatal = err instanceof ApiError && (err.status === 403 || err.status === 409);
+          if (fatal || attempt >= 4) throw err;
+          return new Promise((resolve) => setTimeout(resolve, 1200)).then(() => send(attempt + 1));
+        });
+      saveQueue.current = saveQueue.current
+        .then(() => send(1))
+        .then(
+          () => setSaveState("saved"),
+          () => setSaveState("error"),
+        );
+    },
+    [attemptId],
+  );
+
+  function update(id: string, changes: Partial<Pick<ExamQuestion, "selectedOption" | "isMarkedForReview">>, patch: Patch) {
+    setEdited((qs) => (qs ?? data?.questions ?? EMPTY).map((q) => (q.id === id ? { ...q, ...changes } : q)));
+    persist(patch);
+  }
+
+  const choose = (option: Option) => {
+    if (!current) return;
+    const next = current.selectedOption === option ? null : option;
+    update(current.id, { selectedOption: next }, { questionId: current.id, selectedOption: next });
+  };
+
+  const toggleReview = () => {
+    if (!current) return;
+    const next = !current.isMarkedForReview;
+    update(current.id, { isMarkedForReview: next }, { questionId: current.id, isMarkedForReview: next });
+  };
+
+  const go = (delta: number) => setIndex((i) => Math.min(questions.length - 1, Math.max(0, i + delta)));
+
+  /** Flushes pending saves, then submits. All state updates happen in callbacks. */
+  const submit = useCallback((): Promise<void> => {
+    if (!data || submittingRef.current) return Promise.resolve();
+    submittingRef.current = true;
+    autoSubmitted.current = true;
+    return saveQueue.current
+      .then(() => api.post(`/exams/${attemptId}/submit`))
+      .then(() => {
+        router.replace(`/results/${attemptId}`);
+      })
+      .catch((err: unknown) => {
+        setSubmitError(err instanceof Error ? err.message : "Could not submit your exam");
+        autoSubmitted.current = false; // let the user (or the timer) try again
+      })
+      .finally(() => {
+        submittingRef.current = false;
+        setSubmitting(false);
+      });
+  }, [data, attemptId, router]);
+
+  // Automatic submission when the clock reaches 00:00.
+  useEffect(() => {
+    if (!data || remainingMs > 0 || autoSubmitted.current) return;
+    setConfirmOpen(false);
+    void submit();
+  }, [data, remainingMs, submit]);
+
+  // Desktop keyboard shortcuts: A–D or 1–4 to answer, ←/→ to move, M to mark.
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (confirmOpen || paletteOpen || e.metaKey || e.ctrlKey || e.altKey) return;
+      const k = e.key.toLowerCase();
+      const byNumber = OPTIONS[Number(k) - 1];
+      const option = OPTIONS.find((o) => o.toLowerCase() === k) ?? byNumber;
+      if (option) choose(option);
+      else if (k === "arrowleft") go(-1);
+      else if (k === "arrowright") go(1);
+      else if (k === "m") toggleReview();
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  // Warn before a full page reload mid-exam (answers are saved server-side anyway).
+  useEffect(() => {
+    if (!data) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [data]);
+
+  if (error) {
+    if (error.code === "EXAM_SUBMITTED" || error.code === "EXAM_EXPIRED") {
+      return (
+        <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col items-center justify-center gap-4 px-6 text-center">
+          <p className="text-xl font-semibold tracking-tight">This exam is over</p>
+          <p className="text-ink-soft">Your answers are being marked.</p>
+          <Link href={`/results/${attemptId}`} className={buttonClasses("primary", "lg")}>
+            View results
+          </Link>
+        </main>
+      );
+    }
+    return (
+      <main className="mx-auto max-w-md px-6 py-12">
+        <ErrorState message={error.message} onRetry={() => void reload()} />
+        <Link href="/dashboard" className="mt-4 block text-center text-sm underline">
+          Back to dashboard
+        </Link>
+      </main>
+    );
+  }
+
+  if (!data || !current) return <PageLoader label="Preparing your exam…" />;
+
+  const session = data.session;
+  const total = questions.length;
+  const urgent = remainingMs <= 5 * 60 * 1000;
+  const saveLabel =
+    saveState === "saving" ? "Saving…" : saveState === "saved" ? "Saved" : saveState === "error" ? "Couldn't save — retrying. Check your connection." : "";
+
+  return (
+    <div className="mx-auto flex min-h-dvh w-full max-w-6xl flex-col md:flex-row">
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* Top bar */}
+        <header className="sticky top-0 z-10 border-b border-line bg-surface">
+          <div className="flex items-center justify-between gap-3 px-4 py-3">
+            <Link href="/dashboard" className="flex size-12 items-center justify-center rounded-full hover:bg-paper" aria-label="Leave exam">
+              <X className="size-5" aria-hidden />
+            </Link>
+            <div className="text-center">
+              <p className="text-[11px] font-semibold tracking-[0.18em] text-muted md:hidden">{MODE_LABEL[session.attempt.mode]}</p>
+              <p className="tnum text-base font-semibold">
+                Q {index + 1}
+                <span className="text-muted"> / {total}</span>
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <div
+                className={`tnum rounded-full px-3 py-1.5 font-mono text-xl font-bold ${urgent ? "bg-cherry-soft text-cherry" : "bg-ink text-white"}`}
+                role="timer"
+                aria-live="off"
+              >
+                {mmss(remainingMs)}
+              </div>
+              <button
+                type="button"
+                onClick={() => setPaletteOpen((v) => !v)}
+                aria-expanded={paletteOpen}
+                aria-label="Question status palette"
+                className={`flex size-12 items-center justify-center rounded-full transition-colors ${paletteOpen ? "bg-ink text-white" : "bg-paper text-ink hover:bg-line"}`}
+              >
+                <LayoutGrid className="size-5" aria-hidden />
+              </button>
+            </div>
+          </div>
+          {/* Progress: answered / total */}
+          <div className="flex items-center gap-3 px-4 pb-3 text-xs text-muted">
+            <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-line">
+              <div className="h-full rounded-full bg-moss transition-[width] duration-300" style={{ width: `${(answered / total) * 100}%` }} />
+            </div>
+            <span className="tnum font-medium">
+              {answered}/{total} answered
+            </span>
+          </div>
+        </header>
+
+        {/* Question */}
+        <article className="flex flex-1 flex-col px-4 py-5 md:px-8 md:py-8">
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge>{current.subject}</Badge>
+            <Badge tone="neutral">{current.topic}</Badge>
+            {current.isPlaceholder && <Badge tone="amber">Sample question</Badge>}
+          </div>
+          <h1 className={`mt-4 text-xl font-medium leading-relaxed tracking-tight md:text-2xl ${hasBengali(current.question) ? "bn" : ""}`}>
+            {current.question}
+          </h1>
+
+          <ul className="mt-6 flex flex-col gap-3">
+            {OPTIONS.map((opt) => {
+              const text = current[`option${opt}` as const];
+              const selected = current.selectedOption === opt;
+              return (
+                <li key={opt}>
+                  <button
+                    type="button"
+                    onClick={() => choose(opt)}
+                    aria-pressed={selected}
+                    className={`flex min-h-14 w-full items-center gap-3 rounded-2xl border px-3 py-2.5 text-left transition-[border-color,background-color] md:px-4 ${
+                      selected ? "border-ink bg-moss-soft" : "border-line-strong bg-surface hover:border-ink"
+                    }`}
+                  >
+                    <span
+                      className={`flex size-9 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
+                        selected ? "bg-moss text-white" : "bg-paper text-ink"
+                      }`}
+                    >
+                      {opt}
+                    </span>
+                    <span className={`text-base leading-snug ${hasBengali(text) ? "bn" : ""}`}>{text}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+
+          <p className="mt-4 flex min-h-5 items-center gap-1.5 text-sm text-muted" aria-live="polite">
+            {saveState === "saving" && <Spinner className="size-3.5" />}
+            <span className={saveState === "error" ? "text-cherry" : ""}>{saveLabel}</span>
+          </p>
+        </article>
+
+        {/* Action bar */}
+        <div className="sticky bottom-0 z-10 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
+          <div className="flex items-center justify-between gap-2 px-4 py-3">
+            <button
+              type="button"
+              onClick={toggleReview}
+              aria-pressed={current.isMarkedForReview}
+              aria-label={current.isMarkedForReview ? "Marked for review" : "Mark for review"}
+              className={`flex min-h-12 items-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors ${
+                current.isMarkedForReview ? "bg-amber-soft text-amber" : "bg-paper text-ink hover:bg-line"
+              }`}
+            >
+              <Flag className="size-4" aria-hidden />
+              <span className="hidden sm:inline">{current.isMarkedForReview ? "Marked" : "Mark for review"}</span>
+            </button>
+            <div className="flex gap-2">
+              <Button variant="secondary" onClick={() => go(-1)} disabled={index === 0} aria-label="Previous question">
+                <ChevronLeft className="size-4" aria-hidden />
+                <span className="hidden sm:inline">Previous</span>
+              </Button>
+              {index === total - 1 ? (
+                <Button
+                  onClick={() => {
+                    setSubmitError(null);
+                    setConfirmOpen(true);
+                  }}
+                >
+                  Submit
+                </Button>
+              ) : (
+                <Button onClick={() => go(1)} aria-label="Next question">
+                  <span className="hidden sm:inline">Next</span>
+                  <ChevronRight className="size-4" aria-hidden />
+                </Button>
+              )}
+            </div>
+          </div>
+          <div className="flex justify-end px-4 pb-3 md:hidden">
+            <button
+              type="button"
+              onClick={() => {
+                setSubmitError(null);
+                setConfirmOpen(true);
+              }}
+              className="flex min-h-11 items-center text-sm font-semibold text-muted underline underline-offset-4"
+            >
+              Submit exam
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Question Status Palette: bottom sheet on phones, side panel on desktop */}
+      {paletteOpen && (
+        <aside className="fixed inset-x-0 bottom-0 z-20 max-h-[70dvh] overflow-y-auto border-t border-line bg-surface p-4 pb-[env(safe-area-inset-bottom)] md:sticky md:top-0 md:inset-auto md:z-0 md:h-dvh md:max-h-none md:w-80 md:shrink-0 md:border-t-0 md:border-l md:pb-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-base font-semibold">Questions</h2>
+            <button type="button" onClick={() => setPaletteOpen(false)} className="flex size-11 items-center justify-center rounded-full hover:bg-paper" aria-label="Close palette">
+              <X className="size-5" aria-hidden />
+            </button>
+          </div>
+          <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
+            <li className="flex items-center gap-1.5"><span className="size-3 rounded-sm bg-moss" /> Answered</li>
+            <li className="flex items-center gap-1.5"><span className="size-3 rounded-sm border border-line-strong" /> Unanswered</li>
+            <li className="flex items-center gap-1.5"><span className="size-3 rounded-sm bg-amber" /> Marked</li>
+            <li className="flex items-center gap-1.5"><span className="size-3 rounded-sm outline outline-2 outline-offset-1 outline-ink" /> Current</li>
+          </ul>
+          <div className="mt-4 grid grid-cols-5 gap-2 sm:grid-cols-8 md:grid-cols-5">
+            {questions.map((q, i) => {
+              const isCurrent = i === index;
+              const cls = q.isMarkedForReview ? "bg-amber text-white" : q.selectedOption ? "bg-moss text-white" : "border border-line-strong bg-surface text-ink";
+              return (
+                <button
+                  key={q.id}
+                  type="button"
+                  onClick={() => {
+                    setIndex(i);
+                    setPaletteOpen(false);
+                  }}
+                  aria-label={`Question ${i + 1}${q.isMarkedForReview ? ", marked" : ""}${q.selectedOption ? ", answered" : ", unanswered"}`}
+                  aria-current={isCurrent ? "step" : undefined}
+                  className={`tnum flex aspect-square min-h-11 items-center justify-center rounded-xl text-sm font-semibold ${cls} ${
+                    isCurrent ? "outline outline-2 outline-offset-2 outline-ink" : ""
+                  }`}
+                >
+                  {i + 1}
+                </button>
+              );
+            })}
+          </div>
+        </aside>
+      )}
+
+      {/* Submit confirmation */}
+      <Modal open={confirmOpen} onClose={() => setConfirmOpen(false)} title="Submit your exam?">
+        <p className="text-ink-soft">
+          This locks your answers.{session.config.marksWrong < 0 ? ` Wrong answers cost ${Math.abs(session.config.marksWrong)} marks.` : ""}
+        </p>
+        <dl className="mt-4 grid grid-cols-3 gap-2 rounded-xl bg-paper p-4 text-center">
+          <div>
+            <dt className="text-xs text-muted">Answered</dt>
+            <dd className="tnum text-lg font-semibold text-moss">{answered}</dd>
+          </div>
+          <div>
+            <dt className="text-xs text-muted">Unanswered</dt>
+            <dd className="tnum text-lg font-semibold">{total - answered}</dd>
+          </div>
+          <div>
+            <dt className="text-xs text-muted">Marked</dt>
+            <dd className="tnum text-lg font-semibold text-amber">{marked}</dd>
+          </div>
+        </dl>
+        {submitError && <p className="mt-3 text-sm text-cherry">{submitError}</p>}
+        <div className="mt-6 flex gap-3">
+          <Button variant="secondary" className="flex-1" onClick={() => setConfirmOpen(false)}>
+            Keep going
+          </Button>
+          <Button
+            className="flex-1"
+            loading={submitting}
+            onClick={() => {
+              setSubmitting(true);
+              void submit();
+            }}
+          >
+            Submit
+          </Button>
+        </div>
+      </Modal>
+    </div>
+  );
+}

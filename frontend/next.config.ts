@@ -1,7 +1,10 @@
 import type { NextConfig } from "next";
 
+// Browser → Next.js → Express. Proxying /api/* keeps the auth cookie
+// first-party (SameSite=Lax works) even when the API is on another domain.
+const apiTarget = process.env.API_PROXY_TARGET ?? "http://localhost:4000";
+
 const nextConfig: NextConfig = {
-  /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
@@ -11,6 +14,9 @@ const nextConfig: NextConfig = {
         as: "*.css",
       },
     },
+  },
+  async rewrites() {
+    return [{ source: "/api/:path*", destination: `${apiTarget}/api/:path*` }];
   },
 };
 
