@@ -8,6 +8,7 @@ import { ArrowRight, RotateCcw, Trophy } from "lucide-react";
 import { api, formatDate, MODE_LABEL } from "@/lib/api";
 import type { AttemptResult, BreakdownRow } from "@/lib/types";
 import { AnswerReviewItem } from "@/components/AnswerReviewItem";
+import { ExplainButton } from "@/components/ExplainButton";
 import { Badge, Card, ErrorState, PageLoader, buttonClasses } from "@/components/ui";
 import { useFetch } from "@/lib/useFetch";
 
@@ -184,7 +185,11 @@ function ResultView({ attemptId }: { attemptId: string }) {
           {visible.length === 0 ? (
             <p className="p-8 text-center text-sm text-muted">Nothing here for this filter.</p>
           ) : (
-            visible.map((a) => <AnswerReviewItem key={a.questionId} answer={a} />)
+            visible.map((a) => (
+              <AnswerReviewItem key={a.questionId} answer={a}>
+                {!a.isCorrect && <ExplainButton questionId={a.questionId} selectedOption={a.selectedOption} />}
+              </AnswerReviewItem>
+            ))
           )}
         </Card>
       </section>

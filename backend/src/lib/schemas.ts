@@ -62,6 +62,21 @@ export const saveAnswerSchema = z
 export type StartExamInput = z.infer<typeof startExamSchema>;
 export type SaveAnswerInput = z.infer<typeof saveAnswerSchema>;
 
+// ── Mistake Vault & AI ───────────────────────────────────────────────────────
+
+export const vaultStatusSchema = z.object({
+  status: z.enum(["ACTIVE", "MASTERED"]).optional(),
+});
+
+export const vaultRetrySchema = z.object({
+  count: z.number().int().min(1).max(50).default(20),
+});
+
+export const explainSchema = z.object({
+  questionId: z.string().min(1, "questionId is required"),
+  selectedOption: optionSchema.nullable().optional(),
+});
+
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
 export type ProfileUpdateInput = z.infer<typeof profileUpdateSchema>;

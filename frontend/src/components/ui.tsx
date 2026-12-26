@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { LoaderCircle } from "lucide-react";
+import { cn } from "@/lib/cn";
 
 /* ── Button ────────────────────────────────────────────────────────────────── */
 
@@ -23,7 +24,12 @@ const SIZES: Record<Size, string> = {
 };
 
 export function buttonClasses(variant: Variant = "primary", size: Size = "md", className = "") {
-  return `inline-flex cursor-pointer items-center justify-center rounded-full font-semibold tracking-tight transition-[background-color,border-color,transform,opacity] duration-150 select-none disabled:cursor-not-allowed disabled:active:scale-100 ${VARIANTS[variant]} ${SIZES[size]} ${className}`;
+  return cn(
+    "inline-flex cursor-pointer items-center justify-center rounded-full font-semibold tracking-tight transition-[background-color,border-color,transform,opacity] duration-150 select-none disabled:cursor-not-allowed disabled:active:scale-100",
+    VARIANTS[variant],
+    SIZES[size],
+    className,
+  );
 }
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -43,8 +49,10 @@ export function Button({ variant = "primary", size = "md", loading = false, clas
 
 /* ── Surfaces ───────────────────────────────────────────────────────────────── */
 
-export function Card({ className = "", children }: { className?: string; children: React.ReactNode }) {
-  return <div className={`rounded-card border border-line bg-surface ${className}`}>{children}</div>;
+// className is merged, so e.g. bg-ink here wins over the default bg-surface
+// (in Tailwind 4 two bg-* utilities are otherwise decided by stylesheet order).
+export function Card({ className, children }: { className?: string; children: React.ReactNode }) {
+  return <div className={cn("rounded-card border border-line bg-surface", className)}>{children}</div>;
 }
 
 type Tone = "neutral" | "moss" | "cherry" | "amber";
@@ -57,7 +65,7 @@ const TONES: Record<Tone, string> = {
 
 export function Badge({ tone = "neutral", className = "", children }: { tone?: Tone; className?: string; children: React.ReactNode }) {
   return (
-    <span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold tracking-wide ${TONES[tone]} ${className}`}>
+    <span className={cn("inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold tracking-wide", TONES[tone], className)}>
       {children}
     </span>
   );

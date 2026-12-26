@@ -1,0 +1,56 @@
+"use client";
+
+import { Check, X } from "lucide-react";
+import { hasBengali } from "@/lib/api";
+import type { Option } from "@/lib/types";
+
+const OPTIONS: Option[] = ["A", "B", "C", "D"];
+
+export interface OptionText {
+  optionA: string;
+  optionB: string;
+  optionC: string;
+  optionD: string;
+}
+
+/** Read-only option list: the answer key in green, the chosen wrong answer in red. */
+export function OptionList({ options, correctAnswer, selectedOption = null }: { options: OptionText; correctAnswer: Option; selectedOption?: Option | null }) {
+  return (
+    <ul className="flex flex-col gap-1.5">
+      {OPTIONS.map((opt) => {
+        const isCorrect = correctAnswer === opt;
+        const isSelected = selectedOption === opt;
+        const text = options[`option${opt}` as const];
+        return (
+          <li
+            key={opt}
+            className={`flex min-h-11 items-center gap-2 rounded-xl border px-3 text-[15px] ${
+              isCorrect ? "border-moss bg-moss-soft" : isSelected ? "border-cherry bg-cherry-soft" : "border-line bg-surface"
+            }`}
+          >
+            <span
+              className={`flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+                isCorrect ? "bg-moss text-white" : isSelected ? "bg-cherry text-white" : "bg-paper text-ink"
+              }`}
+            >
+              {opt}
+            </span>
+            <span className={hasBengali(text) ? "bn" : ""}>{text}</span>
+            {isCorrect && <Check className="ml-auto size-4 shrink-0 text-moss" aria-label="Correct answer" />}
+            {isSelected && !isCorrect && <X className="ml-auto size-4 shrink-0 text-cherry" aria-label="Your answer" />}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** "Why: …" explanation line, in the Bangla font when needed. */
+export function ExplanationLine({ text }: { text: string }) {
+  return (
+    <p className="mt-3 text-sm leading-relaxed text-ink-soft">
+      <span className="font-semibold text-ink">Why: </span>
+      <span className={hasBengali(text) ? "bn" : ""}>{text}</span>
+    </p>
+  );
+}

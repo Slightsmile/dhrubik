@@ -1,11 +1,10 @@
 "use client";
 
-import { Check, Flag, X } from "lucide-react";
+import { Flag } from "lucide-react";
 import { hasBengali } from "@/lib/api";
-import type { Option, ReviewAnswer } from "@/lib/types";
+import type { ReviewAnswer } from "@/lib/types";
 import { Badge } from "@/components/ui";
-
-const OPTIONS: Option[] = ["A", "B", "C", "D"];
+import { ExplanationLine, OptionList } from "@/components/OptionList";
 
 function statusOf(a: ReviewAnswer): { label: string; tone: "neutral" | "moss" | "cherry" } {
   if (a.selectedOption === null) return { label: "Skipped", tone: "neutral" };
@@ -35,38 +34,14 @@ export function AnswerReviewItem({ answer, children }: { answer: ReviewAnswer; c
           )}
         </div>
 
-        <ul className="mt-3 flex flex-col gap-1.5">
-          {OPTIONS.map((opt) => {
-            const isCorrect = answer.correctAnswer === opt;
-            const isSelected = answer.selectedOption === opt;
-            return (
-              <li
-                key={opt}
-                className={`flex min-h-11 items-center gap-2 rounded-xl border px-3 text-[15px] ${
-                  isCorrect ? "border-moss bg-moss-soft" : isSelected ? "border-cherry bg-cherry-soft" : "border-line bg-surface"
-                }`}
-              >
-                <span
-                  className={`flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
-                    isCorrect ? "bg-moss text-white" : isSelected ? "bg-cherry text-white" : "bg-paper text-ink"
-                  }`}
-                >
-                  {opt}
-                </span>
-                <span className={hasBengali(answer[`option${opt}` as const]) ? "bn" : ""}>{answer[`option${opt}` as const]}</span>
-                {isCorrect && <Check className="ml-auto size-4 shrink-0 text-moss" aria-label="Correct answer" />}
-                {isSelected && !isCorrect && <X className="ml-auto size-4 shrink-0 text-cherry" aria-label="Your answer" />}
-              </li>
-            );
-          })}
-        </ul>
+        <p className={`mt-3 text-lg font-medium leading-relaxed ${hasBengali(answer.question) ? "bn" : ""}`}>{answer.question}</p>
 
-        <p className="mt-3 text-sm leading-relaxed text-ink-soft">
-          <span className="font-semibold text-ink">Why: </span>
-          <span className={hasBengali(answer.explanation) ? "bn" : ""}>{answer.explanation}</span>
-        </p>
+        <div className="mt-3">
+          <OptionList options={answer} correctAnswer={answer.correctAnswer} selectedOption={answer.selectedOption} />
+        </div>
+        <ExplanationLine text={answer.explanation} />
 
-        {children && <div className="mt-3">{children}</div>}
+        {children && <div className="mt-4">{children}</div>}
       </div>
     </details>
   );

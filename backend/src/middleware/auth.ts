@@ -61,9 +61,16 @@ export function requireAdmin(_req: Request, res: Response, next: NextFunction) {
   next();
 }
 
-/** Pro-only features (Mistake Vault, AI). Must run after requireAuth. */
+/**
+ * Pro-only features (Mistake Vault, AI). Must run after requireAuth.
+ * Admins pass too, so they can preview everything from the admin dashboard.
+ */
 export async function requirePro(_req: Request, res: Response, next: NextFunction) {
   try {
+    if (res.locals.user?.role === Role.ADMIN) {
+      next();
+      return;
+    }
     const plan = await getPlanState(currentUser(res).id);
     if (!plan.isActivePro) {
       next(new ApiError(403, "This feature needs a Pro subscription", undefined, "PRO_REQUIRED"));

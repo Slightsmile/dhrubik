@@ -2,9 +2,10 @@ import { Prisma } from "@prisma/client";
 import { ApiError } from "../lib/errors";
 import { MODE_LABEL, toAttemptSummary, type AttemptSummary, type ExamQuestion } from "../lib/examTypes";
 import { computeEndsAt, isAttemptExpired, isAttemptOpen, shuffle, SUBMIT_GRACE_MS } from "../lib/examUtils";
+import { VAULT_MARKING } from "../lib/scoring";
 import { prisma } from "../lib/prisma";
 import type { ConfigMode, SaveAnswerInput } from "../lib/schemas";
-import { attemptWithAnswers, getOwnedAttempt, type AnswerWithQuestion } from "./attempt";
+import { attemptWithAnswers, getOwnedAttempt, markingSchemeFor, type AnswerWithQuestion } from "./attempt";
 import { submitExam } from "./results";
 import { countTodayAttempts, getPlanState, startOfDayInDhaka } from "./subscription";
 
@@ -133,10 +134,11 @@ export async function getExamSession(userId: string, attemptId: string) {
   const attempt = await getOwnedAttempt(userId, attemptId);
 
   if (attempt.status !== "SUBMITTED" && isAttemptOpen(attempt)) {
-    const config = await prisma.examConfig.findUnique({ where: { mode: attempt.mode as ConfigMode } });
+    // Vault retries are practice: fixed marking, no ExamConfig row.
+    const marking = attempt.mode === "MISTAKE_VAULT" ? VAULT_MARKING : await markingSchemeFor(prisma, attempt.mode);
     return {
       attempt: { ...toAttemptSummary(attempt), serverTime: new Date() },
-      config: config && { marksCorrect: config.marksCorrect, marksWrong: config.marksWrong, passPercentage: config.passPercentage },
+      config: { marksCorrect: marking.marksCorrect, marksWrong: marking.marksWrong, passPercentage: marking.passPercentage },
       questions: attempt.answers.map(toExamQuestion),
     };
   }

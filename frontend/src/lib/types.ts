@@ -133,3 +133,65 @@ export interface AttemptResult {
   breakdown: { subjects: BreakdownRow[]; topics: BreakdownRow[] };
   answers: ReviewAnswer[];
 }
+
+// ── Mistake Vault ────────────────────────────────────────────────────────────
+
+export interface VaultItem {
+  id: string;
+  questionId: string;
+  wrongCount: number;
+  status: "ACTIVE" | "MASTERED";
+  lastAttemptedAt: string;
+  question: string;
+  optionA: string;
+  optionB: string;
+  optionC: string;
+  optionD: string;
+  correctAnswer: Option;
+  explanation: string;
+  isPlaceholder: boolean;
+  subject: string;
+  topic: string;
+}
+
+export interface VaultResponse {
+  items: VaultItem[];
+  counts: { active: number; mastered: number; total: number };
+}
+
+// ── AI ───────────────────────────────────────────────────────────────────────
+
+export interface AreaNote {
+  name: string;
+  subject?: string;
+  accuracy: number;
+  attempted: number;
+  note: string;
+}
+
+export interface StudyDay {
+  day: number;
+  focus: string;
+  tasks: string[];
+}
+
+export interface WeaknessReport {
+  summary: string;
+  overallAccuracy: number;
+  weaknesses: AreaNote[];
+  strengths: AreaNote[];
+  studyPlan: StudyDay[];
+}
+
+export interface Explanation {
+  simple: string;
+  example: string;
+  mnemonic: string;
+}
+
+export interface AiResult<T> {
+  data: T;
+  source: "gemini" | "fallback";
+  model?: string;
+  note: string;
+}
