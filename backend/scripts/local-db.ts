@@ -55,11 +55,15 @@ async function ensureDatabase(adminUrl: string) {
   const admin = new PrismaClient({ datasources: { db: { url: adminUrl } } });
   try {
     await admin.$connect();
+    // Look before creating: on a cluster where this role is not a superuser
+    // (e.g. the database was added by hand), CREATE DATABASE is refused outright.
+    const rows = await admin.$queryRawUnsafe<{ exists: boolean }[]>(`SELECT EXISTS (SELECT 1 FROM pg_database WHERE datname = $1) AS exists`, DATABASE);
+    if (rows[0]?.exists) return;
     // CREATE DATABASE cannot run inside a transaction; Prisma runs raw statements bare on PostgreSQL.
     await admin.$executeRawUnsafe(`CREATE DATABASE "${DATABASE}"`);
     console.log(`Created database "${DATABASE}"`);
   } catch (err) {
-    // 42P04 = duplicate_database, i.e. it already exists from an earlier run.
+    // 42P04 = duplicate_database, i.e. created by a concurrent run.
     if ((err as { code?: string }).code !== "42P04") throw err;
   } finally {
     await admin.$disconnect();
