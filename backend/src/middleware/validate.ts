@@ -1,26 +1,13 @@
 import type { NextFunction, Request, Response } from "express";
 import { z, type ZodType } from "zod";
-import { formatIssues, ApiError } from "../lib/errors";
+import { ApiError, formatIssues } from "../lib/errors";
+import type { Validated } from "../types/express";
 
 type Schemas = {
   body?: ZodType;
   params?: ZodType;
   query?: ZodType;
 };
-
-export interface Validated {
-  body: unknown;
-  params: Record<string, string>;
-  query: unknown;
-}
-
-declare global {
-  namespace Express {
-    interface Locals {
-      validated?: Validated;
-    }
-  }
-}
 
 /**
  * Zod validation middleware. Parsed (and coerced) values are stored on
@@ -49,8 +36,11 @@ export function validate(schemas: Schemas) {
   };
 }
 
-export function validated<Body = unknown, Params extends Record<string, string> = Record<string, string>, Query = unknown>(
-  res: Response,
-): { body: Body; params: Params; query: Query } {
+export function validated<
+  Body = unknown,
+  Params extends Record<string, string> = Record<string, string>,
+  Query = unknown,
+>(res: Response): { body: Body; params: Params; query: Query } {
+  if (!res.locals.validated) throw new Error("validated() called without validate() middleware");
   return res.locals.validated as { body: Body; params: Params; query: Query };
 }

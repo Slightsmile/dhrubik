@@ -1,0 +1,44 @@
+import express from "express";
+import cookieParser from "cookie-parser";
+import cors from "cors";
+import helmet from "helmet";
+import { getEnv } from "./config/env";
+import { errorHandler, notFoundHandler } from "./lib/errors";
+import { aiLimiter, apiLimiter, authLimiter } from "./middleware/rateLimit";
+import authRoutes from "./routes/auth";
+import profileRoutes from "./routes/profile";
+import subscriptionRoutes from "./routes/subscription";
+
+export function createApp() {
+  const env = getEnv();
+  const app = express();
+
+  app.disable("x-powered-by");
+  // Trust the first hop (Vercel rewrite / Render proxy) for client IPs.
+  app.set("trust proxy", 1);
+
+  app.use(helmet());
+  // An array (not a bare string) makes `cors` enforce the allow-list; a
+  // disallowed origin gets no usable Access-Control-Allow-Origin header.
+  const allowedOrigins = env.FRONTEND_URL.split(",").map((o) => o.trim()).filter(Boolean);
+  app.use(cors({ origin: allowedOrigins, credentials: true }));
+  app.use(express.json({ limit: "1mb" }));
+  app.use(cookieParser());
+
+  app.use("/api/auth", authLimiter);
+  app.use("/api/ai", aiLimiter);
+  app.use("/api", apiLimiter);
+
+  app.get("/api/health", (_req, res) => {
+    res.json({ status: "ok", time: new Date().toISOString() });
+  });
+
+  app.use("/api/auth", authRoutes);
+  app.use("/api/profile", profileRoutes);
+  app.use("/api/subscription", subscriptionRoutes);
+
+  app.use(notFoundHandler);
+  app.use(errorHandler);
+
+  return app;
+}
