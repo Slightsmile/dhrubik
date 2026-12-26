@@ -271,7 +271,8 @@ export function fallbackWeaknessReport(stats: UserStats): WeaknessReport {
 
   const ranked = weakestFirst(stats.topics);
   const weak = ranked.slice(0, 3);
-  const strong = [...ranked].reverse().filter((a) => attemptedOf(a) >= 3 && a.accuracy >= 60).slice(0, 2);
+  // A topic already flagged as weak is never also presented as a strength.
+  const strong = [...ranked].reverse().filter((a) => attemptedOf(a) >= 3 && a.accuracy >= 60 && !weak.includes(a)).slice(0, 2);
   const untouched = stats.subjects.filter((s) => s.correct + s.incorrect === 0);
 
   const toNote = (a: Area): AreaNote => ({

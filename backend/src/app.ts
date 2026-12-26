@@ -5,6 +5,7 @@ import helmet from "helmet";
 import { getEnv } from "./config/env";
 import { errorHandler, notFoundHandler } from "./lib/errors";
 import { aiLimiter, apiLimiter, authLimiter } from "./middleware/rateLimit";
+import adminRoutes from "./routes/admin";
 import aiRoutes from "./routes/ai";
 import authRoutes from "./routes/auth";
 import examRoutes from "./routes/exams";
@@ -44,6 +45,7 @@ export function createApp() {
   app.use("/api/exams", examRoutes);
   app.use("/api/mistake-vault", mistakeVaultRoutes);
   app.use("/api/ai", aiRoutes);
+  app.use("/api/admin", adminRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);
