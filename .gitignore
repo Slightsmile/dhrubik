@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+
+# Env files (keep only the examples)
+.env
+.env.*
+!.env.example
+
+# Build output
+dist/
+.next/
+/out/
+/build
+*.tsbuildinfo
+next-env.d.ts
+
+# Tests
+/coverage
+
+# Local embedded Postgres data (npm run db:local)
+.pgdata/
+
+# Misc
+*.log
+npm-debug.log*
+.DS_Store
+.vercel

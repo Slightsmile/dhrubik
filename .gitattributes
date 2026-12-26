@@ -1,0 +1,11 @@
+# Normalize line endings across Windows / macOS / Linux contributors and CI.
+* text=auto eol=lf
+
+# Keep the dataset byte-for-byte identical (BOM + CRLF) so the import is reproducible.
+*.csv -text
+
+# Generated / binary assets
+*.ico binary
+*.png binary
+*.jpg binary
+*.woff2 binary

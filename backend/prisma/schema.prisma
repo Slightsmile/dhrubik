@@ -1,0 +1,214 @@
+// MARKORA BCS Preliminary Exam Platform — database schema
+// PostgreSQL · Prisma ORM 6
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ── Identity & billing ────────────────────────────────────────────────────────
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum Plan {
+  FREE
+  PRO
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  EXPIRED
+}
+
+enum PaymentMethod {
+  SIMULATED_BKASH
+  SIMULATED_SSLCOMMERZ
+}
+
+model User {
+  id            String         @id @default(cuid())
+  name          String
+  email         String         @unique
+  passwordHash  String
+  role          Role           @default(USER)
+  targetBcsBatch String?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  subscription  Subscription?
+  attempts      ExamAttempt[]
+  vaultItems    MistakeVault[]
+
+  @@map("users")
+}
+
+model Subscription {
+  id            String             @id @default(cuid())
+  userId        String             @unique
+  plan          Plan               @default(PRO)
+  status        SubscriptionStatus @default(ACTIVE)
+  startDate     DateTime
+  expiryDate    DateTime
+  paymentRef    String             @unique
+  paymentMethod PaymentMethod
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+  user          User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("subscriptions")
+}
+
+// ── Question bank ─────────────────────────────────────────────────────────────
+
+model Subject {
+  id        String    @id @default(cuid())
+  name      String    @unique
+  createdAt DateTime  @default(now())
+  topics    Topic[]
+  questions Question[]
+
+  @@map("subjects")
+}
+
+model Topic {
+  id        String    @id @default(cuid())
+  subjectId String
+  name      String
+  subject   Subject   @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  questions Question[]
+
+  @@unique([subjectId, name])
+  @@index([subjectId])
+  @@map("topics")
+}
+
+enum AnswerOption {
+  A
+  B
+  C
+  D
+}
+
+model Question {
+  id            String       @id @default(cuid())
+  externalId    String?      @unique
+  subjectId     String
+  topicId       String
+  question      String
+  optionA       String
+  optionB       String
+  optionC       String
+  optionD       String
+  correctAnswer AnswerOption
+  explanation   String
+  isPlaceholder Boolean      @default(false)
+  isActive      Boolean      @default(true)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  subject       Subject      @relation(fields: [subjectId], references: [id])
+  topic         Topic        @relation(fields: [topicId], references: [id])
+  answers       AttemptAnswer[]
+  vaultItems    MistakeVault[]
+
+  @@index([subjectId, topicId])
+  @@index([isActive, isPlaceholder])
+  @@map("questions")
+}
+
+// ── Exam configuration ────────────────────────────────────────────────────────
+
+enum ExamMode {
+  FULL_MOCK
+  QUICK_RUN
+  MISTAKE_VAULT
+}
+
+model ExamConfig {
+  id              String   @id @default(cuid())
+  mode            ExamMode @unique
+  questionCount   Int
+  durationMinutes Int
+  marksCorrect    Float    @default(1.0)
+  marksWrong      Float    @default(-0.5)
+  passPercentage  Float    @default(40)
+  freeDailyLimit  Int      @default(1)
+  updatedAt       DateTime @updatedAt
+
+  @@map("exam_configs")
+}
+
+// ── Exam attempts ─────────────────────────────────────────────────────────────
+
+enum AttemptStatus {
+  IN_PROGRESS
+  SUBMITTED
+}
+
+model ExamAttempt {
+  id               String          @id @default(cuid())
+  userId           String
+  mode             ExamMode
+  status           AttemptStatus   @default(IN_PROGRESS)
+  startedAt        DateTime        @default(now())
+  endsAt           DateTime
+  submittedAt      DateTime?
+  totalQuestions   Int             @default(0)
+  correctCount     Int             @default(0)
+  incorrectCount   Int             @default(0)
+  unansweredCount  Int             @default(0)
+  score            Float           @default(0)
+  percentage       Float           @default(0)
+  passed           Boolean         @default(false)
+  answers          AttemptAnswer[]
+  user             User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, startedAt])
+  @@index([userId, status])
+  @@index([status, endsAt])
+  @@map("exam_attempts")
+}
+
+model AttemptAnswer {
+  id                String       @id @default(cuid())
+  attemptId         String
+  questionId        String
+  selectedOption    AnswerOption?
+  isMarkedForReview Boolean      @default(false)
+  isCorrect         Boolean?
+  attempt           ExamAttempt  @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  question          Question     @relation(fields: [questionId], references: [id])
+
+  @@unique([attemptId, questionId])
+  @@index([questionId])
+  @@map("attempt_answers")
+}
+
+// ── Mistake vault ─────────────────────────────────────────────────────────────
+
+enum VaultStatus {
+  ACTIVE
+  MASTERED
+}
+
+model MistakeVault {
+  id               String       @id @default(cuid())
+  userId           String
+  questionId       String
+  wrongCount       Int          @default(0)
+  status           VaultStatus  @default(ACTIVE)
+  lastAttemptedAt  DateTime     @default(now())
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+  user             User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  question         Question     @relation(fields: [questionId], references: [id])
+
+  @@unique([userId, questionId])
+  @@index([userId, status])
+  @@map("mistake_vault")
+}
