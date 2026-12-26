@@ -35,6 +35,22 @@ Built for the MARKORA SOLUTIONS technical assessment. Bangla and English content
 | **AI coach** (Pro) | "Explain simply" per question and a weakness report + 7-day plan — with a deterministic offline fallback so it always works |
 | **Subscriptions** | Free plan with a daily exam limit; Pro via simulated bKash / SSLCommerz checkout |
 | **Admin** | CRUD for questions, subjects and topics; read-only users, subscriptions and results; exam settings |
+| **Landing page** | Public page at `/` — hero with a preview of the exam screen, exam rules, modes, features, how it works, Free vs Pro plans |
+
+### Pages
+
+| Route | Who | What |
+| --- | --- | --- |
+| `/` | public | Landing page. Signed-in visitors are sent to `/dashboard` |
+| `/login`, `/register` | public | Email and password. Both land on `/dashboard` after success; the login page has one-tap demo-account buttons |
+| `/dashboard` | signed in | Exam mode cards, continue an open exam, recent attempts |
+| `/exam/[attemptId]` | owner | The exam engine: timer, palette, auto-save, submit |
+| `/results`, `/results/[attemptId]` | signed in | Attempt history and the score card with charts and answer review |
+| `/mistake-vault`, `/ai` | Pro | Vault retries; explanations and the weakness report |
+| `/upgrade`, `/profile` | signed in | Simulated checkout; name and target batch |
+| `/admin` | admin | Admin dashboard |
+
+Signing in always goes to the dashboard. A page that needs a login sends you to `/login`, and from there to `/dashboard` — not back to the page you came from.
 
 ---
 
@@ -148,7 +164,7 @@ cp .env.example .env             # defaults proxy /api/* to http://localhost:400
 npm run dev                      # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) and log in with a [test account](#test-credentials).
+Open [http://localhost:3000](http://localhost:3000) for the landing page, then **Log in** and pick a [demo account](#test-credentials) — you land on the dashboard.
 
 ### Production builds
 
@@ -298,7 +314,7 @@ Base URL: `http://localhost:4000/api` (or `/api` through the frontend). Every re
 | Method | Path | Auth | Body | Notes |
 | --- | --- | --- | --- | --- |
 | POST | `/auth/register` | 🔓 | `{ name, email, password, targetBcsBatch? }` | `201 { user, token }` + sets cookie. `409` if the email exists. Password: 8–72 chars |
-| POST | `/auth/login` | 🔓 | `{ email, password }` | `200 { user, token }` + cookie. `401 INVALID_CREDENTIALS` (same error for unknown email and wrong password) |
+| POST | `/auth/login` | 🔓 | `{ email, password }` | `200 { user, token }` + cookie (`dhrubik_token`). `401 INVALID_CREDENTIALS` (same error for unknown email and wrong password) |
 | POST | `/auth/logout` | 🔓 | — | Clears the cookie |
 | GET | `/auth/me` | 🔒 | — | `{ user, plan: { plan, isActivePro, subscription } }` |
 | PUT | `/profile` | 🔒 | `{ name?, targetBcsBatch? }` | At least one field |
@@ -454,7 +470,7 @@ The integration suite needs a migrated, seeded database at `DATABASE_URL` (it te
 ## Security
 
 - **Passwords** hashed with `bcrypt` (cost 10); never serialised in any response.
-- **Session** — JWT (`{ userId, role }`) in an `HttpOnly`, `SameSite=Lax` cookie, `Secure` in production. The user is re-loaded on every request, so role changes apply immediately.
+- **Session** — JWT (`{ userId, role }`) in an `HttpOnly`, `SameSite=Lax` cookie named `dhrubik_token`, `Secure` in production. The user is re-loaded on every request, so role changes apply immediately.
 - **Headers** — `helmet` (CSP, `nosniff`, frame protections…).
 - **CORS** — strict allow-list from `FRONTEND_URL`; other origins get no usable `Access-Control-Allow-Origin`.
 - **Rate limiting** — `express-rate-limit` on `/api/auth` (30 / 15 min), `/api/ai` (10 / min) and `/api` (300 / min).
@@ -516,7 +532,9 @@ No CORS changes are needed for the browser: it only talks to the Vercel origin. 
         │   ├── (app)/                 # dashboard, results, mistake-vault, ai, upgrade, profile
         │   ├── exam/[attemptId]/      # the exam engine
         │   ├── admin/                 # admin dashboard
-        │   └── login · register · page.tsx
+        │   ├── page.tsx                  # landing page
+│   ├── icon.svg                   # app icon ("D" monogram)
+│   └── login · register
         ├── components/                # UI primitives, shell, charts, review, admin panels
         └── lib/                       # api client, auth context, hooks, types
 ```
