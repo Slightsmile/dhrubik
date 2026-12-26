@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { Home, LogOut, Sparkles, Trophy, UserRound, Vault } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { Badge, buttonClasses } from "@/components/ui";
+import { Logo } from "@/components/Logo";
 
 const NAV = [
   { href: "/dashboard", label: "Home", icon: Home },
@@ -84,8 +85,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div className="flex min-h-dvh flex-col">
       <header className="sticky top-0 z-20 border-b border-line bg-paper/90 backdrop-blur">
         <div className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between gap-4 px-4">
-          <Link href="/dashboard" className="flex items-baseline gap-2">
-            <span className="text-lg font-bold tracking-tight">Dhrubik</span>
+          <Link href="/dashboard" className="flex items-center gap-2">
+            <Logo className="h-7" />
             <span className="hidden text-xs font-medium text-muted sm:inline">BCS Preliminary</span>
           </Link>
 

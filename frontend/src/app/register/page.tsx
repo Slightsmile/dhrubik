@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth";
 import { api, ApiError } from "@/lib/api";
 import { Button, Field, inputClass } from "@/components/ui";
+import { Logo } from "@/components/Logo";
 
 const BATCHES = ["47th BCS", "48th BCS", "49th BCS", "50th BCS"];
 
@@ -50,8 +51,8 @@ export default function RegisterPage() {
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center px-6 py-12">
-      <Link href="/" className="text-xl font-bold tracking-tight">
-        Dhrubik
+      <Link href="/" aria-label="Dhrubik home">
+        <Logo className="h-8" />
       </Link>
       <h1 className="mt-8 text-4xl font-bold tracking-[-0.03em]">Create your account</h1>
       <p className="mt-2 text-ink-soft">Free to start. One Full Mock and one Quick Run every day.</p>

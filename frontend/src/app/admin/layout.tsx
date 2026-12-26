@@ -5,6 +5,7 @@ import { ArrowLeft, LogOut } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { useRequireUser } from "@/lib/useRequireUser";
 import { Badge, PageLoader, buttonClasses } from "@/components/ui";
+import { Logo } from "@/components/Logo";
 
 export const ADMIN_TABS = [
   { id: "overview", label: "Overview" },
@@ -32,7 +33,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             <Link href="/dashboard" className="flex size-11 items-center justify-center rounded-full hover:bg-paper" aria-label="Back to the app">
               <ArrowLeft className="size-5" aria-hidden />
             </Link>
-            <span className="text-lg font-bold tracking-tight">Dhrubik</span>
+            <Logo className="h-7" />
             <Badge tone="moss">Admin</Badge>
           </div>
           <div className="flex items-center gap-2">

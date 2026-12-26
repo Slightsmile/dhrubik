@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { ArrowRight, BookOpen, Brain, Check, Flag, Lock, RotateCcw, Timer, Zap } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { buttonClasses } from "@/components/ui";
+import { Logo } from "@/components/Logo";
 
 const MODES = [
   {
@@ -90,8 +91,8 @@ function ExamPreview() {
   return (
     <div className="rounded-card border border-line bg-surface shadow-[0_24px_60px_-24px_rgba(13,18,16,0.35)]">
       <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
-        <div className="flex items-baseline gap-2">
-          <span className="font-bold tracking-tight">Dhrubik</span>
+        <div className="flex items-center gap-2">
+          <Logo className="h-5" />
           <span className="hidden text-xs font-medium text-muted sm:inline">Full Mock</span>
         </div>
         <span className="tnum inline-flex min-h-9 items-center gap-1.5 rounded-full bg-cherry-soft px-3 text-sm font-semibold text-cherry">
@@ -153,8 +154,8 @@ export default function Home() {
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-6 py-5">
-        <Link href="/" className="flex items-baseline gap-2">
-          <span className="text-xl font-bold tracking-tight">Dhrubik</span>
+        <Link href="/" className="flex items-center gap-2">
+          <Logo className="h-8" />
           <span className="hidden text-xs font-medium text-muted sm:inline">BCS Preliminary</span>
         </Link>
         <nav aria-label="Landing" className="hidden items-center gap-6 md:flex">
@@ -319,8 +320,8 @@ export default function Home() {
 
       <footer className="mt-auto border-t border-line">
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 px-6 py-8 text-sm text-muted sm:flex-row sm:items-center sm:justify-between">
-          <span>
-            <span className="font-bold tracking-tight text-ink">Dhrubik</span> · BCS Preliminary practice
+          <span className="inline-flex items-center gap-2">
+            <Logo className="h-5" /> BCS Preliminary practice
           </span>
           <span>Bangla and English · Built for mobile</span>
         </div>

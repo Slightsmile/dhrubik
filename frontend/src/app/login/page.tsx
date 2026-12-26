@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth";
 import { api, ApiError } from "@/lib/api";
 import { Button, Field, inputClass } from "@/components/ui";
+import { Logo } from "@/components/Logo";
 
 /** Demo accounts created by `npm run db:seed` (see README). */
 const DEMO_ACCOUNTS = [
@@ -59,8 +60,8 @@ export default function LoginPage() {
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center px-6 py-12">
-      <Link href="/" className="text-xl font-bold tracking-tight">
-        Dhrubik
+      <Link href="/" aria-label="Dhrubik home">
+        <Logo className="h-8" />
       </Link>
       <h1 className="mt-8 text-4xl font-bold tracking-[-0.03em]">Log in</h1>
       <p className="mt-2 text-ink-soft">Pick up where you left off.</p>

@@ -36,6 +36,7 @@ Built for the MARKORA SOLUTIONS technical assessment. Bangla and English content
 | **Subscriptions** | Free plan with a daily exam limit; Pro via simulated bKash / SSLCommerz checkout |
 | **Admin** | CRUD for questions, subjects and topics; read-only users, subscriptions and results; exam settings |
 | **Landing page** | Public page at `/` — hero with a preview of the exam screen, exam rules, modes, features, how it works, Free vs Pro plans |
+| **Branding** | The Dhrubik logo (`Dhrubik Logo.png`) in every header; the mark alone is the app icon and favicon |
 
 ### Pages
 
@@ -510,6 +511,7 @@ No CORS changes are needed for the browser: it only talks to the Vercel origin. 
 ```
 .
 ├── MARKORA_BCS_50_MCQ_Dataset.csv     # official 50 MCQs (UTF-8, BOM)
+├── Dhrubik Logo.png                 # brand logo (source file)
 ├── docker-compose.yml                 # local PostgreSQL
 ├── backend/
 │   ├── prisma/
@@ -533,8 +535,9 @@ No CORS changes are needed for the browser: it only talks to the Vercel origin. 
         │   ├── exam/[attemptId]/      # the exam engine
         │   ├── admin/                 # admin dashboard
         │   ├── page.tsx                  # landing page
-│   ├── icon.svg                   # app icon ("D" monogram)
+│   ├── icon.png                   # app icon / favicon (Dhrubik mark)
 │   └── login · register
-        ├── components/                # UI primitives, shell, charts, review, admin panels
+        ├── public/                     # logo.png (mark + wordmark), logo-mark.png
+        ├── components/                # UI primitives, shell, logo, charts, review, admin panels
         └── lib/                       # api client, auth context, hooks, types
 ```
