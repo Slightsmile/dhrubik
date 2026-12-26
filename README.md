@@ -1,0 +1,522 @@
+# MARKORA — AI-Powered BCS Preliminary Online Examination Platform
+
+A production-ready, mobile-first platform for practising the **BCS Preliminary** exam: a 100-question Full Mock and a 50-question Quick Run under real exam conditions (server-side timer, negative marking), a personal **Mistake Vault**, and a backend-only **AI coach** that explains questions and builds a 7-day study plan.
+
+Built for the MARKORA SOLUTIONS technical assessment. Bangla and English content throughout (UTF-8).
+
+---
+
+## Contents
+
+- [Features](#features)
+- [Tech stack and rationale](#tech-stack-and-rationale)
+- [Architecture](#architecture)
+- [Getting started](#getting-started)
+- [The question bank: 50 official + 50 sample MCQs](#the-question-bank-50-official--50-sample-mcqs)
+- [Database schema](#database-schema)
+- [API reference](#api-reference)
+- [How it works](#how-it-works)
+- [Test credentials](#test-credentials)
+- [Testing](#testing)
+- [Security](#security)
+- [Deployment](#deployment)
+- [Project layout](#project-layout)
+
+---
+
+## Features
+
+| Area | What you get |
+| --- | --- |
+| **Exams** | Full Mock (100 Q / 60 min) and Quick Commute Run (50 Q / 30 min); randomised question draw; server-authoritative `endsAt`; auto-save of every answer; mark-for-review; Question Status Palette; confirmation before submit; automatic submit at `00:00` |
+| **Marking** | `+1` correct, `−0.5` wrong, `0` unanswered; pass at 40% — all editable by the Admin |
+| **Results** | Score card with pass/fail badge, outcome donut, subject-wise accuracy chart, weakest topics, full answer review with Bangla/English explanations |
+| **Mistake Vault** (Pro) | Every wrong or skipped question is kept; focused retries; a question graduates to *mastered* once answered correctly |
+| **AI coach** (Pro) | "Explain simply" per question and a weakness report + 7-day plan — with a deterministic offline fallback so it always works |
+| **Subscriptions** | Free plan with a daily exam limit; Pro via simulated bKash / SSLCommerz checkout |
+| **Admin** | CRUD for questions, subjects and topics; read-only users, subscriptions and results; exam settings |
+
+---
+
+## Tech stack and rationale
+
+| Choice | Why |
+| --- | --- |
+| **Next.js 16 (App Router) + TypeScript + Tailwind CSS 4** | Server-rendered static shells with streamed dynamic content (`cacheComponents`), first-class TypeScript, utility styling with a small design-token theme |
+| **Recharts** | Subject/topic accuracy charts that stay readable on a phone |
+| **Express 5 + TypeScript** | Small, explicit HTTP layer; async errors reach one error handler |
+| **Prisma 6 + PostgreSQL** | Typed queries, migrations, and transactional marking (`$transaction`) |
+| **Zod** | One validation schema per endpoint; the same schema documents and enforces the contract |
+| **`bcrypt` + JWT** | Password hashing (cost 10); JWT in an `HttpOnly` `SameSite=Lax` cookie, with `Authorization: Bearer` for tests and scripts |
+| **`@google/genai`** | Gemini calls live only in the backend; the key never reaches the browser |
+| **Vitest + Supertest** | Fast unit tests plus real HTTP integration tests against PostgreSQL |
+
+---
+
+## Architecture
+
+```
+┌─────────────────────────────┐          ┌──────────────────────────────────────┐
+│  Frontend (Vercel)          │          │  Backend (Render / Railway / VPS)    │
+│  Next.js 16 · Tailwind 4    │          │  Express 5 · Prisma 6 · Zod          │
+│                             │  /api/*  │                                      │
+│  Browser ──► Next rewrites ─┼──────────┼─► helmet → CORS → JSON → cookies      │
+│  (same-origin cookies)      │  proxy   │      → rate limit → routes            │
+│                             │          │           │            │             │
+│  Client pages fetch /api/*  │          │      services       middleware        │
+│  with credentials: include  │          │   exam · results      requireAuth     │
+│                             │          │   vault · ai          requireAdmin    │
+└─────────────────────────────┘          │   history             requirePro      │
+                                         │      │        │                      │
+                                         │   PostgreSQL   Gemini (optional)     │
+                                         │   (Neon /      ── fallback if no key │
+                                         │    Supabase)                        │
+                                         └──────────────────────────────────────┘
+```
+
+- **First-party cookie, any deployment.** The browser only ever talks to the Next.js origin; `next.config.ts` proxies `/api/*` to the Express server. The auth cookie therefore stays first-party (`SameSite=Lax` works) even when the API lives on another domain.
+- **Server-authoritative exams.** The timer is computed from the server's `endsAt` and `serverTime`, not a client countdown; answers are rejected after `endsAt + 3s`; scoring happens only on the server inside a transaction.
+- **No answer-key leaks.** Active-exam endpoints map fields explicitly and never include `correctAnswer` or `explanation`. Integration tests assert this.
+- **Layering.** `routes` (HTTP + validation) → `services` (business rules) → `lib` (pure functions: scoring, timer math, CSV). Pure logic is unit-tested without a database.
+
+---
+
+## Getting started
+
+**Prerequisites:** Node.js 20.12+ and npm. PostgreSQL 15+ — bring your own, use Docker, or use the bundled option below.
+
+### 1. Backend
+
+```bash
+cd backend
+npm install                      # also generates the Prisma client
+cp .env.example .env             # then set DATABASE_URL and JWT_SECRET
+```
+
+Generate a JWT secret:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(48).toString('base64'))"
+```
+
+<details>
+<summary><strong>Option A — bundled PostgreSQL, no Docker</strong> (recommended for a quick start)</summary>
+
+```bash
+npm run db:local                 # real PostgreSQL 17 binaries, data in backend/.pgdata
+```
+
+This starts a cluster on `localhost:5432` and creates the `markora_bcs` database — the same URL as `.env.example`. Leave it running and run the next steps in another terminal. Available for macOS (arm64/x64), Linux (x64/arm64) and Windows x64; press `Ctrl+C` to stop, data persists.
+
+</details>
+
+<details>
+<summary><strong>Option B — Docker</strong></summary>
+
+```bash
+docker compose up -d             # from the repo root
+```
+
+Same URL and credentials as `.env.example`.
+
+</details>
+
+<details>
+<summary><strong>Option C — hosted</strong> (Neon / Supabase)</summary>
+
+Create an empty database and put its connection string in `DATABASE_URL`, e.g.
+`postgresql://user:password@ep-xxxx.neon.tech/neondb?sslmode=require&schema=public`.
+
+</details>
+
+### 2. Migrate and seed
+
+```bash
+npm run db:migrate               # prisma migrate deploy
+npm run db:seed                  # imports the dataset + samples + config + test accounts
+npm run dev                      # http://localhost:4000
+```
+
+The seed is **idempotent** — every write is an upsert keyed by a unique field, so it is safe to re-run.
+
+### 3. Frontend
+
+```bash
+cd ../frontend
+npm install
+cp .env.example .env             # defaults proxy /api/* to http://localhost:4000
+npm run dev                      # http://localhost:3000
+```
+
+Open [http://localhost:3000](http://localhost:3000) and log in with a [test account](#test-credentials).
+
+### Production builds
+
+```bash
+cd backend  && npm run build && npm start     # compiles to backend/dist
+cd frontend && npm run build && npm start     # Next.js production build
+```
+
+---
+
+## The question bank: 50 official + 50 sample MCQs
+
+The official paper is `MARKORA_BCS_50_MCQ_Dataset.csv` — UTF-8 with a BOM, comma-separated, with quoted fields such as `"Geography, Environment & Disaster"`. The loader in `backend/src/lib/csv.ts`:
+
+- strips the UTF-8 BOM so the first header is `id`, not `\uFEFFid`;
+- auto-detects the delimiter (`,` or tab) from the header line;
+- handles RFC 4180 quoted fields, doubled quotes and `CRLF`/`LF` line endings;
+- validates every row (`A`–`D` answer key, required columns) before anything is written.
+
+| Rows | `externalId` | `isPlaceholder` | Purpose |
+| --- | --- | --- | --- |
+| **50 official MCQs** | `1` … `50` (from the dataset) | `false` | Imported idempotently by `externalId` |
+| **50 sample MCQs** | `PH-001` … `PH-050` | `true` | Added so the **100-question Full Mock works out of the box** |
+
+The sample questions are clearly marked: they carry `isPlaceholder = true`, their explanations end with *"(Placeholder sample question.)"* / *" (নমুনা প্রশ্ন — placeholder।)"*, and the UI shows a **“Sample question”** badge in exams, results and the admin list. They are ordinary BCS-style questions (Bangla and English, all ten subjects) and are safe to keep — but an Admin can replace them at any time from **Admin → Questions**, or deactivate them there.
+
+> **Re-running the seed** is an *upsert by `externalId`*: it restores the 100 seeded questions (official and sample) to their original content and re-creates any that are missing. Questions you added yourself in Admin have no seeded `externalId` and are left untouched. Don't re-seed if you have edited the seeded questions in place and want to keep those edits.
+
+---
+
+## Database schema
+
+```mermaid
+erDiagram
+    User ||--o| Subscription : "has"
+    User ||--o{ ExamAttempt : "takes"
+    User ||--o{ MistakeVault : "owns"
+    Subject ||--o{ Topic : "contains"
+    Subject ||--o{ Question : "groups"
+    Topic ||--o{ Question : "groups"
+    ExamAttempt ||--o{ AttemptAnswer : "has"
+    Question ||--o{ AttemptAnswer : "answered in"
+    Question ||--o{ MistakeVault : "queued in"
+
+    User {
+        string id PK
+        string name
+        string email UK
+        string passwordHash
+        enum role "USER | ADMIN"
+        string targetBcsBatch "e.g. 47th BCS"
+        datetime createdAt
+        datetime updatedAt
+    }
+    Subscription {
+        string id PK
+        string userId FK,UK
+        enum plan "FREE | PRO"
+        enum status "ACTIVE | EXPIRED"
+        datetime startDate
+        datetime expiryDate
+        string paymentRef UK
+        enum paymentMethod "SIMULATED_BKASH | SIMULATED_SSLCOMMERZ"
+    }
+    Subject {
+        string id PK
+        string name UK
+    }
+    Topic {
+        string id PK
+        string subjectId FK
+        string name "unique per subject"
+    }
+    Question {
+        string id PK
+        string externalId UK "nullable"
+        string subjectId FK
+        string topicId FK
+        string question
+        string optionA
+        string optionB
+        string optionC
+        string optionD
+        enum correctAnswer "A | B | C | D"
+        string explanation
+        bool isPlaceholder "default false"
+        bool isActive "default true"
+    }
+    ExamConfig {
+        enum mode UK "FULL_MOCK | QUICK_RUN"
+        int questionCount "100 | 50"
+        int durationMinutes "60 | 30"
+        float marksCorrect "1"
+        float marksWrong "-0.5"
+        float passPercentage "40"
+        int freeDailyLimit "1"
+    }
+    ExamAttempt {
+        string id PK
+        string userId FK
+        enum mode "FULL_MOCK | QUICK_RUN | MISTAKE_VAULT"
+        enum status "IN_PROGRESS | SUBMITTED"
+        datetime startedAt
+        datetime endsAt "server-computed, UTC"
+        datetime submittedAt
+        int totalQuestions
+        int correctCount
+        int incorrectCount
+        int unansweredCount
+        float score
+        float percentage
+        bool passed
+    }
+    AttemptAnswer {
+        string attemptId FK
+        string questionId FK "unique per attempt"
+        enum selectedOption "A-D, nullable"
+        bool isMarkedForReview
+        bool isCorrect "nullable, set on submit"
+        int position "question order"
+    }
+    MistakeVault {
+        string userId FK
+        string questionId FK "unique per user"
+        int wrongCount
+        enum status "ACTIVE | MASTERED"
+        datetime lastAttemptedAt
+    }
+```
+
+---
+
+## API reference
+
+Base URL: `http://localhost:4000/api` (or `/api` through the frontend). Every response is JSON. Errors always have the shape `{ "error": string, "code"?: string, "details"?: unknown }`.
+
+**Auth:** 🔓 public · 🔒 `requireAuth` (cookie or `Authorization: Bearer <jwt>`) · 👑 `requireAdmin` · ⭐ `requirePro` (Pro users and admins)
+
+### Health
+
+| Method | Path | Auth | Description |
+| --- | --- | --- | --- |
+| GET | `/health` | 🔓 | `{ status: "ok", time }` |
+
+### Authentication & profile
+
+| Method | Path | Auth | Body | Notes |
+| --- | --- | --- | --- | --- |
+| POST | `/auth/register` | 🔓 | `{ name, email, password, targetBcsBatch? }` | `201 { user, token }` + sets cookie. `409` if the email exists. Password: 8–72 chars |
+| POST | `/auth/login` | 🔓 | `{ email, password }` | `200 { user, token }` + cookie. `401 INVALID_CREDENTIALS` (same error for unknown email and wrong password) |
+| POST | `/auth/logout` | 🔓 | — | Clears the cookie |
+| GET | `/auth/me` | 🔒 | — | `{ user, plan: { plan, isActivePro, subscription } }` |
+| PUT | `/profile` | 🔒 | `{ name?, targetBcsBatch? }` | At least one field |
+
+### Subscription
+
+| Method | Path | Auth | Body | Notes |
+| --- | --- | --- | --- | --- |
+| GET | `/subscription/status` | 🔒 | — | Plan, per-mode `freeDailyLimit`, `usedToday`, `resetsAt` |
+| POST | `/subscription/checkout` | 🔒 | `{ paymentMethod: "SIMULATED_BKASH" \| "SIMULATED_SSLCOMMERZ" }` | `201 { message, subscription }`. Activates Pro for 30 days (extends an active subscription), records a unique `paymentRef` |
+
+### Question bank (public, read-only)
+
+| Method | Path | Auth | Notes |
+| --- | --- | --- | --- |
+| GET | `/questions/subjects` | 🔓 | All subjects with their topics and question counts |
+| GET | `/questions/subjects/:id/topics` | 🔓 | Topics of one subject |
+
+### Exams
+
+| Method | Path | Auth | Body / Query | Notes |
+| --- | --- | --- | --- | --- |
+| GET | `/exams/configs` | 🔒 | — | Exam mode cards for the dashboard: counts, marking, `usedToday`, `inProgressId` |
+| GET | `/exams` | 🔒 | — | `{ attempts }` latest 20. Expired in-progress attempts are auto-submitted first |
+| POST | `/exams/start` | 🔒 | `{ mode: "FULL_MOCK" \| "QUICK_RUN" }` | `201 { attempt, redirect }`. `403 DAILY_LIMIT_REACHED` on the Free plan; `409 ATTEMPT_IN_PROGRESS` if one is already open |
+| GET | `/exams/:attemptId` | 🔒 | — | `{ attempt (with serverTime), config, questions[] }`. **No `correctAnswer` / `explanation`.** An expired attempt is auto-submitted and returned as `SUBMITTED` with `questions: []` |
+| PATCH | `/exams/:attemptId/answer` | 🔒 | `{ questionId, selectedOption?, isMarkedForReview? }` | Saves in real time. `409 EXAM_SUBMITTED` / `403 EXAM_EXPIRED` once closed |
+| POST | `/exams/:attemptId/submit` | 🔒 | — | `200 { attempt, redirect }`. Idempotent; safe under concurrent calls |
+| GET | `/exams/:attemptId/result` | 🔒 | — | `{ attempt, marking, breakdown: { subjects, topics }, answers[] }` with the answer key and explanations. `409 EXAM_IN_PROGRESS` while open. Auto-submits an expired attempt |
+
+### Mistake Vault ⭐
+
+| Method | Path | Auth | Body / Query | Notes |
+| --- | --- | --- | --- | --- |
+| GET | `/mistake-vault` | 🔒 ⭐ | `?status=ACTIVE\|MASTERED` | `{ items[], counts: { active, mastered, total } }` |
+| POST | `/mistake-vault/retry` | 🔒 ⭐ | `{ count?: 1–50, default 20 }` | `201 { attempt, redirect }`. `400 VAULT_EMPTY` if nothing is active; `409 ATTEMPT_IN_PROGRESS` |
+
+### AI ⭐
+
+| Method | Path | Auth | Body | Notes |
+| --- | --- | --- | --- | --- |
+| POST | `/ai/explain` | 🔒 ⭐ | `{ questionId, selectedOption? }` | `{ data: { simple, example, mnemonic }, source, model?, note }`. `409 EXAM_IN_PROGRESS` if the question is in one of your open exams |
+| GET | `/ai/weakness-analysis` | 🔒 ⭐ | — | `{ data: { summary, overallAccuracy, weaknesses[], strengths[], studyPlan[7] }, source, model?, note }` |
+
+`source` is `"gemini"` or `"fallback"` — see [AI integration & fallback mode](#ai-integration--fallback-mode).
+
+### Admin 👑
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| GET | `/admin/stats` | Overview counts |
+| GET | `/admin/questions` | `?search=&subjectId=&topicId=&isPlaceholder=&isActive=&page=&pageSize=` → `{ items, total, page, pageSize, pages }` |
+| POST | `/admin/questions` | `{ subjectId, topicId, question, optionA–D, correctAnswer, explanation, isPlaceholder?, isActive?, externalId? }` → `201`. `400` if the topic belongs to another subject |
+| PUT | `/admin/questions/:id` | Any subset of the create fields |
+| DELETE | `/admin/questions/:id` | `409 QUESTION_IN_USE` if exam answers reference it — deactivate instead |
+| GET / POST / PUT / DELETE | `/admin/subjects`, `/admin/subjects/:id` | `{ name }`. Delete → `409 SUBJECT_IN_USE` while it has questions or topics |
+| POST / PUT / DELETE | `/admin/topics`, `/admin/topics/:id` | `{ subjectId, name }`. Delete → `409 TOPIC_IN_USE` while it has questions |
+| GET | `/admin/users` | `?search=&page=&pageSize=` — read-only, never includes `passwordHash` |
+| GET | `/admin/subscriptions` | `?search=&page=&pageSize=` — read-only |
+| GET | `/admin/results` | `?search=&page=&pageSize=` — read-only, submitted attempts |
+| GET | `/admin/exam-configs` | Both config rows |
+| PUT | `/admin/exam-configs/:mode` | `{ questionCount, durationMinutes, marksCorrect, marksWrong, passPercentage, freeDailyLimit }` — `marksWrong` cannot be positive |
+
+---
+
+## How it works
+
+### Exam lifecycle
+
+1. **Start** — the server checks the plan, draws `questionCount` random *active* questions (Fisher–Yates with a CSPRNG), creates one `ExamAttempt` and its `AttemptAnswer` rows, and fixes `endsAt = now + durationMinutes` in UTC.
+2. **Answer** — every tap is `PATCH`ed immediately. The client queues saves so rapid taps cannot race each other, and retries transient failures.
+3. **Timer** — the client computes the remaining time from the server's `endsAt` and the offset to `serverTime`, so refreshing the page or changing the device clock cannot extend the exam.
+4. **Submit** — manual (after a confirmation dialog) or automatic at `00:00`. If a user simply closes the tab, the attempt is auto-submitted the next time it is fetched.
+5. **Marking** — inside one transaction the attempt is atomically claimed (`IN_PROGRESS → SUBMITTED`), each answer gets `isCorrect`, and the attempt's `score`, `percentage`, `passed` and counts are stored. A second or concurrent submit sees the attempt is already submitted and returns the stored result.
+
+```
+score       = correct × marksCorrect + incorrect × marksWrong      (default +1 / −0.5)
+percentage  = score ÷ (totalQuestions × marksCorrect) × 100
+passed      = percentage ≥ passPercentage                            (default 40%)
+```
+
+### Subscription restrictions
+
+| | Free | Pro |
+| --- | --- | --- |
+| Full Mock | `freeDailyLimit` per day (default 1) | Unlimited |
+| Quick Run | `freeDailyLimit` per day (default 1) | Unlimited |
+| Mistake Vault | — | ✓ |
+| AI coach | — | ✓ |
+
+- “Per day” follows the **Bangladesh calendar day (BST, UTC+6)**.
+- Pro lasts 30 days from checkout (or from the current expiry if renewed early). A subscription past its expiry is lazily flipped to `EXPIRED` the next time the plan is read.
+- Checkout is **simulated** — no real money moves and no payment details are collected.
+- Admins pass `requirePro` too, so they can preview every feature.
+
+### Mistake Vault retry logic
+
+- On every **Full Mock / Quick Run** submit, each wrong or skipped question is upserted into the vault as `ACTIVE` (wrong answers also increment `wrongCount`).
+- A retry draws up to `count` (default 20) random active questions and opens a normal exam screen in `MISTAKE_VAULT` mode — 45 seconds per question, minimum 5 minutes, **no negative marking** (+1 / 0).
+- On submit: answered **correctly → `MASTERED`**; answered **wrong → stays `ACTIVE`, `wrongCount + 1`**; skipped → stays `ACTIVE`.
+- A mastered question answered wrongly in a later exam goes back to `ACTIVE`.
+- Only one vault retry may be open at a time.
+
+### AI integration & fallback mode
+
+Both AI features are **backend-only** (Pro) and share one pattern in `backend/src/services/ai.ts`:
+
+1. If `GEMINI_API_KEY` is set, call Gemini (`@google/genai`) with a system prompt and a **response schema**, a 15-second timeout and `temperature 0.4`, then validate the JSON with Zod.
+2. On **any** failure — no key, an invalid key, a network error, a timeout, or output that fails validation — log a warning and return a **deterministic fallback** built only from real data:
+   - *Explain simply*: the question's own subject, topic, explanation, the correct option and what the student chose.
+   - *Weakness analysis*: the user's actual per-topic accuracy — weakest attempted topics first, strengths only where there is real evidence, a starter plan when there is no history.
+3. The response always says which mode produced it: `source: "gemini" | "fallback"` plus a human-readable `note`, and the UI shows an “Offline summary” badge.
+
+Vault retries are excluded from the analysis (they are practice on questions already seen). To enable Gemini: set `GEMINI_API_KEY` (and optionally `GEMINI_MODEL`) in `backend/.env` and restart — nothing else changes.
+
+---
+
+## Test credentials
+
+Created by `npm run db:seed`. The password for all three is **`Password123!`** (override with `SEED_PASSWORD` when seeding).
+
+| Role | Email | Password | Plan |
+| --- | --- | --- | --- |
+| Free user | `free@markora.test` | `Password123!` | Free — 1 Full Mock and 1 Quick Run per day |
+| Pro user | `pro@markora.test` | `Password123!` | Pro (active 30 days) |
+| Admin | `admin@markora.test` | `Password123!` | Admin — full access to `/admin` |
+
+---
+
+## Testing
+
+```bash
+cd backend
+npm run test:unit          # 53 unit tests — no database needed
+npm run test               # 73 tests: unit + integration against PostgreSQL
+npm run typecheck          # tsc --noEmit
+```
+
+| Suite | Covers |
+| --- | --- |
+| `tests/unit/scoring.test.ts` | `+1 / −0.5 / 0`, percentage, pass mark, rounding, custom schemes, subject/topic breakdowns |
+| `tests/unit/examUtils.test.ts` | `endsAt` computation, the 3-second grace window, expiry, CSPRNG shuffle is a non-mutating permutation |
+| `tests/unit/csv.test.ts` | BOM, CSV/TSV detection, quoted commas, Bangla round-trip, the real 50-row dataset |
+| `tests/unit/ai.test.ts` | Deterministic fallbacks for explanations and weakness reports |
+| `tests/unit/subscription.test.ts` | BST day boundary, JWT duration parsing |
+| `tests/integration/exam.flow.test.ts` | Auth, answer-key leak checks, real-time answers, auto-submit on expiry, concurrent submits, Free daily limit, Pro gating, vault `ACTIVE → MASTERED`, ownership |
+| `tests/integration/admin.test.ts` | Admin access control, question CRUD with Bangla, validation, in-use deletes, ExamConfig editing |
+
+The integration suite needs a migrated, seeded database at `DATABASE_URL` (it tells you exactly what to run if it cannot find one). It creates its own uniquely named users and removes them afterwards.
+
+---
+
+## Security
+
+- **Passwords** hashed with `bcrypt` (cost 10); never serialised in any response.
+- **Session** — JWT (`{ userId, role }`) in an `HttpOnly`, `SameSite=Lax` cookie, `Secure` in production. The user is re-loaded on every request, so role changes apply immediately.
+- **Headers** — `helmet` (CSP, `nosniff`, frame protections…).
+- **CORS** — strict allow-list from `FRONTEND_URL`; other origins get no usable `Access-Control-Allow-Origin`.
+- **Rate limiting** — `express-rate-limit` on `/api/auth` (30 / 15 min), `/api/ai` (10 / min) and `/api` (300 / min).
+- **Validation** — Zod on every body, URL parameter and query string; malformed JSON → `400`.
+- **Authorisation** — ownership checks on every attempt (other users get `404`, so IDs cannot be probed); `requireAdmin` / `requirePro` middleware; the same gates in the UI.
+- **Answer key** — absent from every active-exam payload; the results endpoint returns `409` while an exam is open.
+- **Secrets** — only in environment variables; `.env*` files are git-ignored and the examples contain no real values.
+
+---
+
+## Deployment
+
+### Backend — Render / Railway / Ubuntu VPS
+
+| Setting | Value |
+| --- | --- |
+| Build | `npm ci && npm run build && npx prisma migrate deploy` |
+| Start | `npm start` (runs `node dist/index.js`) |
+| Environment | `DATABASE_URL`, `JWT_SECRET`, `FRONTEND_URL`, `NODE_ENV=production`, `PORT` (platform-provided), optional `GEMINI_API_KEY`, `GEMINI_MODEL` |
+
+Seed once after the first deploy: `npm run db:seed`. The app trusts one proxy hop (`trust proxy = 1`) so rate limiting sees real client IPs.
+
+### Frontend — Vercel
+
+| Setting | Value |
+| --- | --- |
+| Root directory | `frontend` |
+| Build / output | `npm run build` / `.next` (defaults) |
+| Environment | `API_PROXY_TARGET` = the backend URL (e.g. `https://your-api.onrender.com`) |
+
+No CORS changes are needed for the browser: it only talks to the Vercel origin. Set the backend's `FRONTEND_URL` to the Vercel URL for direct API calls.
+
+---
+
+## Project layout
+
+```
+.
+├── MARKORA_BCS_50_MCQ_Dataset.csv     # official 50 MCQs (UTF-8, BOM)
+├── docker-compose.yml                 # local PostgreSQL
+├── backend/
+│   ├── prisma/
+│   │   ├── schema.prisma              # all models
+│   │   ├── migrations/                # SQL migrations
+│   │   └── seed.ts                    # idempotent seed (dataset + samples + config + users)
+│   ├── prisma.config.ts
+│   ├── scripts/local-db.ts            # Docker-free local PostgreSQL
+│   ├── src/
+│   │   ├── index.ts · app.ts          # server + Express app
+│   │   ├── config/env.ts              # validated environment
+│   │   ├── lib/                       # pure logic: scoring, exam timer, csv, auth, schemas…
+│   │   ├── middleware/                # auth, validate, rate limits
+│   │   ├── routes/                    # HTTP endpoints
+│   │   └── services/                  # exam, results, vault, history, ai, subscription
+│   └── tests/                         # vitest unit + integration
+└── frontend/
+    └── src/
+        ├── app/                       # App Router pages
+        │   ├── (app)/                 # dashboard, results, mistake-vault, ai, upgrade, profile
+        │   ├── exam/[attemptId]/      # the exam engine
+        │   ├── admin/                 # admin dashboard
+        │   └── login · register · page.tsx
+        ├── components/                # UI primitives, shell, charts, review, admin panels
+        └── lib/                       # api client, auth context, hooks, types
+```

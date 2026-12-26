@@ -2,6 +2,9 @@
   "name": "backend",
   "version": "1.0.0",
   "private": true,
+  "engines": {
+    "node": ">=20.12.0"
+  },
   "description": "MARKORA BCS Preliminary Exam Platform - API",
   "main": "dist/index.js",
   "scripts": {
