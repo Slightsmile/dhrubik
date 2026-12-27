@@ -36,6 +36,7 @@ html {
   color: var(--color-ink);
   -webkit-tap-highlight-color: transparent;
   text-size-adjust: 100%;
+  scroll-behavior: smooth;
 }
 
 body {
@@ -64,13 +65,97 @@ body {
   }
 }
 
+@keyframes motion-enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes motion-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes palette-pop {
+  from {
+    opacity: 0.55;
+    transform: scale(0.8);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.motion-palette-cell {
+  animation: palette-pop 260ms ease-out both;
+}
+
+.motion-reveal {
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 320ms cubic-bezier(0.22, 1, 0.36, 1), transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.motion-reveal.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+.motion-enter {
+  animation: motion-enter 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.motion-float {
+  animation: none;
+}
+
+.question-enter {
+  animation: motion-enter 160ms ease-out both;
+}
+
+@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+  .motion-float {
+    animation: motion-float 5s ease-in-out infinite;
+  }
+}
+
+.motion-card {
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 240ms ease, border-color 240ms ease;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .motion-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 18px 40px -24px rgba(13, 18, 16, 0.35);
+  }
+}
+
 /* Respect users who prefer less motion. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .motion-enter,
+  .motion-reveal {
+    opacity: 1;
+    transform: none;
   }
 }
 

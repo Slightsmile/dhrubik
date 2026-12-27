@@ -383,7 +383,7 @@ function ExamRunner({ attemptId }: { attemptId: string }) {
         )}
 
         {/* Question */}
-        <article className="flex flex-1 flex-col px-4 py-5 md:px-8 md:py-8">
+        <article key={index} className="question-enter flex flex-1 flex-col px-4 py-5 md:px-8 md:py-8">
           <div className="flex flex-wrap items-center gap-2">
             <Badge>{current.subject}</Badge>
             <Badge tone="neutral">{current.topic}</Badge>
@@ -404,7 +404,7 @@ function ExamRunner({ attemptId }: { attemptId: string }) {
                     role="radio"
                     aria-checked={selected}
                     onClick={() => choose(opt)}
-                    className={`flex min-h-14 w-full items-center gap-3 rounded-2xl border px-3 py-2.5 text-left transition-[border-color,background-color] md:px-4 ${
+                    className={`flex min-h-14 w-full items-center gap-3 rounded-2xl border px-3 py-2.5 text-left transition-[border-color,background-color,transform] duration-150 active:scale-[0.99] md:px-4 ${
                       selected ? "border-ink bg-moss-soft" : "border-line-strong bg-surface hover:border-ink"
                     }`}
                   >

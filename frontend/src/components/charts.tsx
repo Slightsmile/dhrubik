@@ -1,5 +1,6 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
 import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { shortName } from "@/lib/api";
 import type { BreakdownRow } from "@/lib/types";
@@ -17,8 +18,21 @@ function accuracyColor(accuracy: number) {
 
 const tooltipStyle = { borderRadius: 12, border: `1px solid ${LINE}`, fontSize: 13, fontFamily: "inherit" };
 
+function useChartMotion() {
+  return useSyncExternalStore(
+    (notify) => {
+      const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+      query.addEventListener("change", notify);
+      return () => query.removeEventListener("change", notify);
+    },
+    () => !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+    () => false,
+  );
+}
+
 /** Horizontal accuracy bars per subject (0–100%). */
 export function AccuracyChart({ rows }: { rows: BreakdownRow[] }) {
+  const animate = useChartMotion();
   const data = rows.map((r) => ({ ...r, short: shortName(r.name) }));
   return (
     <div className="h-72 w-full">
@@ -32,7 +46,7 @@ export function AccuracyChart({ rows }: { rows: BreakdownRow[] }) {
             formatter={(value) => [`${value}%`, "Accuracy"]}
             labelFormatter={(_, payload) => payload?.[0]?.payload.name ?? ""}
           />
-          <Bar dataKey="accuracy" radius={[0, 6, 6, 0]} barSize={16}>
+          <Bar dataKey="accuracy" radius={[0, 6, 6, 0]} barSize={16} isAnimationActive={animate} animationDuration={650}>
             {data.map((r) => (
               <Cell key={r.id} fill={accuracyColor(r.accuracy)} />
             ))}
@@ -45,6 +59,7 @@ export function AccuracyChart({ rows }: { rows: BreakdownRow[] }) {
 
 /** Correct / incorrect / unanswered share of the paper. Handles 0/1-slice cases without drawing a partial arc. */
 export function OutcomeDonut({ correct, incorrect, unanswered }: { correct: number; incorrect: number; unanswered: number }) {
+  const animate = useChartMotion();
   const data = [
     { name: "Correct", value: correct, color: MOSS },
     { name: "Incorrect", value: incorrect, color: CHERRY },
@@ -80,6 +95,8 @@ export function OutcomeDonut({ correct, incorrect, unanswered }: { correct: numb
             minAngle={2}
             startAngle={90}
             endAngle={450}
+            isAnimationActive={animate}
+            animationDuration={550}
             stroke="none"
           >
             {data.map((d) => (
@@ -95,6 +112,7 @@ export function OutcomeDonut({ correct, incorrect, unanswered }: { correct: numb
 
 /** Score percentage across the user's submitted attempts, oldest first. */
 export function ScoreTrendChart({ points }: { points: { label: string; percentage: number }[] }) {
+  const animate = useChartMotion();
   if (points.length === 0) return null;
   return (
     <div className="h-56 w-full">
@@ -104,7 +122,7 @@ export function ScoreTrendChart({ points }: { points: { label: string; percentag
           <XAxis dataKey="label" tick={{ fontSize: 11 }} tickLine={false} axisLine={{ stroke: LINE }} />
           <YAxis domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} tick={{ fontSize: 11 }} tickLine={false} axisLine={false} />
           <Tooltip contentStyle={tooltipStyle} formatter={(value) => [`${Number(value).toFixed(1)}%`, "Score"]} />
-          <Line type="monotone" dataKey="percentage" stroke={MOSS} strokeWidth={2.5} dot={{ r: 3, fill: MOSS }} activeDot={{ r: 5 }} />
+          <Line type="monotone" dataKey="percentage" stroke={MOSS} strokeWidth={2.5} dot={{ r: 3, fill: MOSS }} activeDot={{ r: 5 }} isAnimationActive={animate} animationDuration={650} />
         </LineChart>
       </ResponsiveContainer>
     </div>

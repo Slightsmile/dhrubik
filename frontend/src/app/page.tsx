@@ -386,15 +386,21 @@ const COPY = {
 
 /** A still frame of the exam screen, built in CSS so it always matches the real UI. */
 function ExamPreview({ copy }: { copy: (typeof COPY)["bn"] | (typeof COPY)["en"] }) {
+  const [seconds, setSeconds] = useState(42 * 60 + 17);
+  useEffect(() => {
+    const id = window.setInterval(() => setSeconds((value) => (value > 0 ? value - 1 : 42 * 60 + 17)), 1000);
+    return () => window.clearInterval(id);
+  }, []);
+
   return (
-    <div className="rounded-card border border-line bg-surface shadow-[0_24px_60px_-24px_rgba(13,18,16,0.35)]">
+    <div className="motion-enter motion-float rounded-card border border-line bg-surface shadow-[0_24px_60px_-24px_rgba(13,18,16,0.35)]">
       <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
         <div className="flex items-center gap-2">
           <Logo className="h-5" />
           <span className="hidden text-xs font-medium text-muted sm:inline">{copy.mockLabel}</span>
         </div>
         <span className="tnum inline-flex min-h-9 items-center gap-1.5 rounded-full bg-cherry-soft px-3 text-sm font-semibold text-cherry">
-          <Timer className="size-4" aria-hidden /> 42:17
+          <Timer className="size-4" aria-hidden /> {`${Math.floor(seconds / 60).toString().padStart(2, "0")}:${(seconds % 60).toString().padStart(2, "0")}`}
         </span>
       </div>
 
@@ -433,7 +439,7 @@ function ExamPreview({ copy }: { copy: (typeof COPY)["bn"] | (typeof COPY)["en"]
               {Array.from({ length: 100 }, (_, i) => (
                 <span
                   key={i}
-                  className={`tnum flex aspect-square items-center justify-center rounded-[3px] text-[7px] font-semibold ${
+                  className={`tnum flex aspect-square items-center justify-center rounded-[3px] text-[7px] font-semibold ${i < 34 ? "motion-palette-cell" : ""} ${
                     i === 5
                       ? "bg-amber text-white"
                       : i === 17
@@ -442,6 +448,7 @@ function ExamPreview({ copy }: { copy: (typeof COPY)["bn"] | (typeof COPY)["en"]
                           ? "bg-moss text-white"
                           : "border border-line-strong text-muted"
                   }`}
+                  style={i < 34 ? { animationDelay: `${i * 12}ms` } : undefined}
                 >
                   {i + 1}
                 </span>
@@ -543,6 +550,27 @@ export default function Home() {
   const activeSection = useActiveSection(SECTION_IDS);
 
   useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || typeof IntersectionObserver === "undefined") return;
+    const elements = document.querySelectorAll<HTMLElement>("[data-reveal]");
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-visible");
+            observer.unobserve(entry.target);
+          }
+        }
+      },
+      { threshold: 0.08 },
+    );
+    elements.forEach((element) => {
+      element.classList.add("motion-reveal");
+      observer.observe(element);
+    });
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
     if (status === "authed") router.replace("/dashboard");
   }, [status, router]);
 
@@ -618,7 +646,7 @@ export default function Home() {
                 >
                   {label}
                   <span
-                    className={`absolute inset-x-3 -bottom-0.5 h-0.5 rounded-full bg-moss transition-opacity ${active ? "opacity-100" : "opacity-0"}`}
+                    className={`absolute inset-x-3 -bottom-0.5 h-0.5 origin-left rounded-full bg-moss transition-transform duration-200 ${active ? "scale-x-100" : "scale-x-0"}`}
                   />
                 </a>
               );
@@ -671,7 +699,7 @@ export default function Home() {
 
       {/* Hero */}
       <section className="mx-auto grid w-full max-w-7xl items-center gap-10 px-4 pt-10 pb-14 sm:px-6 md:grid-cols-[1.05fr_1fr] md:gap-12 md:pt-16 md:pb-24">
-        <div>
+        <div className="motion-enter">
           <p className="bn mt-4 text-sm font-semibold tracking-wide text-muted">
             {c.heroKicker}
             <span aria-hidden className="mx-2 font-normal">·</span>
@@ -702,7 +730,7 @@ export default function Home() {
       </section>
 
       {/* Trust / format strip */}
-      <section aria-label="Exam format" className="border-y border-line bg-surface">
+      <section aria-label="Exam format" data-reveal className="border-y border-line bg-surface">
         <dl className="mx-auto grid w-full max-w-7xl grid-cols-2 gap-px bg-line md:grid-cols-4">
           {c.stats.map(([value, label]) => (
             <div key={label} className="bg-surface px-4 py-6 sm:px-6">
@@ -725,7 +753,7 @@ export default function Home() {
       </section>
 
       {/* Modes */}
-      <section id="modes" className="scroll-mt-20">
+      <section id="modes" data-reveal className="scroll-mt-20">
         <div className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 md:py-24">
           <p className="text-sm font-semibold text-moss-deep">{c.modesTag}</p>
           <h2 className="mt-2 max-w-2xl text-3xl font-bold tracking-tight md:text-5xl">{c.modesTitle}</h2>
@@ -737,7 +765,7 @@ export default function Home() {
                 <Link
                   key={m.name}
                   href={m.href}
-                  className="group flex flex-col rounded-card border border-line bg-surface p-6 transition-[border-color,box-shadow,transform] hover:-translate-y-0.5 hover:border-ink hover:shadow-[0_18px_40px_-24px_rgba(13,18,16,0.35)]"
+                  className="group motion-card flex flex-col rounded-card border border-line bg-surface p-6 transition-[border-color,box-shadow,transform] hover:-translate-y-0.5 hover:border-ink hover:shadow-[0_18px_40px_-24px_rgba(13,18,16,0.35)]"
                 >
                   <div className="flex items-center justify-between">
                     <span className="flex size-11 items-center justify-center rounded-full bg-moss-soft text-moss-deep">
@@ -763,7 +791,7 @@ export default function Home() {
       </section>
 
       {/* Syllabus coverage */}
-      <section id="syllabus" className="scroll-mt-20 border-t border-line bg-paper">
+      <section id="syllabus" data-reveal className="scroll-mt-20 border-t border-line bg-paper">
         <div className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 md:py-24">
           <p className="text-sm font-semibold text-moss-deep">{c.syllabusTag}</p>
           <h2 className="mt-2 max-w-3xl text-3xl font-bold tracking-tight md:text-5xl">{c.syllabusTitle}</h2>
@@ -784,7 +812,7 @@ export default function Home() {
       </section>
 
       {/* Features */}
-      <section id="features" className="scroll-mt-20 bg-ink text-white">
+      <section id="features" data-reveal className="scroll-mt-20 bg-ink text-white">
         <div className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 md:py-24">
           <p className="text-sm font-semibold text-[#7fd1a6]">{c.featuresTag}</p>
           <h2 className="mt-2 max-w-3xl text-3xl font-bold tracking-tight md:text-5xl">{c.featuresTitle}</h2>
@@ -822,7 +850,7 @@ export default function Home() {
       </section>
 
       {/* How it works */}
-      <section id="how" className="scroll-mt-20 border-t border-line">
+      <section id="how" data-reveal className="scroll-mt-20 border-t border-line">
         <div className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 md:py-24">
           <p className="text-sm font-semibold text-moss-deep">{c.howTag}</p>
           <h2 className="mt-2 max-w-3xl text-3xl font-bold tracking-tight md:text-5xl">{c.howTitle}</h2>
@@ -850,7 +878,7 @@ export default function Home() {
       </section>
 
       {/* Plans */}
-      <section id="plans" className="scroll-mt-20 border-t border-line">
+      <section id="plans" data-reveal className="scroll-mt-20 border-t border-line">
         <div className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 md:py-24">
           <p className="text-sm font-semibold text-moss-deep">{c.plansTag}</p>
           <h2 className="mt-2 max-w-2xl text-3xl font-bold tracking-tight md:text-5xl">{c.plansTitle}</h2>
@@ -941,7 +969,7 @@ export default function Home() {
       </section>
 
       {/* Testimonials — honest placeholder */}
-      <section id="about" className="scroll-mt-20 border-t border-line bg-paper">
+      <section id="about" data-reveal className="scroll-mt-20 border-t border-line bg-paper">
         <div className="mx-auto w-full max-w-7xl px-4 py-14 sm:px-6">
           <p className="text-sm font-semibold text-moss-deep">{c.testimonialsTag}</p>
           <h2 className="mt-2 max-w-2xl text-2xl font-bold tracking-tight md:text-3xl">{c.testimonialsTitle}</h2>
@@ -955,7 +983,7 @@ export default function Home() {
       </section>
 
       {/* FAQ */}
-      <section id="faq" className="scroll-mt-20 border-t border-line">
+      <section id="faq" data-reveal className="scroll-mt-20 border-t border-line">
         <div className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 md:py-24">
           <div className="grid gap-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-16">
             <div className="lg:sticky lg:top-24 lg:self-start">

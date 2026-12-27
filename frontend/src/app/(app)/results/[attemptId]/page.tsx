@@ -133,7 +133,7 @@ function ResultView({ attemptId }: { attemptId: string }) {
   }
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="motion-enter flex flex-col gap-8">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-sm font-medium text-muted">{MODE_LABEL[attempt.mode]}</p>

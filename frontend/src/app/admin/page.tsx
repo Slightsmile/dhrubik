@@ -47,7 +47,9 @@ export default function AdminPage() {
         ))}
       </nav>
 
-      <Panel />
+      <div key={tab} className="motion-enter">
+        <Panel />
+      </div>
     </div>
   );
 }

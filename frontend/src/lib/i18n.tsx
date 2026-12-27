@@ -19,30 +19,33 @@ const LangContext = createContext<LangValue | null>(null);
  * on the device so the landing page and auth screens remember it.
  */
 export function LangProvider({ children }: { children: React.ReactNode }) {
-  const [lang, setLangState] = useState<Lang>("bn");
+  const [savedLang, setSavedLang] = useState<Lang | null>(null);
+  const lang = savedLang ?? "bn";
 
   useEffect(() => {
-    const id = setTimeout(() => {
+    const id = window.setTimeout(() => {
       try {
         const saved = window.localStorage.getItem(STORAGE_KEY);
-        if (saved === "bn" || saved === "en") setLangState(saved);
+        setSavedLang(saved === "bn" || saved === "en" ? saved : "bn");
       } catch {
         // Private mode / blocked storage: keep the default.
+        setSavedLang("bn");
       }
     }, 0);
-    return () => clearTimeout(id);
+    return () => window.clearTimeout(id);
   }, []);
 
   useEffect(() => {
     document.documentElement.lang = lang;
+    if (savedLang === null) return;
     try {
       window.localStorage.setItem(STORAGE_KEY, lang);
     } catch {
       // Ignore blocked storage.
     }
-  }, [lang]);
+  }, [lang, savedLang]);
 
-  const setLang = useCallback((next: Lang) => setLangState(next), []);
+  const setLang = useCallback((next: Lang) => setSavedLang(next), []);
   const value = useMemo<LangValue>(() => ({ lang, setLang }), [lang, setLang]);
 
   return <LangContext.Provider value={value}>{children}</LangContext.Provider>;

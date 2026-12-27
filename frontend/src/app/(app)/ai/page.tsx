@@ -80,7 +80,7 @@ function CoachContent() {
   const empty = report.weaknesses.length === 0 && report.strengths.length === 0;
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="motion-enter flex flex-col gap-8">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-3xl font-bold tracking-[-0.03em] md:text-4xl">Study coach</h1>

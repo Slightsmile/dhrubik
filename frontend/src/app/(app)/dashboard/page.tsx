@@ -146,7 +146,7 @@ export default function DashboardPage() {
   const usedModes = configs?.configs.filter((c) => c.usedToday > 0) ?? [];
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="motion-enter flex flex-col gap-8">
       <header>
         <h1 className="text-3xl font-bold tracking-[-0.03em] md:text-4xl">Ready when you are{user ? `, ${user.name}` : ""}.</h1>
         <p className="mt-1 text-ink-soft">
@@ -172,14 +172,14 @@ export default function DashboardPage() {
 
       {/* Today at a glance */}
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-label="Today at a glance">
-        <Card className="p-4">
+        <Card className="motion-card p-4">
           <p className="flex items-center gap-2 text-xs font-semibold tracking-wide text-muted uppercase">
             <Flame className="size-4 text-amber" aria-hidden /> Streak
           </p>
           <p className="tnum mt-2 text-3xl font-bold tracking-tight">{streak}</p>
           <p className="text-sm text-muted">{streak === 1 ? "day in a row" : "days in a row"}</p>
         </Card>
-        <Card className="p-4">
+        <Card className="motion-card p-4">
           <p className="flex items-center gap-2 text-xs font-semibold tracking-wide text-muted uppercase">
             <Target className="size-4 text-moss-deep" aria-hidden /> Today&apos;s plan
           </p>
@@ -198,7 +198,7 @@ export default function DashboardPage() {
             <p className="mt-2 text-sm text-ink-soft">Nothing started yet — one Full Mock or Quick Run is waiting.</p>
           )}
         </Card>
-        <Card className="p-4">
+        <Card className="motion-card p-4">
           <p className="flex items-center gap-2 text-xs font-semibold tracking-wide text-muted uppercase">
             <TrendingDown className="size-4 text-cherry" aria-hidden /> Weakest subject
           </p>
@@ -211,7 +211,7 @@ export default function DashboardPage() {
             <p className="mt-2 text-sm text-muted">Sit a mock to see your weakest subject here.</p>
           )}
         </Card>
-        <Card className="p-4">
+        <Card className="motion-card p-4">
           <p className="flex items-center gap-2 text-xs font-semibold tracking-wide text-muted uppercase">
             <CheckCircle2 className="size-4 text-moss-deep" aria-hidden /> Score trend
           </p>

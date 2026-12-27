@@ -55,6 +55,31 @@ export function Card({ className, children }: { className?: string; children: Re
   return <div className={cn("rounded-card border border-line bg-surface", className)}>{children}</div>;
 }
 
+export function Reveal({ className = "", children }: { className?: string; children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const element = ref.current;
+    if (!element || window.matchMedia("(prefers-reduced-motion: reduce)").matches || typeof IntersectionObserver === "undefined") {
+      element?.classList.add("is-visible");
+      return;
+    }
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          element.classList.add("is-visible");
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.08 },
+    );
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  return <div ref={ref} className={cn("motion-reveal", className)}>{children}</div>;
+}
+
 type Tone = "neutral" | "moss" | "cherry" | "amber";
 const TONES: Record<Tone, string> = {
   neutral: "bg-paper text-ink-soft border-line",

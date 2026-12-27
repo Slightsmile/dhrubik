@@ -155,7 +155,7 @@ function VaultContent() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="motion-enter flex flex-col gap-6">
       <header>
         <h1 className="text-3xl font-bold tracking-[-0.03em] md:text-4xl">Mistake Vault</h1>
         <p className="mt-1 text-ink-soft">Your personal list of questions to fix. Answer one correctly in a retry and it graduates to mastered.</p>
