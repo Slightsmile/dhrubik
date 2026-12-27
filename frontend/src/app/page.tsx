@@ -600,9 +600,9 @@ export default function Home() {
     <div className="flex min-h-dvh flex-col">
       {/* Sticky header */}
       <header className="sticky top-0 z-30 border-b border-line/70 bg-paper/85 backdrop-blur supports-[backdrop-filter]:bg-paper/70">
-        <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
+        <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-1.5 px-4 sm:gap-3 sm:px-6">
           <Link href="/" className="flex shrink-0 items-center gap-2" aria-label="Dhrubik home">
-            <Logo className="h-8" />
+            <Logo className="h-6 sm:h-8" />
           </Link>
           <nav aria-label="Landing" className="hidden items-center gap-1 lg:flex">
             {c.nav.map(([label, href]) => {
@@ -624,12 +624,12 @@ export default function Home() {
               );
             })}
           </nav>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2">
             <LangToggle />
-            <Link href="/login" className={`${buttonClasses("ghost", "sm")} hidden sm:inline-flex`}>
+            <Link href="/login" className={`${buttonClasses("ghost", "sm")} max-sm:hidden`}>
               {c.login}
             </Link>
-            <Link href="/register" className={`${buttonClasses("primary", "sm")} hidden sm:inline-flex`}>
+            <Link href="/register" className={`${buttonClasses("primary", "sm")} max-sm:hidden`}>
               {c.start}
             </Link>
             <button
@@ -677,8 +677,8 @@ export default function Home() {
             <span aria-hidden className="mx-2 font-normal">·</span>
             <span className="font-normal">{c.heroTag}</span>
           </p>
-          <h1 className="mt-2 text-[2.5rem] leading-[1.05] font-bold tracking-[-0.035em] sm:text-5xl md:text-6xl">{c.heroTitle}</h1>
-          <p className="mt-6 max-w-xl text-lg leading-relaxed text-ink-soft">{c.heroSub}</p>
+          <h1 className="mt-2 text-[2rem] leading-[1.1] font-bold tracking-[-0.035em] sm:text-5xl sm:leading-[1.05] md:text-6xl">{c.heroTitle}</h1>
+          <p className="mt-5 max-w-xl text-base leading-relaxed text-ink-soft sm:mt-6 sm:text-lg">{c.heroSub}</p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
             <Link href="/register" className={buttonClasses("primary", "lg")}>
               {c.heroCta} <ArrowRight className="size-4" aria-hidden />
@@ -895,7 +895,25 @@ export default function Home() {
           </div>
 
           <div className="mt-8 overflow-hidden rounded-card border border-line bg-surface">
-            <table className="w-full text-left text-sm">
+            {/* Phones: each comparison row reads as a small two-column card. */}
+            <ul className="divide-y divide-line sm:hidden">
+              {compareRows.map(([feature, free, pro]) => (
+                <li key={feature} className="px-4 py-3.5">
+                  <p className="font-semibold">{feature}</p>
+                  <dl className="mt-2 grid grid-cols-2 gap-3 text-sm">
+                    <div>
+                      <dt className="text-[11px] font-semibold tracking-[0.12em] text-muted">{c.compareHead[1].toUpperCase()}</dt>
+                      <dd className="mt-0.5 text-muted">{free}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-[11px] font-semibold tracking-[0.12em] text-muted">{c.compareHead[2].toUpperCase()}</dt>
+                      <dd className="mt-0.5 font-semibold">{pro}</dd>
+                    </div>
+                  </dl>
+                </li>
+              ))}
+            </ul>
+            <table className="hidden w-full text-left text-sm sm:table">
               <thead className="bg-paper text-xs font-semibold tracking-[0.12em] text-muted">
                 <tr>
                   {c.compareHead.map((h) => (
@@ -993,10 +1011,10 @@ export default function Home() {
           </div>
           <div>
             <h3 className="text-xs font-semibold tracking-[0.14em] text-muted">{c.footerProduct.toUpperCase()}</h3>
-            <ul className="mt-3 flex flex-col gap-2 text-sm">
+            <ul className="mt-2 flex flex-col gap-0.5 text-sm">
               {c.footerLinks.map(([label, href]) => (
                 <li key={href}>
-                  <a href={href} className="text-ink-soft hover:text-ink">
+                  <a href={href} className="inline-block py-1.5 text-ink-soft hover:text-ink">
                     {label}
                   </a>
                 </li>
@@ -1005,10 +1023,10 @@ export default function Home() {
           </div>
           <div>
             <h3 className="text-xs font-semibold tracking-[0.14em] text-muted">{c.footerLegal.toUpperCase()}</h3>
-            <ul className="mt-3 flex flex-col gap-2 text-sm">
+            <ul className="mt-2 flex flex-col gap-0.5 text-sm">
               {c.footerLegalLinks.map(([label, href]) => (
                 <li key={href}>
-                  <a href={href} className="text-ink-soft hover:text-ink">
+                  <a href={href} className="inline-block py-1.5 text-ink-soft hover:text-ink">
                     {label}
                   </a>
                 </li>

@@ -95,7 +95,7 @@ export function ExplainButton({ questionId, selectedOption }: { questionId: stri
                 type="button"
                 onClick={() => changeLang(id)}
                 aria-pressed={lang === id}
-                className={`min-h-8 rounded-full px-2.5 ${lang === id ? "bg-ink text-white" : "text-ink-soft"}`}
+                className={`min-h-11 rounded-full px-2.5 ${lang === id ? "bg-ink text-white" : "text-ink-soft"}`}
               >
                 {label}
               </button>
@@ -129,7 +129,7 @@ export function ExplainButton({ questionId, selectedOption }: { questionId: stri
             type="button"
             onClick={() => changeLang(id)}
             aria-pressed={lang === id}
-            className={`min-h-9 rounded-full px-3 ${lang === id ? "bg-ink text-white" : "text-ink-soft"}`}
+            className={`min-h-11 rounded-full px-3 ${lang === id ? "bg-ink text-white" : "text-ink-soft"}`}
           >
             {label}
           </button>

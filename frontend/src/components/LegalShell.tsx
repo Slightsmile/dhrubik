@@ -20,7 +20,7 @@ export function LegalShell({ title, updated, children }: { title: string; update
       <p className="mt-10 border-t border-line pt-6 text-sm text-muted">
         Questions? <a href={`mailto:${SUPPORT_EMAIL}`} className="font-medium text-ink underline underline-offset-4">{SUPPORT_EMAIL}</a>
       </p>
-      <Link href="/" className="mt-4 inline-block text-sm font-semibold text-moss-deep underline underline-offset-4">
+      <Link href="/" className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-moss-deep underline underline-offset-4">
         ← Back to Dhrubik
       </Link>
     </main>

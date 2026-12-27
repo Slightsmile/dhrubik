@@ -119,7 +119,7 @@ export default function ProfilePage() {
 
       {/* Billing / subscription */}
       <Card className="p-5 md:p-6">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
           <div>
             <p className="text-sm text-muted">Plan</p>
             <p className="text-lg font-semibold">{isPro ? "Pro" : "Free"}</p>
@@ -128,19 +128,19 @@ export default function ProfilePage() {
         </div>
         {plan?.subscription ? (
           <dl className="mt-4 grid gap-2 rounded-xl bg-paper p-4 text-sm">
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
               <dt className="text-muted">Status</dt>
               <dd className="font-medium">{plan.subscription.status === "ACTIVE" ? "Active" : "Expired"}</dd>
             </div>
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
               <dt className="text-muted">Valid until</dt>
               <dd className="tnum font-medium">{formatDate(plan.subscription.expiryDate)}</dd>
             </div>
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
               <dt className="text-muted">Payment method</dt>
               <dd className="font-medium">{methodLabel(plan.subscription.paymentMethod)}</dd>
             </div>
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
               <dt className="text-muted">Price</dt>
               <dd className="tnum font-medium">{PRO_PRICE_LABEL} / {PRO_DURATION_DAYS} days</dd>
             </div>

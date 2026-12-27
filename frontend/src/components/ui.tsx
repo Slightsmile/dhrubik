@@ -164,10 +164,10 @@ export function Modal({
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-card border border-line bg-surface p-0 text-ink shadow-2xl backdrop:bg-ink/55 open:animate-[modal-in_160ms_ease-out]"
+      className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-card border border-line bg-surface p-0 text-ink shadow-2xl backdrop:bg-ink/55 open:animate-[modal-in_160ms_ease-out]"
     >
       {open && (
-        <div className="p-6">
+        <div className="p-5 sm:p-6">
           <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
           <div className="mt-3">{children}</div>
         </div>

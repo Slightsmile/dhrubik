@@ -99,14 +99,14 @@ function CoachContent() {
       </p>
 
       <Card className="p-5 md:p-6">
-        <div className="flex items-start gap-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
           {!empty && (
-            <div className="shrink-0 text-center">
+            <div className="shrink-0 text-center sm:text-left">
               <p className="tnum text-4xl font-bold tracking-[-0.04em]">{report.overallAccuracy.toFixed(0)}%</p>
               <p className="text-xs text-muted">accuracy</p>
             </div>
           )}
-          <p className="text-lg leading-relaxed text-ink">{report.summary}</p>
+          <p className="text-base leading-relaxed text-ink sm:text-lg">{report.summary}</p>
         </div>
       </Card>
 

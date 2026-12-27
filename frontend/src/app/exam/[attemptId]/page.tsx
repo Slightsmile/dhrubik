@@ -268,7 +268,7 @@ function ExamRunner({ attemptId }: { attemptId: string }) {
         </Link>
         <div className="mt-8 rounded-card border border-line bg-surface p-6 md:p-8">
           <Badge tone="moss">{MODE_LABEL[session.attempt.mode]}</Badge>
-          <h1 className="mt-4 text-3xl font-bold tracking-[-0.03em] md:text-4xl">শুরু করার আগে নিয়মগুলো দেখে নিন</h1>
+          <h1 className="mt-4 text-2xl font-bold tracking-[-0.03em] sm:text-3xl md:text-4xl">শুরু করার আগে নিয়মগুলো দেখে নিন</h1>
           <p className="mt-2 text-ink-soft">
             {session.questions.length} questions · {session.config.marksCorrect} for a correct answer, {session.config.marksWrong} for a wrong
             one, {session.config.passPercentage}% to pass. Your clock starts only when you tap the button below.
@@ -327,28 +327,28 @@ function ExamRunner({ attemptId }: { attemptId: string }) {
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Top bar */}
         <header className="sticky top-0 z-10 border-b border-line bg-surface">
-          <div className="flex items-center justify-between gap-3 px-4 py-3">
+          <div className="flex items-center justify-between gap-2 px-3 py-2.5 sm:gap-3 sm:px-4 sm:py-3">
             <button
               type="button"
               onClick={() => {
                 setLeaveError(null);
                 setLeaveOpen(true);
               }}
-              className="flex size-12 items-center justify-center rounded-full hover:bg-paper"
+              className="flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-paper sm:size-12"
               aria-label="Leave exam"
             >
               <X className="size-5" aria-hidden />
             </button>
-            <div className="text-center">
-              <p className="text-[11px] font-semibold tracking-[0.18em] text-muted md:hidden">{MODE_LABEL[session.attempt.mode]}</p>
+            <div className="min-w-0 text-center">
+              <p className="truncate text-[10px] font-semibold tracking-[0.14em] text-muted sm:text-[11px] sm:tracking-[0.18em] md:hidden">{MODE_LABEL[session.attempt.mode]}</p>
               <p className="tnum text-base font-semibold">
                 Q {index + 1}
                 <span className="text-muted"> / {total}</span>
               </p>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
               <div
-                className={`tnum rounded-full px-3 py-1.5 font-mono text-xl font-bold ${urgent ? "bg-cherry-soft text-cherry" : "bg-ink text-white"}`}
+                className={`tnum rounded-full px-2.5 py-1.5 font-mono text-lg font-bold sm:px-3 sm:text-xl ${urgent ? "bg-cherry-soft text-cherry" : "bg-ink text-white"}`}
                 role="timer"
                 aria-live="off"
               >
@@ -359,14 +359,14 @@ function ExamRunner({ attemptId }: { attemptId: string }) {
                 onClick={() => setPaletteOpen((v) => !v)}
                 aria-expanded={paletteOpen}
                 aria-label="Question status palette"
-                className={`flex size-12 items-center justify-center rounded-full transition-colors ${paletteOpen ? "bg-ink text-white" : "bg-paper text-ink hover:bg-line"}`}
+                className={`flex size-11 shrink-0 items-center justify-center rounded-full transition-colors sm:size-12 ${paletteOpen ? "bg-ink text-white" : "bg-paper text-ink hover:bg-line"}`}
               >
                 <LayoutGrid className="size-5" aria-hidden />
               </button>
             </div>
           </div>
           {/* Progress: answered / total */}
-          <div className="flex items-center gap-3 px-4 pb-3 text-xs text-muted">
+          <div className="flex items-center gap-3 px-3 pb-3 text-xs text-muted sm:px-4">
             <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-line">
               <div className="h-full rounded-full bg-moss transition-[width] duration-300" style={{ width: `${(answered / total) * 100}%` }} />
             </div>

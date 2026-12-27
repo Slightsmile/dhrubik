@@ -126,7 +126,7 @@ export default function LoginPage() {
           </div>
         </Field>
         <div className="-mt-1 flex justify-end">
-          <Link href="/forgot-password" className="text-sm font-medium text-ink-soft underline underline-offset-4 hover:text-ink">
+          <Link href="/forgot-password" className="inline-flex min-h-11 items-center text-sm font-medium text-ink-soft underline underline-offset-4 hover:text-ink">
             {c.forgot}
           </Link>
         </div>

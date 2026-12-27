@@ -80,7 +80,7 @@ export default function UpgradePage() {
             </div>
             <div className="flex items-center justify-between gap-3 px-4 py-2.5">
               <dt className="text-muted">Reference</dt>
-              <dd className="font-mono text-xs">{done.paymentRef}</dd>
+              <dd className="min-w-0 break-all font-mono text-xs">{done.paymentRef}</dd>
             </div>
           </dl>
           <p className="mt-3 text-xs text-muted">Launch offer: no payment was taken while the gateway is being connected.</p>
@@ -112,7 +112,7 @@ export default function UpgradePage() {
                   </li>
                 ))}
               </ul>
-              <div className="mt-6 flex items-end justify-between border-t border-line pt-5">
+              <div className="mt-6 flex flex-col gap-3 border-t border-line pt-5 sm:flex-row sm:items-end sm:justify-between">
                 <div>
                   <p className="text-sm text-muted">Price</p>
                   <p className="tnum text-3xl font-bold tracking-tight">{PRO_PRICE_LABEL}</p>

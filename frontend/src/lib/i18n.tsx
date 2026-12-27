@@ -76,7 +76,7 @@ export function LangToggle({ className = "" }: { className?: string }) {
           aria-pressed={lang === id}
           onClick={() => setLang(id)}
           className={cn(
-            "min-h-8 rounded-full px-3 transition-colors",
+            "min-h-9 rounded-full px-2.5 transition-colors sm:px-3",
             lang === id ? "bg-ink text-white" : "text-ink-soft hover:text-ink",
           )}
         >

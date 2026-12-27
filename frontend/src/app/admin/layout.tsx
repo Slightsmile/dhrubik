@@ -28,15 +28,15 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   return (
     <div className="min-h-dvh">
       <header className="border-b border-line bg-surface">
-        <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-3 px-4">
-          <div className="flex items-center gap-3">
-            <Link href="/dashboard" className="flex size-11 items-center justify-center rounded-full hover:bg-paper" aria-label="Back to the app">
+        <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-2 px-4 sm:gap-3">
+          <div className="flex min-w-0 items-center gap-1.5 sm:gap-3">
+            <Link href="/dashboard" className="flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-paper" aria-label="Back to the app">
               <ArrowLeft className="size-5" aria-hidden />
             </Link>
-            <Logo className="h-7" />
-            <Badge tone="moss">Admin</Badge>
+            <Logo className="h-6 shrink-0 sm:h-7" />
+            <Badge tone="moss" className="shrink-0">Admin</Badge>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             <span className="hidden text-sm text-ink-soft sm:inline">{user?.name}</span>
             <button type="button" onClick={() => void logout()} className={`${buttonClasses("ghost", "sm")} px-2.5`} aria-label="Log out">
               <LogOut className="size-4" aria-hidden />

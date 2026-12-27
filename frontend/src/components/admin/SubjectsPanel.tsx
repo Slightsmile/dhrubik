@@ -105,7 +105,7 @@ function SubjectCard({ subject, onChanged }: { subject: AdminSubject; onChanged:
         ))}
         {!addingTopic && (
           <li>
-            <button type="button" onClick={() => setAddingTopic(true)} className="flex min-h-9 items-center gap-1 rounded-full border border-dashed border-line-strong px-3 text-sm font-medium text-muted hover:border-ink hover:text-ink">
+            <button type="button" onClick={() => setAddingTopic(true)} className="flex min-h-11 items-center gap-1 rounded-full border border-dashed border-line-strong px-3 text-sm font-medium text-muted hover:border-ink hover:text-ink">
               <Plus className="size-3.5" aria-hidden /> Add topic
             </button>
           </li>
@@ -192,15 +192,15 @@ function TopicChip({ topic, subjectId, onChanged }: { topic: AdminSubject["topic
   }
 
   return (
-    <li className="relative flex min-h-9 items-center gap-1 rounded-full border border-line-strong bg-paper pr-1 pl-3 text-sm">
+    <li className="relative flex min-h-11 items-center gap-1 rounded-full border border-line-strong bg-paper pr-1 pl-3 text-sm">
       <span className="font-medium">{topic.name}</span>
       <Badge tone="neutral" className="px-2 py-0">
         {topic.questionCount}
       </Badge>
-      <button type="button" onClick={() => setEditing(true)} className="flex size-8 items-center justify-center rounded-full hover:bg-line" aria-label={`Rename topic ${topic.name}`}>
+      <button type="button" onClick={() => setEditing(true)} className="flex size-11 items-center justify-center rounded-full hover:bg-line" aria-label={`Rename topic ${topic.name}`}>
         <Pencil className="size-3.5" aria-hidden />
       </button>
-      <button type="button" onClick={() => setConfirmDelete(true)} className="flex size-8 items-center justify-center rounded-full text-cherry hover:bg-cherry-soft" aria-label={`Delete topic ${topic.name}`}>
+      <button type="button" onClick={() => setConfirmDelete(true)} className="flex size-11 items-center justify-center rounded-full text-cherry hover:bg-cherry-soft" aria-label={`Delete topic ${topic.name}`}>
         <Trash2 className="size-3.5" aria-hidden />
       </button>
       {confirmDelete && (

@@ -84,7 +84,7 @@ export function QuestionsPanel() {
               setFilter(f.id);
               setPage(1);
             }}
-            className={cn("min-h-10 shrink-0 rounded-full px-4 text-sm font-medium transition-colors", filter === f.id ? "bg-ink text-white" : "bg-surface text-ink-soft hover:bg-line")}
+            className={cn("min-h-11 shrink-0 rounded-full px-4 text-sm font-medium transition-colors", filter === f.id ? "bg-ink text-white" : "bg-surface text-ink-soft hover:bg-line")}
           >
             {f.label}
           </button>
@@ -99,40 +99,55 @@ export function QuestionsPanel() {
           {data.items.length === 0 ? (
             <Card className="p-8 text-center text-sm text-muted">No questions match. Add one, or widen the search.</Card>
           ) : (
-            <DataTable head={["Question", "Subject › topic", "Answer", "Status", "Updated", ""]}>
-              {data.items.map((q) => (
-                <tr key={q.id} className="hover:bg-paper/60">
-                  <Cell className="max-w-xs">
-                    <span className="line-clamp-2 font-medium">{q.question}</span>
-                    {q.externalId && <span className="tnum text-xs text-muted">ID {q.externalId}</span>}
-                  </Cell>
-                  <Cell>
-                    <span className="block font-medium">{q.subject}</span>
-                    <span className="block text-xs text-muted">{q.topic}</span>
-                  </Cell>
-                  <Cell>
-                    <Badge tone="moss">{q.correctAnswer}</Badge>
-                  </Cell>
-                  <Cell>
-                    <span className="flex flex-wrap gap-1">
-                      {q.isPlaceholder && <Badge tone="amber">Sample</Badge>}
-                      <Badge tone={q.isActive ? "neutral" : "cherry"}>{q.isActive ? "Active" : "Inactive"}</Badge>
-                    </span>
-                  </Cell>
-                  <Cell className="tnum whitespace-nowrap text-muted">{formatDate(q.updatedAt)}</Cell>
-                  <Cell>
-                    <span className="flex justify-end gap-1">
-                      <button type="button" onClick={() => setEditor({ open: true, question: q })} className="flex size-11 items-center justify-center rounded-full hover:bg-line" aria-label={`Edit question ${q.externalId ?? ""}`}>
-                        <Pencil className="size-4" aria-hidden />
-                      </button>
-                      <button type="button" onClick={() => setDeleting(q)} className="flex size-11 items-center justify-center rounded-full text-cherry hover:bg-cherry-soft" aria-label="Delete question">
-                        <Trash2 className="size-4" aria-hidden />
-                      </button>
-                    </span>
-                  </Cell>
-                </tr>
-              ))}
-            </DataTable>
+            <>
+              <div className="hidden md:block">
+                <DataTable head={["Question", "Subject › topic", "Answer", "Status", "Updated", ""]}>
+                  {data.items.map((q) => (
+                    <tr key={q.id} className="hover:bg-paper/60">
+                      <Cell className="max-w-xs">
+                        <span className="line-clamp-2 font-medium">{q.question}</span>
+                        {q.externalId && <span className="tnum text-xs text-muted">ID {q.externalId}</span>}
+                      </Cell>
+                      <Cell><span className="block font-medium">{q.subject}</span><span className="block text-xs text-muted">{q.topic}</span></Cell>
+                      <Cell><Badge tone="moss">{q.correctAnswer}</Badge></Cell>
+                      <Cell><span className="flex flex-wrap gap-1">{q.isPlaceholder && <Badge tone="amber">Sample</Badge>}<Badge tone={q.isActive ? "neutral" : "cherry"}>{q.isActive ? "Active" : "Inactive"}</Badge></span></Cell>
+                      <Cell className="tnum whitespace-nowrap text-muted">{formatDate(q.updatedAt)}</Cell>
+                      <Cell><span className="flex justify-end gap-1"><button type="button" onClick={() => setEditor({ open: true, question: q })} className="flex size-11 items-center justify-center rounded-full hover:bg-line" aria-label={`Edit question ${q.externalId ?? ""}`}><Pencil className="size-4" aria-hidden /></button><button type="button" onClick={() => setDeleting(q)} className="flex size-11 items-center justify-center rounded-full text-cherry hover:bg-cherry-soft" aria-label="Delete question"><Trash2 className="size-4" aria-hidden /></button></span></Cell>
+                    </tr>
+                  ))}
+                </DataTable>
+              </div>
+              <ul className="flex flex-col gap-2 md:hidden">
+                {data.items.map((q) => (
+                  <li key={q.id}>
+                    <Card className="p-4">
+                      <p className="break-words font-medium">{q.question}</p>
+                      {q.externalId && <p className="tnum mt-1 break-all text-xs text-muted">ID {q.externalId}</p>}
+                      <div className="mt-3 flex flex-wrap gap-1.5">
+                        <Badge>{q.subject}</Badge>
+                        <Badge tone="neutral">{q.topic}</Badge>
+                        {q.isPlaceholder && <Badge tone="amber">Sample</Badge>}
+                        <Badge tone={q.isActive ? "neutral" : "cherry"}>{q.isActive ? "Active" : "Inactive"}</Badge>
+                      </div>
+                      <div className="mt-3 flex items-center justify-between gap-3 border-t border-line pt-3">
+                        <span className="flex items-center gap-2 text-sm text-muted">
+                          Correct answer <Badge tone="moss">{q.correctAnswer}</Badge>
+                        </span>
+                        <span className="flex gap-1">
+                          <button type="button" onClick={() => setEditor({ open: true, question: q })} className="flex size-11 items-center justify-center rounded-full hover:bg-line" aria-label={`Edit question ${q.externalId ?? ""}`}>
+                            <Pencil className="size-4" aria-hidden />
+                          </button>
+                          <button type="button" onClick={() => setDeleting(q)} className="flex size-11 items-center justify-center rounded-full text-cherry hover:bg-cherry-soft" aria-label="Delete question">
+                            <Trash2 className="size-4" aria-hidden />
+                          </button>
+                        </span>
+                      </div>
+                      <p className="mt-1 text-xs text-muted">Updated {formatDate(q.updatedAt)}</p>
+                    </Card>
+                  </li>
+                ))}
+              </ul>
+            </>
           )}
           <Pager page={data} onChange={setPage} />
         </>
