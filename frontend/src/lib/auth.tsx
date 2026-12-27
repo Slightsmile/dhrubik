@@ -67,7 +67,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       user: state.user,
       plan: state.plan,
       isAdmin: state.user?.role === "ADMIN",
-      isPro: state.plan?.isActivePro ?? false,
+      // Admins get Pro features without a subscription (matches requirePro on the API).
+      isPro: (state.plan?.isActivePro ?? false) || state.user?.role === "ADMIN",
       refresh,
       logout,
     }),

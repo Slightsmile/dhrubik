@@ -73,7 +73,7 @@ function LiveBottomNav() {
 }
 
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const { user, plan, isAdmin, logout } = useAuth();
+  const { user, plan, isAdmin, isPro, logout } = useAuth();
   const router = useRouter();
 
   async function onLogout() {
@@ -87,7 +87,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between gap-4 px-4">
           <Link href="/dashboard" className="flex items-center gap-2">
             <Logo className="h-7" />
-            <span className="hidden text-xs font-medium text-muted sm:inline">BCS Preliminary</span>
           </Link>
 
           <Suspense fallback={<DesktopNav active={null} isAdmin={isAdmin} />}>
@@ -95,7 +94,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </Suspense>
 
           <div className="flex items-center gap-2">
-            <Badge tone={plan?.isActivePro ? "moss" : "neutral"}>{plan?.isActivePro ? "PRO" : "FREE"}</Badge>
+            <Badge tone={isPro ? "moss" : "neutral"}>{isAdmin ? "ADMIN" : plan?.isActivePro ? "PRO" : "FREE"}</Badge>
             <span className="hidden max-w-40 truncate text-sm text-ink-soft sm:inline">{user?.name}</span>
             <button type="button" onClick={onLogout} className={`${buttonClasses("ghost", "sm")} px-2.5`} aria-label="Log out">
               <LogOut className="size-4" aria-hidden />

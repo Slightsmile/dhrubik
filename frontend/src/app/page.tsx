@@ -156,7 +156,6 @@ export default function Home() {
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-6 py-5">
         <Link href="/" className="flex items-center gap-2">
           <Logo className="h-8" />
-          <span className="hidden text-xs font-medium text-muted sm:inline">BCS Preliminary</span>
         </Link>
         <nav aria-label="Landing" className="hidden items-center gap-6 md:flex">
           {NAV.map(([label, href]) => (

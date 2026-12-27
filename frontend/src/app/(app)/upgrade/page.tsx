@@ -44,7 +44,7 @@ export default function UpgradePage() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       <header>
         <Badge tone="moss">Pro</Badge>
         <h1 className="mt-3 text-3xl font-bold tracking-[-0.03em] md:text-4xl">Everything, for 30 days.</h1>
@@ -71,8 +71,8 @@ export default function UpgradePage() {
           </div>
         </Card>
       ) : (
-        <div className="grid gap-6 md:grid-cols-5">
-          <Card className="p-6 md:col-span-3">
+        <div className="grid gap-6 md:grid-cols-2">
+          <Card className="p-6">
             <ul className="flex flex-col gap-3">
               {PERKS.map((p) => (
                 <li key={p} className="flex items-start gap-3 text-[15px]">
@@ -90,7 +90,7 @@ export default function UpgradePage() {
             </div>
           </Card>
 
-          <Card className="p-6 md:col-span-2">
+          <Card className="p-6">
             <h2 className="text-lg font-semibold tracking-tight">Payment method</h2>
             <div className="mt-3 flex flex-col gap-2">
               {METHODS.map((m) => (
