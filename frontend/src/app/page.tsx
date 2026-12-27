@@ -60,8 +60,9 @@ const COPY = {
     login: "লগ ইন",
     start: "ফ্রি শুরু করুন",
     menu: "মেনু",
+    heroKicker: "বিসিএস প্রিলিমিনারি",
     heroTag: "অর্ধেক পেপার, পুরো চাপ",
-    heroTitle: "বিসিএস প্রিলিমিনারির প্রস্তুতি, আসল পরীক্ষার মতোই।",
+    heroTitle: "প্রস্তুতি, আসল পরীক্ষার মতোই।",
     heroSub:
       "সময় ধরে মক পরীক্ষা, যাতায়াতের পথে কুইক রান, ভুলগুলো মনে রাখার Mistake Vault, আর ফলাফল থেকে তৈরি স্টাডি প্ল্যান।",
     heroCta: "ফ্রি অ্যাকাউন্ট খুলুন",
@@ -226,8 +227,9 @@ const COPY = {
     login: "Log in",
     start: "Start free",
     menu: "Menu",
+    heroKicker: "BCS Preliminary",
     heroTag: "Half the paper, all the pressure",
-    heroTitle: "Practice the BCS Preliminary like it's the real thing.",
+    heroTitle: "Practice like it's the real thing.",
     heroSub:
       "Timed mocks, a quick run for the commute, a Mistake Vault that remembers every miss, and a study plan built from your results.",
     heroCta: "Create a free account",
@@ -670,10 +672,11 @@ export default function Home() {
       {/* Hero */}
       <section className="mx-auto grid w-full max-w-7xl items-center gap-10 px-4 pt-10 pb-14 sm:px-6 md:grid-cols-[1.05fr_1fr] md:gap-12 md:pt-16 md:pb-24">
         <div>
-          <p className="inline-flex items-center gap-2 rounded-full border border-moss/20 bg-moss-soft px-3 py-1 text-sm font-semibold text-moss-deep">
-            {c.heroTag}
+          <p className="bn mt-4 text-sm font-semibold tracking-wide text-muted">
+            {c.heroKicker}
+            <span aria-hidden className="mx-2 font-normal">·</span>
+            <span className="font-normal">{c.heroTag}</span>
           </p>
-          <p className="bn mt-4 text-sm font-semibold tracking-wide text-muted">বিসিএস প্রিলিমিনারি</p>
           <h1 className="mt-2 text-[2.5rem] leading-[1.05] font-bold tracking-[-0.035em] sm:text-5xl md:text-6xl">{c.heroTitle}</h1>
           <p className="mt-6 max-w-xl text-lg leading-relaxed text-ink-soft">{c.heroSub}</p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
