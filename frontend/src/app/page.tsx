@@ -190,7 +190,7 @@ const COPY = {
     finalTitle: "আপনার পরের মক পরীক্ষা অপেক্ষা করছে।",
     finalSub: "আজই শুরু করুন — প্রথম দিনের মক সম্পূর্ণ ফ্রি।",
     finalCta: "ফ্রি অ্যাকাউন্ট খুলুন",
-    footerTagline: "বিসিএস প্রিলিমিনারির প্রস্তুতির জন্য বাংলা-প্রথম প্ল্যাটফর্ম।",
+    footerTagline: "বিসিএস প্রিলিমিনারি প্রস্তুতির জন্য পরীক্ষার মতো মক টেস্ট প্ল্যাটফর্ম।",
     footerProduct: "প্রোডাক্ট",
     footerLegal: "আইনি ও যোগাযোগ",
     footerLinks: [
@@ -356,7 +356,7 @@ const COPY = {
     finalTitle: "Your next mock is waiting.",
     finalSub: "Start today — your first day's mock is completely free.",
     finalCta: "Create a free account",
-    footerTagline: "A Bangla-first platform for BCS Preliminary preparation.",
+    footerTagline: "A mock-test platform for BCS Preliminary preparation.",
     footerProduct: "Product",
     footerLegal: "Legal & contact",
     footerLinks: [
