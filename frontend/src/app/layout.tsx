@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Noto_Sans_Bengali } from "next/font/google";
 import { AuthProvider } from "@/lib/auth";
+import { LangProvider } from "@/lib/i18n";
 import "./globals.css";
 
 const inter = Inter({
@@ -18,12 +19,30 @@ const bengali = Noto_Sans_Bengali({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://dhrubik.app"),
   title: {
-    default: "Dhrubik — BCS Preliminary Practice",
+    default: "Dhrubik — বিসিএস প্রিলিমিনারি মক টেস্ট ও প্রস্তুতি",
     template: "%s · Dhrubik",
   },
   description:
-    "AI-powered BCS Preliminary online exam practice: full 100-question mocks, quick runs, a personal Mistake Vault and a study plan built from your results.",
+    "বিসিএস প্রিলিমিনারির প্রস্তুতি: সময় ধরে মক পরীক্ষা, কুইক রান, ভুলগুলো মনে রাখার Mistake Vault এবং ফলাফলভিত্তিক স্টাডি প্ল্যান। প্রশ্নের ব্যাখ্যা, বিষয়ভিত্তিক বিশ্লেষণ ও মোবাইলের জন্য তৈরি।",
+  keywords: ["বিসিএস", "বিসিএস প্রিলিমিনারি", "মক টেস্ট", "BCS Preliminary", "BCS mock test", "Dhrubik"],
+  openGraph: {
+    type: "website",
+    locale: "bn_BD",
+    alternateLocale: "en_US",
+    siteName: "Dhrubik",
+    title: "Dhrubik — বিসিএস প্রিলিমিনারি মক টেস্ট",
+    description:
+      "সময় ধরে মক পরীক্ষা, কুইক রান, Mistake Vault ও ফলাফলভিত্তিক স্টাডি প্ল্যান — বাংলাদেশের বিসিএস প্রিলিমিনারি প্রার্থীদের জন্য।",
+    images: [{ url: "/icon-512.png", width: 512, height: 512, alt: "Dhrubik" }],
+  },
+  twitter: {
+    card: "summary",
+    title: "Dhrubik — বিসিএস প্রিলিমিনারি মক টেস্ট",
+    description: "সময় ধরে মক পরীক্ষা, Mistake Vault ও ফলাফলভিত্তিক স্টাডি প্ল্যান।",
+    images: ["/icon-512.png"],
+  },
   // The navy mark vanishes on dark browser themes, so each scheme gets its own.
   icons: {
     icon: [
@@ -49,7 +68,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${inter.variable} ${bengali.variable} h-full antialiased`}>
       <body className="flex min-h-dvh flex-col">
-        <AuthProvider>{children}</AuthProvider>
+        <LangProvider>
+          <AuthProvider>{children}</AuthProvider>
+        </LangProvider>
         {/* Registers the service worker that makes the site installable and receives push.
             Also captures Chrome's one-shot install event before React mounts, since
             the install button only appears if it gets that event. */}

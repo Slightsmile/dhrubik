@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { AnswerOption, Prisma, type ExamMode } from "@prisma/client";
 import {
+  adminBulkImportSchema,
   adminCreateQuestionSchema,
   adminExamConfigSchema,
   adminModeParamSchema,
@@ -16,6 +17,7 @@ import {
   type AdminUpdateQuestion,
 } from "../lib/adminSchemas";
 import { ApiError } from "../lib/errors";
+import { parseDataset } from "../lib/csv";
 import { prisma } from "../lib/prisma";
 import { requireAdmin, requireAuth } from "../middleware/auth";
 import { validate, validated } from "../middleware/validate";
@@ -124,6 +126,156 @@ router.post("/questions", validate({ body: adminCreateQuestionSchema }), async (
     throw conflict(err, "That externalId is already in use");
   }
 });
+
+/**
+ * Bulk question import from CSV/TSV (the seed dataset format) or a JSON array.
+ * Subjects and topics are created on demand; rows with an externalId are
+ * upserted, so importing the same file twice is safe.
+ */
+router.post("/questions/bulk", validate({ body: adminBulkImportSchema }), async (_req, res) => {
+  const { body } = validated<{ format: "csv" | "json"; data: string }>(res);
+  const raw = parseBulkRows(body.format, body.data);
+  if (raw.length > 1000) throw new ApiError(400, "Import at most 1000 questions at a time");
+
+  const result = { created: 0, updated: 0, skipped: 0, errors: [] as { row: number; message: string }[] };
+  const seenExternalIds = new Set<string>();
+
+  for (let i = 0; i < raw.length; i++) {
+    const row = raw[i];
+    const line = i + 2;
+    try {
+      const subject = await prisma.subject.upsert({ where: { name: row.subject }, update: {}, create: { name: row.subject } });
+      const topic = await prisma.topic.upsert({
+        where: { subjectId_name: { subjectId: subject.id, name: row.topic } },
+        update: {},
+        create: { subjectId: subject.id, name: row.topic },
+      });
+      const parsed = adminCreateQuestionSchema.parse({
+        externalId: row.externalId || null,
+        subjectId: subject.id,
+        topicId: topic.id,
+        question: row.question,
+        optionA: row.optionA,
+        optionB: row.optionB,
+        optionC: row.optionC,
+        optionD: row.optionD,
+        correctAnswer: row.correctAnswer,
+        explanation: row.explanation,
+        isPlaceholder: row.isPlaceholder,
+        isActive: true,
+      });
+      if (parsed.externalId && seenExternalIds.has(parsed.externalId)) {
+        result.skipped += 1;
+        continue;
+      }
+      if (parsed.externalId) seenExternalIds.add(parsed.externalId);
+
+      const data = {
+        subjectId: parsed.subjectId,
+        topicId: parsed.topicId,
+        question: parsed.question,
+        optionA: parsed.optionA,
+        optionB: parsed.optionB,
+        optionC: parsed.optionC,
+        optionD: parsed.optionD,
+        correctAnswer: parsed.correctAnswer as AnswerOption,
+        explanation: parsed.explanation,
+        isPlaceholder: parsed.isPlaceholder,
+        isActive: parsed.isActive,
+      };
+      if (parsed.externalId) {
+        const existing = await prisma.question.findUnique({ where: { externalId: parsed.externalId }, select: { id: true } });
+        if (existing) {
+          await prisma.question.update({ where: { id: existing.id }, data });
+          result.updated += 1;
+        } else {
+          await prisma.question.create({ data: { ...data, externalId: parsed.externalId } });
+          result.created += 1;
+        }
+      } else {
+        await prisma.question.create({ data });
+        result.created += 1;
+      }
+    } catch (err) {
+      const message =
+        err instanceof Error
+          ? ((err as unknown as { details?: { message?: string }[] }).details?.[0]?.message ?? err.message)
+          : "Invalid row";
+      result.errors.push({ row: line, message });
+    }
+  }
+
+  res.status(201).json(result);
+});
+
+interface BulkRow {
+  externalId: string;
+  subject: string;
+  topic: string;
+  question: string;
+  optionA: string;
+  optionB: string;
+  optionC: string;
+  optionD: string;
+  correctAnswer: string;
+  explanation: string;
+  isPlaceholder: boolean;
+}
+
+function str(value: unknown): string {
+  return typeof value === "string" ? value.trim() : value === null || value === undefined ? "" : String(value).trim();
+}
+
+function parseBulkRows(format: "csv" | "json", data: string): BulkRow[] {
+  if (format === "csv") {
+    let rows;
+    try {
+      rows = parseDataset(data);
+    } catch (err) {
+      throw new ApiError(400, err instanceof Error ? err.message : "Could not parse the CSV file");
+    }
+    return rows.map((r) => ({
+      externalId: str(r.id),
+      subject: str(r.subject),
+      topic: str(r.topic),
+      question: str(r.question),
+      optionA: str(r.option_a),
+      optionB: str(r.option_b),
+      optionC: str(r.option_c),
+      optionD: str(r.option_d),
+      correctAnswer: str(r.correct_answer).toUpperCase(),
+      explanation: str(r.explanation),
+      isPlaceholder: false,
+    }));
+  }
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(data);
+  } catch {
+    throw new ApiError(400, "That file is not valid JSON");
+  }
+  const list = Array.isArray(parsed) ? parsed : parsed && typeof parsed === "object" && Array.isArray((parsed as { questions?: unknown }).questions) ? (parsed as { questions: unknown[] }).questions : null;
+  if (!list) throw new ApiError(400, "JSON must be an array of questions, or { \"questions\": [...] }");
+
+  return list.map((item, index) => {
+    if (!item || typeof item !== "object") throw new ApiError(400, `Item ${index + 1} is not an object`);
+    const r = item as Record<string, unknown>;
+    return {
+      externalId: str(r.id ?? r.externalId),
+      subject: str(r.subject ?? r.subjectName),
+      topic: str(r.topic ?? r.topicName),
+      question: str(r.question),
+      optionA: str(r.optionA ?? r.option_a),
+      optionB: str(r.optionB ?? r.option_b),
+      optionC: str(r.optionC ?? r.option_c),
+      optionD: str(r.optionD ?? r.option_d),
+      correctAnswer: str(r.correctAnswer ?? r.correct_answer).toUpperCase(),
+      explanation: str(r.explanation),
+      isPlaceholder: Boolean(r.isPlaceholder ?? r.is_placeholder ?? false),
+    };
+  });
+}
 
 router.put("/questions/:id", validate({ params: idParamSchema, body: adminUpdateQuestionSchema }), async (_req, res) => {
   const { params, body } = validated<AdminUpdateQuestion, { id: string }>(res);

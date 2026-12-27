@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Lock, Sparkles } from "lucide-react";
 import { useAuth } from "@/lib/auth";
+import { PRO_DURATION_DAYS, PRO_PRICE_LABEL } from "@/lib/pricing";
 import { Badge, Card, buttonClasses } from "@/components/ui";
 
 /**
@@ -31,13 +32,16 @@ export function ProGate({ title, blurb, children }: { title: string; blurb: stri
           <Sparkles className="mt-0.5 size-4 shrink-0 text-moss" aria-hidden /> Mistake Vault with focused retries
         </li>
         <li className="flex items-start gap-2">
-          <Sparkles className="mt-0.5 size-4 shrink-0 text-moss" aria-hidden /> AI explanations and a 7-day study plan
+          <Sparkles className="mt-0.5 size-4 shrink-0 text-moss" aria-hidden /> Study coach: simple explanations and a 7-day plan
         </li>
       </ul>
-      <Link href="/upgrade" className={`${buttonClasses("primary", "lg")} mt-6 w-full`}>
+      <p className="tnum mt-5 text-lg font-bold tracking-tight">
+        {PRO_PRICE_LABEL} <span className="text-sm font-medium text-muted">/ {PRO_DURATION_DAYS} days</span>
+      </p>
+      <Link href="/upgrade" className={`${buttonClasses("primary", "lg")} mt-4 w-full`}>
         Upgrade to Pro
       </Link>
-      <p className="mt-3 text-xs text-muted">30 days · simulated bKash or SSLCommerz checkout, no real payment.</p>
+      <p className="mt-3 text-xs text-muted">bKash, Nagad or card · launch offer: activate without a card for now.</p>
     </Card>
   );
 }

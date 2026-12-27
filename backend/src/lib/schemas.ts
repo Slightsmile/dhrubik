@@ -26,10 +26,20 @@ export const profileUpdateSchema = z
   .object({
     name: z.string().trim().min(2, "Name must be at least 2 characters").max(80).optional(),
     targetBcsBatch: targetBcsBatchSchema.nullable().optional(),
+    examDate: z.coerce.date("Enter a valid date").nullable().optional(),
   })
-  .refine((v) => v.name !== undefined || v.targetBcsBatch !== undefined, {
+  .refine((v) => v.name !== undefined || v.targetBcsBatch !== undefined || v.examDate !== undefined, {
     message: "Provide at least one field to update",
   });
+
+export const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1, "Current password is required"),
+  newPassword: passwordSchema,
+});
+
+export const deleteAccountSchema = z.object({
+  password: z.string().min(1, "Password is required"),
+});
 
 export const checkoutSchema = z.object({
   paymentMethod: z.enum(PaymentMethod),
@@ -91,8 +101,11 @@ export const endpointQuerySchema = z.object({
 export const explainSchema = z.object({
   questionId: z.string().min(1, "questionId is required"),
   selectedOption: optionSchema.nullable().optional(),
+  language: z.enum(["en", "bn"]).default("en"),
 });
 
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
 export type ProfileUpdateInput = z.infer<typeof profileUpdateSchema>;
+export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
+export type DeleteAccountInput = z.infer<typeof deleteAccountSchema>;

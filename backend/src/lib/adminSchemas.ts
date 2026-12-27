@@ -53,6 +53,11 @@ export type AdminQuestionQuery = z.infer<typeof adminQuestionQuerySchema>;
 
 // ── Admin: subjects & topics ──────────────────────────────────────────────────
 
+export const adminBulkImportSchema = z.object({
+  format: z.enum(["csv", "json"]).default("csv"),
+  data: z.string().min(1, "Paste a CSV or JSON file first").max(2_000_000, "File is too large (2 MB max)"),
+});
+
 export const adminSubjectSchema = z.object({
   name: z.string().trim().min(1, "Name is required").max(120),
 });

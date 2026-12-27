@@ -106,11 +106,11 @@ describe("fallbackWeaknessReport", () => {
     expect(fallbackWeaknessReport(stats())).toEqual(fallbackWeaknessReport(stats()));
   });
 
-  it("gives a starter plan and no diagnosis when there is no history", () => {
+  it("gates the plan and diagnosis when there is no history", () => {
     const empty = fallbackWeaknessReport(stats({ attempts: 0, questionsSeen: 0, overallAccuracy: 0, subjects: [], topics: [] }));
     expect(empty.weaknesses).toEqual([]);
     expect(empty.strengths).toEqual([]);
-    expect(empty.studyPlan).toHaveLength(7);
-    expect(empty.summary).toMatch(/No marked exams/);
+    expect(empty.studyPlan).toEqual([]);
+    expect(empty.summary).toMatch(/Complete one Full Mock/);
   });
 });

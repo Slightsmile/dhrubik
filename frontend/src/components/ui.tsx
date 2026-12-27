@@ -75,11 +75,27 @@ export function Spinner({ className = "size-6" }: { className?: string }) {
   return <LoaderCircle className={`animate-spin text-muted ${className}`} aria-label="Loading" />;
 }
 
+/** Soft pulse block used while real page content streams in. */
+export function Skeleton({ className = "" }: { className?: string }) {
+  return <div aria-hidden className={cn("animate-pulse rounded-xl bg-line/70", className)} />;
+}
+
 export function PageLoader({ label = "Loading…" }: { label?: string }) {
   return (
-    <div className="flex min-h-[50dvh] flex-col items-center justify-center gap-3 text-sm text-muted">
-      <Spinner className="size-7" />
-      <span>{label}</span>
+    <div className="flex min-h-[50dvh] flex-col gap-6" role="status" aria-live="polite">
+      <span className="sr-only">{label}</span>
+      <div className="flex flex-col gap-3">
+        <Skeleton className="h-9 w-2/5" />
+        <Skeleton className="h-4 w-3/5" />
+      </div>
+      <div className="grid gap-4 md:grid-cols-2">
+        <Skeleton className="h-52" />
+        <Skeleton className="h-52" />
+      </div>
+      <Skeleton className="h-36" />
+      <p className="flex items-center justify-center gap-2 text-sm text-muted">
+        <Spinner className="size-4" /> {label}
+      </p>
     </div>
   );
 }

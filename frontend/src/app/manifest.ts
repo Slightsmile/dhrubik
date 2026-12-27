@@ -8,7 +8,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "Dhrubik — BCS Preliminary Practice",
     short_name: "Dhrubik",
     description:
-      "BCS Preliminary practice: timed mocks, quick runs, a Mistake Vault and an AI study plan.",
+      "BCS Preliminary practice: timed mocks, quick runs, a Mistake Vault and a study plan built from your results.",
     id: "/",
     start_url: "/dashboard",
     scope: "/",

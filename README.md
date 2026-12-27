@@ -34,7 +34,7 @@ Built for the MARKORA SOLUTIONS technical assessment. Bangla and English content
 | **Results** | Score card with pass/fail badge, outcome donut, subject-wise accuracy chart, weakest topics, full answer review with Bangla/English explanations |
 | **Mistake Vault** (Pro) | Every wrong or skipped question is kept; focused retries; a question graduates to *mastered* once answered correctly |
 | **AI coach** (Pro) | "Explain simply" per question and a weakness report + 7-day plan — with a deterministic offline fallback so it always works |
-| **Subscriptions** | Free plan with a daily exam limit; Pro via simulated bKash / SSLCommerz checkout |
+| **Subscriptions** | Free plan with a daily exam limit; Pro (৳199 / 30 days) activated via bKash/Nagad or card (launch offer: no payment taken while the gateway is connected) |
 | **Admin** | CRUD for questions, subjects and topics; read-only users, subscriptions and results; exam settings |
 | **Landing page** | Public page at `/` — hero with a preview of the exam screen, exam rules, modes, features, how it works, Free vs Pro plans |
 | **Branding** | Dhrubik logo as vector art (SVG) in every header; the mark alone is the favicon and app icon, in light and dark variants |
@@ -46,12 +46,12 @@ Built for the MARKORA SOLUTIONS technical assessment. Bangla and English content
 | Route | Who | What |
 | --- | --- | --- |
 | `/` | public | Landing page. Signed-in visitors are sent to `/dashboard` |
-| `/login`, `/register` | public | Email and password. Both land on `/dashboard` after success; the login page has one-tap demo-account buttons |
+| `/login`, `/register` | public | Email and password with show/hide, forgot-password help, batch select and consent links. Both land on `/dashboard` after success. Demo accounts live in this README only |
 | `/dashboard` | signed in | Exam mode cards, continue an open exam, recent attempts |
 | `/exam/[attemptId]` | owner | The exam engine: timer, palette, auto-save, submit |
 | `/results`, `/results/[attemptId]` | signed in | Attempt history and the score card with charts and answer review |
 | `/mistake-vault`, `/ai` | Pro | Vault retries; explanations and the weakness report |
-| `/upgrade`, `/profile` | signed in | Simulated checkout; name and target batch |
+| `/upgrade`, `/profile` | signed in | Pro activation (launch offer, ৳199 / 30 days); name, target batch, exam date, language, notifications, password change and account deletion |
 | `/admin` | admin | Admin dashboard |
 
 Signing in always goes to the dashboard. A page that needs a login sends you to `/login`, and from there to `/dashboard` — not back to the page you came from.
@@ -168,7 +168,7 @@ cp .env.example .env             # defaults proxy /api/* to http://localhost:400
 npm run dev                      # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) for the landing page, then **Log in** and pick a [demo account](#test-credentials) — you land on the dashboard.
+Open [http://localhost:3000](http://localhost:3000) for the landing page, then **Log in** with one of the [test credentials](#test-credentials) below — you land on the dashboard.
 
 ### Production builds
 
@@ -428,7 +428,7 @@ passed      = percentage ≥ passPercentage                            (default 
 
 - “Per day” follows the **Bangladesh calendar day (BST, UTC+6)**.
 - Pro lasts 30 days from checkout (or from the current expiry if renewed early). A subscription past its expiry is lazily flipped to `EXPIRED` the next time the plan is read.
-- Checkout is **simulated** — no real money moves and no payment details are collected.
+- Checkout is a **launch offer** — Pro activates instantly for 30 days, no real money moves and no payment details are collected until the gateway is connected.
 - Admins pass `requirePro` too, so they can preview every feature.
 
 ### Mistake Vault retry logic

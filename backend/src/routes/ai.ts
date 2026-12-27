@@ -20,7 +20,7 @@ router.use(requireAuth, requirePro);
  */
 router.post("/explain", validate({ body: explainSchema }), async (_req, res) => {
   const userId = currentUser(res).id;
-  const { body } = validated<{ questionId: string; selectedOption?: AnswerOption | null }>(res);
+  const { body } = validated<{ questionId: string; selectedOption?: AnswerOption | null; language?: "en" | "bn" }>(res);
 
   const question = await prisma.question.findUnique({
     where: { id: body.questionId },
@@ -36,7 +36,7 @@ router.post("/explain", validate({ body: explainSchema }), async (_req, res) => 
     throw new ApiError(409, "Finish the exam in progress before asking about its questions", undefined, "EXAM_IN_PROGRESS");
   }
 
-  res.json(await explainQuestion(toExplainInput(question, body.selectedOption ?? null)));
+  res.json(await explainQuestion(toExplainInput(question, body.selectedOption ?? null, body.language ?? "en")));
 });
 
 /** Weakness report + personalised 7-day study plan from the user's history. */
@@ -48,6 +48,7 @@ router.get("/weakness-analysis", async (_req, res) => {
 function toExplainInput(
   q: Question & { subject: { name: string }; topic: { name: string } },
   selectedOption: AnswerOption | null,
+  language: "en" | "bn",
 ) {
   return {
     question: q.question,
@@ -60,6 +61,7 @@ function toExplainInput(
     explanation: q.explanation,
     subject: q.subject.name,
     topic: q.topic.name,
+    language,
   };
 }
 

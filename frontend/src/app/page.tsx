@@ -1,114 +1,408 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, BookOpen, Brain, Check, Flag, Lock, RotateCcw, Timer, Zap } from "lucide-react";
+import {
+  ArrowRight,
+  BarChart3,
+  BookOpen,
+  Brain,
+  Check,
+  ChevronDown,
+  Clock,
+  Crown,
+  Flag,
+  Lock,
+  Menu,
+  RotateCcw,
+  ShieldCheck,
+  Smartphone,
+  Sparkles,
+  Target,
+  Timer,
+  TrendingDown,
+  X,
+  Zap,
+} from "lucide-react";
 import { useAuth } from "@/lib/auth";
+import { api } from "@/lib/api";
+import { useLang, LangToggle } from "@/lib/i18n";
+import { PRO_DURATION_DAYS, PRO_PRICE_LABEL, PRO_REFUND_DAYS, SUPPORT_EMAIL } from "@/lib/pricing";
 import { buttonClasses } from "@/components/ui";
 import { Logo } from "@/components/Logo";
 
-const MODES = [
-  {
-    icon: BookOpen,
-    name: "Full Mock",
-    meta: "100 questions · 60 minutes",
-    body: "The whole preliminary paper in one sitting, with the same negative marking and pass line as the real thing.",
-  },
-  {
-    icon: Zap,
-    name: "Quick Run",
-    meta: "50 questions · 30 minutes",
-    body: "A shorter session for a commute or a free period. Same rules, less time.",
-  },
-  {
-    icon: RotateCcw,
-    name: "Mistake Vault",
-    meta: "Your own wrong answers",
-    body: "Everything you missed comes back until you get it right. Master a question and it leaves the vault.",
-  },
-] as const;
+type SubjectSummary = { id: string; name: string; questionCount: number };
 
-const FEATURES = [
-  {
-    icon: Timer,
-    title: "A clock you can't argue with",
-    body: "The timer lives on the server. Refresh, lose signal, close the tab — your answers are saved and the exam ends exactly when it should.",
-  },
-  {
-    icon: Brain,
-    title: "An AI coach on your results",
-    body: "A plain-language explanation for every question you missed, and a seven-day study plan built from your weakest subjects and topics.",
-  },
-  {
-    icon: Flag,
-    title: "Built for the phone in your pocket",
-    body: "Question palette, mark-for-review and one-tap answering, sized for a thumb. Bangla and English throughout.",
-  },
-] as const;
+const BN_SUBJECT: Record<string, string> = {
+  "Bangla Language & Literature": "বাংলা ভাষা ও সাহিত্য",
+  "English Language & Literature": "English Language & Literature",
+  "Bangladesh Affairs": "বাংলাদেশ বিষয়াবলি",
+  "International Affairs": "আন্তর্জাতিক বিষয়াবলি",
+  "Geography, Environment & Disaster": "ভূগোল, পরিবেশ ও দুর্যোগ",
+  "General Science": "সাধারণ বিজ্ঞান",
+  "Computer & ICT": "কম্পিউটার ও আইসিটি",
+  "Mathematical Reasoning": "গাণিতিক যুক্তি",
+  "Mental Ability": "মানসিক দক্ষতা",
+  "Ethics & Good Governance": "নৈতিকতা ও সুশাসন",
+};
 
-const STEPS = [
-  ["Create a free account", "Thirty seconds, no card. Pick your target BCS batch so your plan fits."],
-  ["Sit a mock or a quick run", "Answer, flag what you're unsure of, and let the clock run. It submits itself when time is up."],
-  ["Learn from what you missed", "See your score by subject and topic, retry your mistakes, and follow the AI study plan."],
-] as const;
-
-const RULES = [
-  ["100", "questions in a full mock"],
-  ["60", "minutes on the clock"],
-  ["+1 / −0.5", "marks right and wrong"],
-  ["40%", "to pass"],
-] as const;
-
-const PLANS = [
-  {
-    name: "Free",
-    note: "For trying it out",
-    items: ["One Full Mock every day", "One Quick Run every day", "Scores by subject and topic"],
-    cta: { label: "Create a free account", href: "/register", className: "" },
-    featured: false,
+const COPY = {
+  bn: {
+    nav: [
+      ["মোডসমূহ", "#modes"],
+      ["সিলেবাস", "#syllabus"],
+      ["ফিচার", "#features"],
+      ["কীভাবে কাজ করে", "#how"],
+      ["প্ল্যান", "#plans"],
+      ["প্রশ্নোত্তর", "#faq"],
+    ],
+    login: "লগ ইন",
+    start: "ফ্রি শুরু করুন",
+    menu: "মেনু",
+    heroTag: "অর্ধেক পেপার, পুরো চাপ",
+    heroTitle: "বিসিএস প্রিলিমিনারির প্রস্তুতি, আসল পরীক্ষার মতোই।",
+    heroSub:
+      "সময় ধরে মক পরীক্ষা, যাতায়াতের পথে কুইক রান, ভুলগুলো মনে রাখার Mistake Vault, আর ফলাফল থেকে তৈরি স্টাডি প্ল্যান।",
+    heroCta: "ফ্রি অ্যাকাউন্ট খুলুন",
+    heroSecondary: "কীভাবে কাজ করে দেখুন",
+    heroNote: "প্রতিদিন ১টি Full Mock ও ১টি Quick Run সম্পূর্ণ ফ্রি। কার্ড লাগবে না।",
+    proofQuestions: (n: string) => `প্রশ্ন ব্যাংকে ${n}+ প্রশ্ন`,
+    proofSubjects: "১০টি বিষয়",
+    proofExplanations: "প্রতিটি প্রশ্নে ব্যাখ্যা",
+    proofTimer: "সার্ভার-সাইড টাইমার",
+    stats: [
+      ["১০০", "Full Mock-এ প্রশ্ন"],
+      ["৬০", "মিনিট সময়"],
+      ["+১ / −০.৫", "সঠিক ও ভুলের নম্বর"],
+      ["৪০%", "পাস মার্ক"],
+    ],
+    modesTag: "তিনভাবে প্রস্তুতি",
+    modesTitle: "পুরো পেপার দিন, অথবা অল্প অল্প করে এগিয়ে যান।",
+    modes: [
+      {
+        name: "Full Mock",
+        meta: "১০০ প্রশ্ন · ৬০ মিনিট",
+        body: "আসল পরীক্ষার অর্ধেক পেপার, একই নেগেটিভ মার্কিং ও পাস মার্ক। সময় শেষ হলে নিজে থেকেই জমা হবে।",
+        cta: "শুরু করুন",
+        href: "/register?mode=FULL_MOCK",
+        pro: false,
+      },
+      {
+        name: "Quick Run",
+        meta: "৫০ প্রশ্ন · ৩০ মিনিট",
+        body: "যাতায়াত বা ফাঁকা সময়ের জন্য ছোট সেশন। একই নিয়ম, অর্ধেক সময়।",
+        cta: "শুরু করুন",
+        href: "/register?mode=QUICK_RUN",
+        pro: false,
+      },
+      {
+        name: "Mistake Vault",
+        meta: "আপনার নিজের ভুল উত্তরগুলো",
+        body: "ভুল বা বাদ দেওয়া প্রশ্ন ভল্টে জমা থাকে — ঠিক না করা পর্যন্ত ফিরে আসে। আয়ত্ত হলে ভল্ট থেকে বেরিয়ে যায়।",
+        cta: "দেখুন",
+        href: "/register?mode=MISTAKE_VAULT",
+        pro: true,
+      },
+    ],
+    syllabusTag: "সিলেবাস কভারেজ",
+    syllabusTitle: "১০টি বিষয়, প্রতিটি প্রশ্নের ব্যাখ্যাসহ।",
+    syllabusSub: "প্রশ্ন ব্যাংকের বিষয়ভিত্তিক সংখ্যা — কোন বিষয়ে কতটা অনুশীলন করতে পারবেন এক নজরে।",
+    syllabusQuestions: (n: number) => `${n}টি প্রশ্ন`,
+    syllabusLoading: "প্রশ্ন ব্যাংক লোড হচ্ছে…",
+    featuresTag: "কেন Dhrubik",
+    featuresTitle: "পরীক্ষার প্রতি সিরিয়াস, তাই আপনিও হতে পারবেন।",
+    features: [
+      {
+        title: "যে ঘড়ির সঙ্গে তর্ক চলে না",
+        body: "টাইমার চলে সার্ভারে। রিফ্রেশ করুন, নেটওয়ার্ক হারান, ট্যাব বন্ধ করুন — উত্তর সেভ থাকবে আর সময়মতো পরীক্ষা শেষ হবে।",
+      },
+      {
+        title: "ফলাফলের ওপর স্টাডি কোচ",
+        body: "প্রতিটি ভুল উত্তরের সহজ ব্যাখ্যা, দুর্বল বিষয়ের তালিকা আর বাস্তব মোড মিলিয়ে ৭ দিনের স্টাডি প্ল্যান।",
+      },
+      {
+        title: "বিষয়ভিত্তিক দুর্বলতা বিশ্লেষণ",
+        body: "কোন বিষয়ে কতটা সঠিক, কোন টপিক বারবার ভুল হচ্ছে — ফলাফলের পাতায় স্পষ্ট গ্রাফে দেখুন।",
+      },
+      {
+        title: "আপনার ফোনের জন্যই তৈরি",
+        body: "থাম্বের জন্য বড় বাটন, প্রশ্ন প্যালেট, মার্ক-ফর-রিভিউ আর এক ট্যাপে উত্তর। বাংলা ও English দুই ভাষাতেই।",
+      },
+    ],
+    previewTag: "প্রোডাক্টের এক ঝলক",
+    previewCards: [
+      { title: "ফলাফল ও বিশ্লেষণ", line1: "বিষয়ভিত্তিক নির্ভুলতা", line2: "দুর্বল টপিক আগে" },
+      { title: "Mistake Vault", line1: "ভুল প্রশ্ন ফিরে আসে", line2: "আয়ত্ত হলে বেরিয়ে যায়" },
+      { title: "৭ দিনের স্টাডি প্ল্যান", line1: "দিনভিত্তিক কাজ", line2: "প্রগ্রেস ট্র্যাকিং" },
+    ],
+    howTag: "কীভাবে কাজ করে",
+    howTitle: "সাইন-আপ থেকে স্টাডি প্ল্যান — এক বসাতেই।",
+    steps: [
+      ["ফ্রি অ্যাকাউন্ট খুলুন", "এক মিনিটেই অ্যাকাউন্ট — কার্ড লাগবে না। নিজের টার্গেট বিসিএস ব্যাচ বেছে নিন।"],
+      ["মক বা কুইক রান দিন", "উত্তর দিন, যেটা নিয়ে সন্দেহ সেটা ফ্ল্যাগ করুন, ঘড়ি চলতে দিন। সময় শেষে নিজে থেকেই জমা হবে।"],
+      ["যা ভুল হয়েছে তা ঠিক করুন", "বিষয় ও টপিক অনুযায়ী স্কোর দেখুন, Mistake Vault-এ ভুল রিট্রাই করুন, স্টাডি প্ল্যান অনুসরণ করুন।"],
+    ],
+    plansTag: "প্ল্যান ও মূল্য",
+    plansTitle: "ফ্রি শুরু করুন। পরীক্ষা কাছে এলে Pro নিন।",
+    plansSub: `${PRO_PRICE_LABEL} / ${PRO_DURATION_DAYS} দিন — bKash, Nagad অথবা কার্ড।`,
+    freePlan: {
+      name: "Free",
+      note: "চেষ্টা করে দেখার জন্য",
+      price: "৳০",
+      period: "চিরকাল ফ্রি",
+      items: ["প্রতিদিন ১টি Full Mock", "প্রতিদিন ১টি Quick Run", "বিষয়ভিত্তিক স্কোর ও ব্যাখ্যা"],
+      cta: "ফ্রি অ্যাকাউন্ট খুলুন",
+    },
+    proPlan: {
+      name: "Pro",
+      note: "পরীক্ষার আগের দিনগুলোর জন্য",
+      price: PRO_PRICE_LABEL,
+      period: `প্রতি ${PRO_DURATION_DAYS} দিনে`,
+      badge: "সবচেয়ে জনপ্রিয়",
+      items: ["আনলিমিটেড মক ও কুইক রান", "Mistake Vault রিট্রাই", "AI ব্যাখ্যা ও স্টাডি প্ল্যান"],
+      cta: "Pro নিন",
+    },
+    compare: [
+      ["প্রতিদিনের মক", "১টি Full Mock + ১টি Quick Run", "আনলিমিটেড"],
+      ["Mistake Vault", "—", "আনলিমিটেড রিট্রাই"],
+      ["স্টাডি প্ল্যান", "বিষয়ভিত্তিক স্কোর", "৭ দিনের ব্যক্তিগত প্ল্যান"],
+      ["প্রশ্নের সহজ ব্যাখ্যা", "বিস্তারিত ব্যাখ্যা", "AI সহজ ব্যাখ্যা"],
+    ],
+    compareHead: ["সুবিধা", "Free", "Pro"],
+    refund: `লঞ্চ অফার: পেমেন্ট গেটওয়ে চালু না হওয়া পর্যন্ত Pro এখন কার্ড ছাড়াই চালু করা যায়। চালু হলে ${PRO_REFUND_DAYS} দিনের রিফান্ড নীতি প্রযোজ্য হবে।`,
+    testimonialsTag: "শিক্ষার্থীদের কথা",
+    testimonialsTitle: "আসল অভিজ্ঞতা, বানানো রিভিউ নয়।",
+    testimonialsBody:
+      "আমরা মিথ্যা প্রশংসাপত্র লিখি না। প্রথম ব্যাচের পরীক্ষার্থীদের অনুমতি নিয়ে তাদের আসল অভিজ্ঞতা এখানে যোগ হবে। আপনি beta ব্যবহার করলে জানান —",
+    faqTag: "সাধারণ প্রশ্ন",
+    faqTitle: "যা জানতে চান।",
+    faqs: [
+      ["নেগেটিভ মার্কিং কীভাবে হয়?", "সঠিক উত্তরে +১, ভুল উত্তরে −০.৫ এবং বাদ দেওয়া প্রশ্নে ০ নম্বর। মোট নম্বরের ৪০% পেলে পাস।"],
+      ["প্রশ্ন কি বিসিএস প্রিলিমিনারি সিলেবাস অনুযায়ী?", "হ্যাঁ, ১০টি বিষয় — বাংলা, English, বাংলাদেশ বিষয়াবলি, আন্তর্জাতিক বিষয়াবলি, ভূগোল ও পরিবেশ, সাধারণ বিজ্ঞান, কম্পিউটার ও আইসিটি, গাণিতিক যুক্তি, মানসিক দক্ষতা এবং নৈতিকতা ও সুশাসন — অনুসরণ করে প্রশ্ন সাজানো হয়।"],
+      ["পেমেন্ট কীভাবে করব?", "bKash, Nagad অথবা কার্ড দিয়ে পেমেন্টের ব্যবস্থা আছে। গেটওয়ে চালু হওয়ার আগ পর্যন্ত লঞ্চ অফারে Pro কার্ড ছাড়াই চালু করা যায়।"],
+      ["Pro বাতিল বা রিফান্ড করা যাবে?", "প্রথমবার Pro নেওয়ার পর নির্ধারিত সময়ের মধ্যে রিফান্ডের আবেদন করা যাবে। রিনিউয়াল স্বয়ংক্রিয় নয় — ৩০ দিন শেষে নিজে থেকেই Free-এ ফিরে যাবেন।"],
+      ["ইন্টারনেট ছাড়া চলবে?", "পরীক্ষার টাইমার সার্ভারে চলে, তাই মক দেওয়ার সময় ইন্টারনেট দরকার। তবে আপনার উত্তর প্রতি ট্যাপেই সেভ থাকে — নেটওয়ার্ক ফিরলে ঠিক জায়গা থেকেই শুরু করতে পারবেন।"],
+      ["আমার ডেটা কতটা নিরাপদ?", "পাসওয়ার্ড হ্যাশ করে রাখা হয়, কুকি HttpOnly ও SameSite নীতিতে সুরক্ষিত, এবং আপনার উত্তর ও ফলাফল শুধু আপনার অ্যাকাউন্টেই দেখা যায়।"],
+    ],
+    finalTitle: "আপনার পরের মক পরীক্ষা অপেক্ষা করছে।",
+    finalSub: "আজই শুরু করুন — প্রথম দিনের মক সম্পূর্ণ ফ্রি।",
+    finalCta: "ফ্রি অ্যাকাউন্ট খুলুন",
+    footerTagline: "বিসিএস প্রিলিমিনারির প্রস্তুতির জন্য বাংলা-প্রথম প্ল্যাটফর্ম।",
+    footerProduct: "প্রোডাক্ট",
+    footerLegal: "আইনি ও যোগাযোগ",
+    footerLinks: [
+      ["Dhrubik সম্পর্কে", "#about"],
+      ["প্র্যাকটিস মোড", "#modes"],
+      ["প্ল্যান ও মূল্য", "#plans"],
+      ["প্রশ্নোত্তর", "#faq"],
+    ],
+    footerLegalLinks: [
+      ["প্রাইভেসি পলিসি", "/privacy"],
+      ["শর্তাবলী", "/terms"],
+      ["রিফান্ড নীতি", "/refund"],
+      ["যোগাযোগ", `mailto:${SUPPORT_EMAIL}`],
+    ],
+    rights: "সর্বস্বত্ব সংরক্ষিত। বাংলাদেশে তৈরি, বিসিএস প্রার্থীদের জন্য।",
+    language: "ভাষা",
+    mockLabel: "Full Mock",
+    mockQ: "‘গীতাঞ্জলি’ কাব্যগ্রন্থের রচয়িতা কে?",
+    mockOptions: ["জসীমউদ্‌দীন", "কাজী নজরুল ইসলাম", "রবীন্দ্রনাথ ঠাকুর", "জীবনানন্দ দাশ"],
+    mockPalette: "প্রশ্ন প্যালেট",
+    mockChip: "১০০টি প্রশ্ন",
+    mockHint: "সময় বাকি",
   },
-  {
-    name: "Pro",
-    note: "For the run-up to exam day",
-    items: ["Unlimited mocks and quick runs", "Mistake Vault retries", "AI explanations and study plans"],
-    cta: { label: "Go Pro", href: "/upgrade", className: "bg-white text-ink hover:bg-white/90" },
-    featured: true,
+  en: {
+    nav: [
+      ["Modes", "#modes"],
+      ["Syllabus", "#syllabus"],
+      ["Features", "#features"],
+      ["How it works", "#how"],
+      ["Plans", "#plans"],
+      ["FAQ", "#faq"],
+    ],
+    login: "Log in",
+    start: "Start free",
+    menu: "Menu",
+    heroTag: "Half the paper, all the pressure",
+    heroTitle: "Practice the BCS Preliminary like it's the real thing.",
+    heroSub:
+      "Timed mocks, a quick run for the commute, a Mistake Vault that remembers every miss, and a study plan built from your results.",
+    heroCta: "Create a free account",
+    heroSecondary: "See how it works",
+    heroNote: "One Full Mock and one Quick Run every day, free. No card needed.",
+    proofQuestions: (n: string) => `${n}+ questions in the bank`,
+    proofSubjects: "10 subjects",
+    proofExplanations: "Explanation for every question",
+    proofTimer: "Server-side timer",
+    stats: [
+      ["100", "questions in a Full Mock"],
+      ["60", "minutes on the clock"],
+      ["+1 / −0.5", "marks right and wrong"],
+      ["40%", "to pass"],
+    ],
+    modesTag: "Three ways to practise",
+    modesTitle: "Sit the full paper, or chip away at it.",
+    modes: [
+      {
+        name: "Full Mock",
+        meta: "100 questions · 60 minutes",
+        body: "Half the real paper, with the same negative marking and pass line. It submits itself when the clock runs out.",
+        cta: "Start",
+        href: "/register?mode=FULL_MOCK",
+        pro: false,
+      },
+      {
+        name: "Quick Run",
+        meta: "50 questions · 30 minutes",
+        body: "A shorter session for a commute or a free period. Same rules, less time.",
+        cta: "Start",
+        href: "/register?mode=QUICK_RUN",
+        pro: false,
+      },
+      {
+        name: "Mistake Vault",
+        meta: "Your own wrong answers",
+        body: "Every question you miss or skip comes back until you get it right. Master one and it leaves the vault.",
+        cta: "Explore",
+        href: "/register?mode=MISTAKE_VAULT",
+        pro: true,
+      },
+    ],
+    syllabusTag: "Syllabus coverage",
+    syllabusTitle: "10 subjects, every question explained.",
+    syllabusSub: "How the question bank is spread across subjects, so you know where to practise next.",
+    syllabusQuestions: (n: number) => `${n} questions`,
+    syllabusLoading: "Loading the question bank…",
+    featuresTag: "Why Dhrubik",
+    featuresTitle: "Serious about the exam, so you can be too.",
+    features: [
+      {
+        title: "A clock you can't argue with",
+        body: "The timer lives on the server. Refresh, lose signal, close the tab — your answers are saved and the exam ends when it should.",
+      },
+      {
+        title: "A study coach on your results",
+        body: "A plain-language explanation for every question you missed, a weakness report and a 7-day plan built from real exam modes.",
+      },
+      {
+        title: "Weakness analysis by subject",
+        body: "See accuracy per subject and the topics that keep costing marks, laid out in charts on every result page.",
+      },
+      {
+        title: "Built for the phone in your pocket",
+        body: "Question palette, mark-for-review and thumb-sized answering. Bangla and English throughout.",
+      },
+    ],
+    previewTag: "A glimpse of the product",
+    previewCards: [
+      { title: "Results & analytics", line1: "Accuracy by subject", line2: "Weakest topics first" },
+      { title: "Mistake Vault", line1: "Missed questions return", line2: "Mastered ones graduate" },
+      { title: "7-day study plan", line1: "Day-by-day tasks", line2: "Progress tracking" },
+    ],
+    howTag: "How it works",
+    howTitle: "From sign-up to a study plan in one sitting.",
+    steps: [
+      ["Create a free account", "About a minute, no card. Pick your target BCS batch so your plan fits."],
+      ["Sit a mock or a quick run", "Answer, flag what you're unsure of, and let the clock run. It submits itself when time is up."],
+      ["Fix what you missed", "See your score by subject and topic, retry your mistakes, and follow the study plan."],
+    ],
+    plansTag: "Plans & pricing",
+    plansTitle: "Start free. Go Pro when the exam gets close.",
+    plansSub: `${PRO_PRICE_LABEL} / ${PRO_DURATION_DAYS} days — bKash, Nagad or card.`,
+    freePlan: {
+      name: "Free",
+      note: "For trying it out",
+      price: "৳0",
+      period: "Free forever",
+      items: ["One Full Mock every day", "One Quick Run every day", "Scores by subject with explanations"],
+      cta: "Create a free account",
+    },
+    proPlan: {
+      name: "Pro",
+      note: "For the run-up to exam day",
+      price: PRO_PRICE_LABEL,
+      period: `per ${PRO_DURATION_DAYS} days`,
+      badge: "Most popular",
+      items: ["Unlimited mocks and quick runs", "Mistake Vault retries", "AI explanations and study plans"],
+      cta: "Go Pro",
+    },
+    compare: [
+      ["Daily mocks", "1 Full Mock + 1 Quick Run", "Unlimited"],
+      ["Mistake Vault", "—", "Unlimited retries"],
+      ["Study plan", "Subject-wise scores", "Personal 7-day plan"],
+      ["Simpler explanations", "Detailed explanation", "AI simple explanation"],
+    ],
+    compareHead: ["Feature", "Free", "Pro"],
+    refund: `Launch offer: Pro can be activated without a card until the payment gateway goes live. Once live, a ${PRO_REFUND_DAYS}-day refund policy applies.`,
+    testimonialsTag: "From students",
+    testimonialsTitle: "Real experiences, never invented reviews.",
+    testimonialsBody:
+      "We don't write fake testimonials. As soon as our first cohort agrees to share their experience, it will appear here. Using the beta? Tell us at",
+    faqTag: "FAQ",
+    faqTitle: "Questions you might have.",
+    faqs: [
+      ["How does negative marking work?", "Correct answers score +1, wrong answers −0.5 and unanswered questions 0. You pass at 40% of the maximum score."],
+      ["Do the questions follow the BCS Preliminary syllabus?", "Yes — questions are organised around the 10 subjects: Bangla, English, Bangladesh Affairs, International Affairs, Geography & Environment, General Science, Computer & ICT, Mathematical Reasoning, Mental Ability and Ethics & Good Governance."],
+      ["How do I pay?", "bKash, Nagad or card will be supported. Until the gateway goes live, Pro can be activated under the launch offer without a card."],
+      ["Can I cancel or get a refund?", "You can request a refund within the stated window after your first Pro purchase. Renewal is not automatic — after 30 days you return to Free on your own."],
+      ["Does it work offline?", "The exam timer runs on the server, so mocks need a connection. Your answers are saved on every tap, so once the network returns you can pick up exactly where you left off."],
+      ["How safe is my data?", "Passwords are hashed, cookies are HttpOnly and SameSite-protected, and your answers and results are visible only to your own account."],
+    ],
+    finalTitle: "Your next mock is waiting.",
+    finalSub: "Start today — your first day's mock is completely free.",
+    finalCta: "Create a free account",
+    footerTagline: "A Bangla-first platform for BCS Preliminary preparation.",
+    footerProduct: "Product",
+    footerLegal: "Legal & contact",
+    footerLinks: [
+      ["About Dhrubik", "#about"],
+      ["Practice modes", "#modes"],
+      ["Plans & pricing", "#plans"],
+      ["FAQ", "#faq"],
+    ],
+    footerLegalLinks: [
+      ["Privacy policy", "/privacy"],
+      ["Terms", "/terms"],
+      ["Refund policy", "/refund"],
+      ["Contact", `mailto:${SUPPORT_EMAIL}`],
+    ],
+    rights: "All rights reserved. Built in Bangladesh for BCS aspirants.",
+    language: "Language",
+    mockLabel: "Full Mock",
+    mockQ: "Who wrote the poetry collection ‘Gitanjali’?",
+    mockOptions: ["Jasimuddin", "Kazi Nazrul Islam", "Rabindranath Tagore", "Jibanananda Das"],
+    mockPalette: "Question palette",
+    mockChip: "100 questions",
+    mockHint: "Time left",
   },
-] as const;
-
-const NAV = [
-  ["Modes", "#modes"],
-  ["Features", "#features"],
-  ["How it works", "#how"],
-  ["Plans", "#plans"],
-] as const;
-
-const PREVIEW_OPTIONS = ["জসীমউদ্‌দীন", "কাজী নজরুল ইসলাম", "রবীন্দ্রনাথ ঠাকুর", "জীবনানন্দ দাশ"];
+} as const;
 
 /** A still frame of the exam screen, built in CSS so it always matches the real UI. */
-function ExamPreview() {
+function ExamPreview({ copy }: { copy: (typeof COPY)["bn"] | (typeof COPY)["en"] }) {
   return (
     <div className="rounded-card border border-line bg-surface shadow-[0_24px_60px_-24px_rgba(13,18,16,0.35)]">
       <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
         <div className="flex items-center gap-2">
           <Logo className="h-5" />
-          <span className="hidden text-xs font-medium text-muted sm:inline">Full Mock</span>
+          <span className="hidden text-xs font-medium text-muted sm:inline">{copy.mockLabel}</span>
         </div>
         <span className="tnum inline-flex min-h-9 items-center gap-1.5 rounded-full bg-cherry-soft px-3 text-sm font-semibold text-cherry">
           <Timer className="size-4" aria-hidden /> 42:17
         </span>
       </div>
 
-      <div className="grid gap-px bg-line md:grid-cols-[1fr_7rem]">
+      <div className="grid gap-px bg-line md:grid-cols-[1fr_11rem]">
         <div className="flex flex-col gap-4 bg-surface p-4 sm:p-5">
           <div className="flex items-center justify-between gap-3">
-            <span className="text-xs font-semibold text-moss-deep">Bangla Language &amp; Literature</span>
+            <span className="text-xs font-semibold text-moss-deep">
+              {copy === COPY.bn ? "বাংলা ভাষা ও সাহিত্য" : "Bangla Language & Literature"}
+            </span>
             <span className="tnum text-sm text-muted">18 / 100</span>
           </div>
-          <p className="bn text-lg font-semibold">‘গীতাঞ্জলি’ কাব্যগ্রন্থের রচয়িতা কে?</p>
+          <p className="bn text-lg font-semibold">{copy.mockQ}</p>
           <ul className="flex flex-col gap-2">
-            {PREVIEW_OPTIONS.map((option, i) => (
+            {copy.mockOptions.map((option, i) => (
               <li
                 key={option}
                 className={`flex min-h-12 items-center gap-3 rounded-xl border px-3 text-sm ${
@@ -124,18 +418,30 @@ function ExamPreview() {
         </div>
 
         <div className="hidden flex-col gap-2 border-l border-line bg-paper p-3 md:flex">
-          <span className="text-xs font-semibold text-muted">Palette</span>
-          <div className="grid grid-cols-4 gap-1.5">
-            {Array.from({ length: 24 }, (_, i) => (
-              <span
-                key={i}
-                className={`tnum flex aspect-square items-center justify-center rounded-md text-[10px] font-semibold ${
-                  i === 5 ? "bg-amber-soft text-amber" : i < 17 ? "bg-moss text-white" : "border border-line-strong text-muted"
-                }`}
-              >
-                {i + 1}
-              </span>
-            ))}
+          <div className="flex items-center justify-between gap-1">
+            <span className="text-xs font-semibold text-muted">{copy.mockPalette}</span>
+            <span className="rounded-full bg-surface px-1.5 py-0.5 text-[10px] font-semibold text-ink-soft">{copy.mockChip}</span>
+          </div>
+          <div className="relative">
+            <div className="grid grid-cols-10 gap-[3px]" aria-hidden>
+              {Array.from({ length: 100 }, (_, i) => (
+                <span
+                  key={i}
+                  className={`tnum flex aspect-square items-center justify-center rounded-[3px] text-[7px] font-semibold ${
+                    i === 5
+                      ? "bg-amber text-white"
+                      : i === 17
+                        ? "bg-moss text-white ring-2 ring-amber ring-inset"
+                        : i < 34
+                          ? "bg-moss text-white"
+                          : "border border-line-strong text-muted"
+                  }`}
+                >
+                  {i + 1}
+                </span>
+              ))}
+            </div>
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-paper to-transparent" />
           </div>
         </div>
       </div>
@@ -143,186 +449,558 @@ function ExamPreview() {
   );
 }
 
+function PreviewCard({ kind }: { kind: 0 | 1 | 2 }) {
+  if (kind === 0) {
+    return (
+      <div className="rounded-2xl border border-white/15 bg-surface p-4 text-ink">
+        <div className="flex items-center justify-between">
+          <span className="text-xs font-semibold text-muted">Accuracy by subject</span>
+          <BarChart3 className="size-4 text-moss-deep" aria-hidden />
+        </div>
+        <div className="mt-3 flex flex-col gap-2">
+          {[82, 64, 48, 36].map((w, i) => (
+            <div key={w} className="flex items-center gap-2">
+              <span className="h-1.5 w-14 rounded-full bg-line" />
+              <span className={`h-2 flex-1 rounded-full ${i < 2 ? "bg-moss" : i === 2 ? "bg-amber" : "bg-cherry"}`} style={{ width: `${w}%`, maxWidth: `${w}%` }} />
+              <span className="tnum w-8 text-right text-[10px] text-muted">{w}%</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+  if (kind === 1) {
+    return (
+      <div className="rounded-2xl border border-white/15 bg-surface p-4 text-ink">
+        <div className="flex items-center justify-between">
+          <span className="text-xs font-semibold text-muted">Mistake Vault</span>
+          <RotateCcw className="size-4 text-moss-deep" aria-hidden />
+        </div>
+        <ul className="mt-3 flex flex-col gap-2 text-xs">
+          {["২৩টি প্রশ্ন বাকি", "১২টি আয়ত্ত", "আজকের রিট্রাই"].map((t, i) => (
+            <li key={t} className="flex items-center justify-between rounded-lg border border-line px-2.5 py-2">
+              <span>{t}</span>
+              <span className={`size-2 rounded-full ${i === 0 ? "bg-cherry" : i === 1 ? "bg-moss" : "bg-amber"}`} />
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
+  }
+  return (
+    <div className="rounded-2xl border border-white/15 bg-surface p-4 text-ink">
+      <div className="flex items-center justify-between">
+        <span className="text-xs font-semibold text-muted">7-day plan</span>
+        <Target className="size-4 text-moss-deep" aria-hidden />
+      </div>
+      <div className="mt-3 grid grid-cols-7 gap-1">
+        {Array.from({ length: 7 }, (_, i) => (
+          <div key={i} className={`flex aspect-square items-center justify-center rounded-md text-[10px] font-semibold ${i < 3 ? "bg-moss text-white" : "bg-paper text-muted"}`}>
+            D{i + 1}
+          </div>
+        ))}
+      </div>
+      <p className="mt-3 text-xs text-ink-soft">দিন ১ · দুর্বল টপিক রিভিশন</p>
+      <p className="mt-1 text-[11px] text-muted">✓ ৩টি কাজ সম্পন্ন</p>
+    </div>
+  );
+}
+
+const SECTION_IDS = ["modes", "syllabus", "features", "how", "plans", "faq"] as const;
+
+function useActiveSection(ids: readonly string[]) {
+  const [active, setActive] = useState<string | null>(null);
+  useEffect(() => {
+    const sections = ids.map((id) => document.getElementById(id)).filter((el): el is HTMLElement => Boolean(el));
+    if (sections.length === 0 || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries.filter((e) => e.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+        if (visible?.target.id) setActive(visible.target.id);
+      },
+      { rootMargin: "-25% 0px -60% 0px", threshold: [0.05, 0.25, 0.5] },
+    );
+    sections.forEach((s) => observer.observe(s));
+    return () => observer.disconnect();
+  }, [ids]);
+  return active;
+}
+
 export default function Home() {
   const { status } = useAuth();
   const router = useRouter();
+  const { lang } = useLang();
+  const c = COPY[lang];
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [subjects, setSubjects] = useState<SubjectSummary[] | null>(null);
+  const [aiEnabled, setAiEnabled] = useState(false);
+  const activeSection = useActiveSection(SECTION_IDS);
 
   useEffect(() => {
     if (status === "authed") router.replace("/dashboard");
   }, [status, router]);
 
+  useEffect(() => {
+    let cancelled = false;
+    void api
+      .get<{ subjects: SubjectSummary[] }>("/questions/subjects")
+      .then((r) => {
+        if (!cancelled) setSubjects(r.subjects);
+      })
+      .catch(() => {
+        if (!cancelled) setSubjects([]);
+      });
+    void api
+      .get<{ aiEnabled?: boolean }>("/health")
+      .then((r) => {
+        if (!cancelled) setAiEnabled(Boolean(r.aiEnabled));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const totalQuestions = subjects?.reduce((n, s) => n + s.questionCount, 0) ?? 0;
+  const questionCountLabel = totalQuestions > 0 ? String(totalQuestions) : "100";
+  const subjectCount = subjects && subjects.length > 0 ? subjects.length : 10;
+  const features = c.features.map((f, i) =>
+    i === 1 && !aiEnabled
+      ? {
+          ...f,
+          title: lang === "bn" ? "ফলাফলের ওপর স্টাডি কোচ" : "A study coach on your results",
+        }
+      : f,
+  );
+  // Only advertise AI when Gemini is actually configured on the server.
+  const proPlan = aiEnabled
+    ? c.proPlan
+    : {
+        ...c.proPlan,
+        items:
+          lang === "bn"
+            ? ["আনলিমিটেড মক ও কুইক রান", "Mistake Vault রিট্রাই", "সহজ ব্যাখ্যা ও স্টাডি প্ল্যান"]
+            : ["Unlimited mocks and quick runs", "Mistake Vault retries", "Simple explanations and a study plan"],
+      };
+  const compareRows = aiEnabled
+    ? c.compare
+    : c.compare.map((row, i) =>
+        i === c.compare.length - 1
+          ? [row[0], row[1], lang === "bn" ? "সহজ ব্যাখ্যা" : "Simple explanation"]
+          : row,
+      );
+
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-6 py-5">
-        <Link href="/" className="flex items-center gap-2">
-          <Logo className="h-8" />
-        </Link>
-        <nav aria-label="Landing" className="hidden items-center gap-6 md:flex">
-          {NAV.map(([label, href]) => (
-            <a key={href} href={href} className="text-sm font-medium text-ink-soft hover:text-ink">
-              {label}
-            </a>
-          ))}
-        </nav>
-        <div className="flex items-center gap-2">
-          <Link href="/login" className={buttonClasses("ghost", "sm")}>
-            Log in
+      {/* Sticky header */}
+      <header className="sticky top-0 z-30 border-b border-line/70 bg-paper/85 backdrop-blur supports-[backdrop-filter]:bg-paper/70">
+        <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
+          <Link href="/" className="flex shrink-0 items-center gap-2" aria-label="Dhrubik home">
+            <Logo className="h-8" />
           </Link>
-          <Link href="/register" className={buttonClasses("primary", "sm")}>
-            Start free
-          </Link>
+          <nav aria-label="Landing" className="hidden items-center gap-1 lg:flex">
+            {c.nav.map(([label, href]) => {
+              const id = href.slice(1);
+              const active = activeSection === id;
+              return (
+                <a
+                  key={href}
+                  href={href}
+                  className={`relative rounded-full px-3 py-2 text-sm font-medium transition-colors ${
+                    active ? "text-ink" : "text-ink-soft hover:text-ink"
+                  }`}
+                >
+                  {label}
+                  <span
+                    className={`absolute inset-x-3 -bottom-0.5 h-0.5 rounded-full bg-moss transition-opacity ${active ? "opacity-100" : "opacity-0"}`}
+                  />
+                </a>
+              );
+            })}
+          </nav>
+          <div className="flex items-center gap-2">
+            <LangToggle />
+            <Link href="/login" className={`${buttonClasses("ghost", "sm")} hidden sm:inline-flex`}>
+              {c.login}
+            </Link>
+            <Link href="/register" className={`${buttonClasses("primary", "sm")} hidden sm:inline-flex`}>
+              {c.start}
+            </Link>
+            <button
+              type="button"
+              onClick={() => setMenuOpen((v) => !v)}
+              className="flex size-11 items-center justify-center rounded-full text-ink hover:bg-ink/5 lg:hidden"
+              aria-label={c.menu}
+              aria-expanded={menuOpen}
+            >
+              {menuOpen ? <X className="size-5" aria-hidden /> : <Menu className="size-5" aria-hidden />}
+            </button>
+          </div>
         </div>
+        {menuOpen && (
+          <div className="border-t border-line bg-paper px-4 py-4 lg:hidden">
+            <nav aria-label="Mobile landing" className="flex flex-col gap-1">
+              {c.nav.map(([label, href]) => (
+                <a
+                  key={href}
+                  href={href}
+                  onClick={() => setMenuOpen(false)}
+                  className="flex min-h-12 items-center rounded-xl px-3 text-base font-medium text-ink-soft hover:bg-ink/5"
+                >
+                  {label}
+                </a>
+              ))}
+            </nav>
+            <div className="mt-3 flex flex-col gap-2 border-t border-line pt-3">
+              <Link href="/login" onClick={() => setMenuOpen(false)} className={buttonClasses("secondary", "md", "w-full")}>
+                {c.login}
+              </Link>
+              <Link href="/register" onClick={() => setMenuOpen(false)} className={buttonClasses("primary", "md", "w-full")}>
+                {c.start} <ArrowRight className="size-4" aria-hidden />
+              </Link>
+            </div>
+          </div>
+        )}
       </header>
 
       {/* Hero */}
-      <section className="mx-auto grid w-full max-w-6xl items-center gap-12 px-6 pt-10 pb-16 md:grid-cols-[1.05fr_1fr] md:pt-16 md:pb-24">
+      <section className="mx-auto grid w-full max-w-7xl items-center gap-10 px-4 pt-10 pb-14 sm:px-6 md:grid-cols-[1.05fr_1fr] md:gap-12 md:pt-16 md:pb-24">
         <div>
-          <p className="bn text-moss-deep">বিসিএস প্রিলিমিনারি</p>
-          <h1 className="mt-3 text-[2.75rem] leading-[1.02] font-bold tracking-[-0.035em] md:text-6xl">
-            Practice the BCS Preliminary like it&apos;s the real thing.
-          </h1>
-          <p className="mt-6 max-w-lg text-lg leading-relaxed text-ink-soft">
-            Timed mocks, a quick run for the commute, a vault that remembers every mistake, and an AI coach that turns
-            your results into next week&apos;s study plan.
+          <p className="inline-flex items-center gap-2 rounded-full border border-moss/20 bg-moss-soft px-3 py-1 text-sm font-semibold text-moss-deep">
+            {c.heroTag}
           </p>
+          <p className="bn mt-4 text-sm font-semibold tracking-wide text-muted">বিসিএস প্রিলিমিনারি</p>
+          <h1 className="mt-2 text-[2.5rem] leading-[1.05] font-bold tracking-[-0.035em] sm:text-5xl md:text-6xl">{c.heroTitle}</h1>
+          <p className="mt-6 max-w-xl text-lg leading-relaxed text-ink-soft">{c.heroSub}</p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
             <Link href="/register" className={buttonClasses("primary", "lg")}>
-              Create a free account <ArrowRight className="size-4" aria-hidden />
+              {c.heroCta} <ArrowRight className="size-4" aria-hidden />
             </Link>
             <a href="#how" className={buttonClasses("secondary", "lg")}>
-              See how it works
+              {c.heroSecondary}
             </a>
           </div>
           <p className="mt-4 flex items-center gap-2 text-sm text-muted">
-            <Lock className="size-4" aria-hidden /> Free forever for one mock a day. No card needed.
+            <Lock className="size-4 shrink-0" aria-hidden /> {c.heroNote}
+          </p>
+          <p className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-soft">
+            <span className="font-medium">{c.proofQuestions(questionCountLabel)}</span>
+            <span aria-hidden>·</span>
+            <span className="font-medium">{subjectCount === 10 ? c.proofSubjects : lang === "bn" ? `${subjectCount}টি বিষয়` : `${subjectCount} subjects`}</span>
+            <span aria-hidden>·</span>
+            <span className="font-medium">{c.proofExplanations}</span>
           </p>
         </div>
-        <ExamPreview />
+        <ExamPreview copy={c} />
       </section>
 
-      {/* Exam rules strip */}
-      <section aria-label="Exam format" className="border-y border-line">
-        <dl className="mx-auto grid w-full max-w-6xl grid-cols-2 gap-px bg-line md:grid-cols-4">
-          {RULES.map(([value, label]) => (
-            <div key={label} className="bg-surface px-6 py-6">
-              <dt className="tnum text-3xl font-bold tracking-tight md:text-4xl">{value}</dt>
+      {/* Trust / format strip */}
+      <section aria-label="Exam format" className="border-y border-line bg-surface">
+        <dl className="mx-auto grid w-full max-w-7xl grid-cols-2 gap-px bg-line md:grid-cols-4">
+          {c.stats.map(([value, label]) => (
+            <div key={label} className="bg-surface px-4 py-6 sm:px-6">
+              <dt className="tnum text-2xl font-bold tracking-tight md:text-4xl">{value}</dt>
               <dd className="mt-1 text-sm text-muted">{label}</dd>
             </div>
           ))}
         </dl>
+        <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center gap-2 px-4 py-4 text-xs font-medium text-ink-soft sm:px-6">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-line px-2.5 py-1">
+            <Clock className="size-3.5 text-moss-deep" aria-hidden /> {c.proofTimer}
+          </span>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-line px-2.5 py-1">
+            <BookOpen className="size-3.5 text-moss-deep" aria-hidden /> {c.proofExplanations}
+          </span>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-line px-2.5 py-1">
+            <ShieldCheck className="size-3.5 text-moss-deep" aria-hidden /> {c.proofQuestions(questionCountLabel)}
+          </span>
+        </div>
       </section>
 
       {/* Modes */}
-      <section id="modes" className="scroll-mt-8 border-t border-line">
-        <div className="mx-auto w-full max-w-6xl px-6 py-16 md:py-24">
-          <p className="text-sm font-semibold text-moss-deep">Three ways to practice</p>
-          <h2 className="mt-2 max-w-2xl text-3xl font-bold tracking-tight md:text-5xl">Sit the full paper, or chip away at it.</h2>
+      <section id="modes" className="scroll-mt-20">
+        <div className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 md:py-24">
+          <p className="text-sm font-semibold text-moss-deep">{c.modesTag}</p>
+          <h2 className="mt-2 max-w-2xl text-3xl font-bold tracking-tight md:text-5xl">{c.modesTitle}</h2>
           <div className="mt-10 grid gap-4 md:grid-cols-3">
-            {MODES.map((m) => (
-              <div key={m.name} className="rounded-card border border-line bg-surface p-6">
-                <span className="flex size-11 items-center justify-center rounded-full bg-moss-soft text-moss-deep">
-                  <m.icon className="size-5" aria-hidden />
-                </span>
-                <h3 className="mt-4 text-xl font-semibold tracking-tight">{m.name}</h3>
-                <p className="tnum mt-1 text-sm font-medium text-muted">{m.meta}</p>
-                <p className="mt-3 text-[15px] leading-relaxed text-ink-soft">{m.body}</p>
-              </div>
-            ))}
+            {c.modes.map((m, i) => {
+              const icons = [BookOpen, Zap, RotateCcw] as const;
+              const Icon = icons[i];
+              return (
+                <Link
+                  key={m.name}
+                  href={m.href}
+                  className="group flex flex-col rounded-card border border-line bg-surface p-6 transition-[border-color,box-shadow,transform] hover:-translate-y-0.5 hover:border-ink hover:shadow-[0_18px_40px_-24px_rgba(13,18,16,0.35)]"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="flex size-11 items-center justify-center rounded-full bg-moss-soft text-moss-deep">
+                      <Icon className="size-5" aria-hidden />
+                    </span>
+                    {m.pro && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-ink px-2.5 py-1 text-xs font-semibold text-white">
+                        <Crown className="size-3" aria-hidden /> Pro
+                      </span>
+                    )}
+                  </div>
+                  <h3 className="mt-4 text-xl font-semibold tracking-tight">{m.name}</h3>
+                  <p className="tnum mt-1 text-sm font-medium text-muted">{m.meta}</p>
+                  <p className="mt-3 flex-1 text-[15px] leading-relaxed text-ink-soft">{m.body}</p>
+                  <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-moss-deep">
+                    {m.cta} <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden />
+                  </span>
+                </Link>
+              );
+            })}
           </div>
         </div>
       </section>
 
+      {/* Syllabus coverage */}
+      <section id="syllabus" className="scroll-mt-20 border-t border-line bg-paper">
+        <div className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 md:py-24">
+          <p className="text-sm font-semibold text-moss-deep">{c.syllabusTag}</p>
+          <h2 className="mt-2 max-w-3xl text-3xl font-bold tracking-tight md:text-5xl">{c.syllabusTitle}</h2>
+          <p className="mt-3 max-w-2xl text-ink-soft">{c.syllabusSub}</p>
+          {subjects === null ? (
+            <p className="mt-8 text-sm text-muted">{c.syllabusLoading}</p>
+          ) : (
+            <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {(subjects.length > 0 ? subjects : Object.keys(BN_SUBJECT).map((name, i) => ({ id: String(i), name, questionCount: 0 }))).map((s) => (
+                <li key={s.id} className="flex items-center justify-between gap-3 rounded-xl border border-line bg-surface px-4 py-3">
+                  <span className="text-[15px] font-medium">{lang === "bn" ? (BN_SUBJECT[s.name] ?? s.name) : s.name}</span>
+                  {s.questionCount > 0 && <span className="tnum shrink-0 text-xs font-semibold text-muted">{c.syllabusQuestions(s.questionCount)}</span>}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </section>
+
       {/* Features */}
-      <section id="features" className="scroll-mt-8 bg-ink text-white">
-        <div className="mx-auto w-full max-w-6xl px-6 py-16 md:py-24">
-          <p className="text-sm font-semibold text-[#7fd1a6]">Why Dhrubik</p>
-          <h2 className="mt-2 max-w-2xl text-3xl font-bold tracking-tight md:text-5xl">Serious about the exam, so you can be too.</h2>
-          <div className="mt-10 grid gap-px md:grid-cols-3">
-            {FEATURES.map((f) => (
-              <div key={f.title} className="border-t border-white/15 py-6 md:border-t-0 md:px-6 md:py-2 first:md:pl-0 last:md:pr-0">
-                <f.icon className="size-6" aria-hidden />
-                <h3 className="mt-4 text-xl font-semibold tracking-tight">{f.title}</h3>
-                <p className="mt-3 text-[15px] leading-relaxed text-white/70">{f.body}</p>
-              </div>
-            ))}
+      <section id="features" className="scroll-mt-20 bg-ink text-white">
+        <div className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 md:py-24">
+          <p className="text-sm font-semibold text-[#7fd1a6]">{c.featuresTag}</p>
+          <h2 className="mt-2 max-w-3xl text-3xl font-bold tracking-tight md:text-5xl">{c.featuresTitle}</h2>
+          <div className="mt-10 grid gap-px md:grid-cols-2 lg:grid-cols-4">
+            {features.map((f, i) => {
+              const icons = [Timer, Brain, TrendingDown, Smartphone] as const;
+              const Icon = icons[i];
+              return (
+                <div key={f.title} className="border-t border-white/15 py-6 md:px-6 md:py-2 first:md:pl-0 last:md:pr-0">
+                  <Icon className="size-6" aria-hidden />
+                  <h3 className="mt-4 text-xl font-semibold tracking-tight">{f.title}</h3>
+                  <p className="mt-3 text-[15px] leading-relaxed text-white/75">{f.body}</p>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="mt-14">
+            <p className="text-sm font-semibold text-[#7fd1a6]">{c.previewTag}</p>
+            <div className="mt-5 grid gap-4 md:grid-cols-3">
+              {c.previewCards.map((p, i) => (
+                <div key={p.title} className="rounded-[1.75rem] border border-white/10 bg-white/5 p-3 pb-4">
+                  <div className="px-3 pb-3 pt-1">
+                    <p className="text-sm font-semibold">{p.title}</p>
+                    <p className="text-xs text-white/60">
+                      {p.line1} · {p.line2}
+                    </p>
+                  </div>
+                  <PreviewCard kind={i as 0 | 1 | 2} />
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </section>
 
       {/* How it works */}
-      <section id="how" className="scroll-mt-8 border-t border-line">
-        <div className="mx-auto w-full max-w-6xl px-6 py-16 md:py-24">
-          <h2 className="max-w-3xl text-3xl font-bold tracking-tight md:text-5xl">From sign-up to a study plan in one sitting.</h2>
+      <section id="how" className="scroll-mt-20 border-t border-line">
+        <div className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 md:py-24">
+          <p className="text-sm font-semibold text-moss-deep">{c.howTag}</p>
+          <h2 className="mt-2 max-w-3xl text-3xl font-bold tracking-tight md:text-5xl">{c.howTitle}</h2>
           <ol className="mt-10 grid gap-8 md:grid-cols-3">
-            {STEPS.map(([title, body], i) => (
-              <li key={title} className="flex gap-4 md:flex-col md:gap-3">
-                <span className="tnum flex size-11 shrink-0 items-center justify-center rounded-full border border-line-strong text-sm font-semibold">
-                  {i + 1}
-                </span>
-                <div>
-                  <h3 className="text-xl font-semibold tracking-tight">{title}</h3>
-                  <p className="mt-2 text-[15px] leading-relaxed text-ink-soft">{body}</p>
-                </div>
-              </li>
-            ))}
+            {c.steps.map(([title, body], i) => {
+              const icons = [Sparkles, Timer, Flag] as const;
+              const Icon = icons[i];
+              return (
+                <li key={title} className="flex gap-4 md:flex-col md:gap-3">
+                  <div className="flex items-center gap-3">
+                    <span className="tnum flex size-11 shrink-0 items-center justify-center rounded-full border border-line-strong text-sm font-semibold">
+                      {i + 1}
+                    </span>
+                    <Icon className="size-5 text-moss-deep md:ml-auto" aria-hidden />
+                  </div>
+                  <div>
+                    <h3 className="text-xl font-semibold tracking-tight">{title}</h3>
+                    <p className="mt-2 text-[15px] leading-relaxed text-ink-soft">{body}</p>
+                  </div>
+                </li>
+              );
+            })}
           </ol>
         </div>
       </section>
 
       {/* Plans */}
-      <section id="plans" className="scroll-mt-8 border-t border-line">
-        <div className="mx-auto w-full max-w-6xl px-6 py-16 md:py-24">
-          <p className="text-sm font-semibold text-moss-deep">Plans</p>
-          <h2 className="mt-2 max-w-2xl text-3xl font-bold tracking-tight md:text-5xl">Start free. Go Pro when the exam gets close.</h2>
+      <section id="plans" className="scroll-mt-20 border-t border-line">
+        <div className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 md:py-24">
+          <p className="text-sm font-semibold text-moss-deep">{c.plansTag}</p>
+          <h2 className="mt-2 max-w-2xl text-3xl font-bold tracking-tight md:text-5xl">{c.plansTitle}</h2>
+          <p className="mt-3 text-ink-soft">{c.plansSub}</p>
           <div className="mt-10 grid gap-4 md:grid-cols-2">
-            {PLANS.map((p) => (
-              <div
-                key={p.name}
-                className={`flex flex-col rounded-card border p-6 md:p-8 ${p.featured ? "border-ink bg-ink text-white" : "border-line bg-surface"}`}
-              >
-                <div className="flex flex-wrap items-baseline justify-between gap-3">
-                  <h3 className="text-2xl font-bold tracking-tight">{p.name}</h3>
-                  {p.featured && <span className="rounded-full bg-moss px-2.5 py-0.5 text-xs font-semibold">Unlimited</span>}
+            {[c.freePlan, proPlan].map((p, i) => {
+              const featured = i === 1;
+              const badge = "badge" in p ? p.badge : null;
+              return (
+                <div
+                  key={p.name}
+                  className={`flex flex-col rounded-card border p-6 md:p-8 ${featured ? "border-ink bg-ink text-white" : "border-line bg-surface"}`}
+                >
+                  <div className="flex flex-wrap items-baseline justify-between gap-3">
+                    <h3 className="text-2xl font-bold tracking-tight">{p.name}</h3>
+                    {badge && <span className="rounded-full bg-moss px-2.5 py-0.5 text-xs font-semibold">{badge}</span>}
+                  </div>
+                  <p className={`mt-2 ${featured ? "text-white/70" : "text-ink-soft"}`}>{p.note}</p>
+                  <div className="mt-5 flex items-baseline gap-2">
+                    <span className="tnum text-4xl font-bold tracking-tight">{p.price}</span>
+                    <span className={`text-sm ${featured ? "text-white/70" : "text-muted"}`}>{p.period}</span>
+                  </div>
+                  <ul className="mt-6 flex flex-col gap-3">
+                    {p.items.map((item) => (
+                      <li key={item} className="flex items-start gap-3 text-[15px]">
+                        <Check className={`mt-0.5 size-4 shrink-0 ${featured ? "text-[#7fd1a6]" : "text-moss-deep"}`} aria-hidden />
+                        <span className={featured ? "text-white/90" : ""}>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="mt-auto pt-8">
+                    <Link
+                      href={featured ? "/upgrade" : "/register"}
+                      className={buttonClasses(featured ? "primary" : "secondary", "lg", `w-full ${featured ? "bg-white text-ink hover:bg-white/90" : ""}`)}
+                    >
+                      {p.cta}
+                    </Link>
+                  </div>
                 </div>
-                <p className={`mt-2 ${p.featured ? "text-white/70" : "text-ink-soft"}`}>{p.note}</p>
-                <ul className="mt-6 flex flex-col gap-3">
-                  {p.items.map((item) => (
-                    <li key={item} className="flex items-start gap-3 text-[15px]">
-                      <Check className={`mt-0.5 size-4 shrink-0 ${p.featured ? "text-[#7fd1a6]" : "text-moss-deep"}`} aria-hidden />
-                      <span className={p.featured ? "text-white/90" : ""}>{item}</span>
-                    </li>
+              );
+            })}
+          </div>
+
+          <div className="mt-8 overflow-hidden rounded-card border border-line bg-surface">
+            <table className="w-full text-left text-sm">
+              <thead className="bg-paper text-xs font-semibold tracking-[0.12em] text-muted">
+                <tr>
+                  {c.compareHead.map((h) => (
+                    <th key={h} className="px-4 py-3">
+                      {h.toUpperCase()}
+                    </th>
                   ))}
-                </ul>
-                <div className="mt-auto pt-8">
-                  <Link href={p.cta.href} className={buttonClasses(p.featured ? "primary" : "secondary", "lg", `w-full ${p.cta.className}`)}>
-                    {p.cta.label}
-                  </Link>
-                </div>
-              </div>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {compareRows.map(([feature, free, pro]) => (
+                  <tr key={feature}>
+                    <th scope="row" className="px-4 py-3 font-medium">
+                      {feature}
+                    </th>
+                    <td className="px-4 py-3 text-muted">{free}</td>
+                    <td className="px-4 py-3 font-semibold">{pro}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="mt-4 max-w-3xl text-sm text-muted">{c.refund}</p>
+        </div>
+      </section>
+
+      {/* Testimonials — honest placeholder */}
+      <section id="about" className="scroll-mt-20 border-t border-line bg-paper">
+        <div className="mx-auto w-full max-w-7xl px-4 py-14 sm:px-6">
+          <p className="text-sm font-semibold text-moss-deep">{c.testimonialsTag}</p>
+          <h2 className="mt-2 max-w-2xl text-2xl font-bold tracking-tight md:text-3xl">{c.testimonialsTitle}</h2>
+          <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-ink-soft">
+            {c.testimonialsBody}{" "}
+            <a href={`mailto:${SUPPORT_EMAIL}`} className="font-semibold text-ink underline underline-offset-4">
+              {SUPPORT_EMAIL}
+            </a>
+          </p>
+        </div>
+      </section>
+
+      {/* FAQ */}
+      <section id="faq" className="scroll-mt-20 border-t border-line">
+        <div className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 md:py-24">
+          <p className="text-sm font-semibold text-moss-deep">{c.faqTag}</p>
+          <h2 className="mt-2 text-3xl font-bold tracking-tight md:text-5xl">{c.faqTitle}</h2>
+          <div className="mt-8 max-w-3xl divide-y divide-line rounded-card border border-line bg-surface">
+            {c.faqs.map(([q, a]) => (
+              <details key={q} className="group px-5 py-4 open:bg-paper/50">
+                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 font-semibold [&::-webkit-details-marker]:hidden">
+                  <span>{q}</span>
+                  <ChevronDown className="size-4 shrink-0 text-muted transition-transform group-open:rotate-180" aria-hidden />
+                </summary>
+                <p className="mt-2 pb-1 text-[15px] leading-relaxed text-ink-soft">{a}</p>
+              </details>
             ))}
           </div>
         </div>
       </section>
 
       {/* Closing CTA */}
-      <section className="border-t border-line">
-        <div className="mx-auto flex w-full max-w-6xl flex-col items-start gap-6 px-6 py-16 md:flex-row md:items-center md:justify-between md:py-24">
+      <section className="border-t border-line bg-ink text-white">
+        <div className="mx-auto flex w-full max-w-7xl flex-col items-start gap-6 px-4 py-16 sm:px-6 md:flex-row md:items-center md:justify-between md:py-20">
           <div>
-            <h2 className="text-3xl font-bold tracking-tight md:text-4xl">Your next mock is waiting.</h2>
-            <p className="bn mt-3 text-ink-soft">আজই শুরু করুন — প্রথম দিনের মক পরীক্ষা সম্পূর্ণ ফ্রি।</p>
+            <h2 className="text-3xl font-bold tracking-tight md:text-4xl">{c.finalTitle}</h2>
+            <p className="mt-3 text-white/75">{c.finalSub}</p>
           </div>
-          <Link href="/register" className={buttonClasses("primary", "lg")}>
-            Create a free account <ArrowRight className="size-4" aria-hidden />
+          <Link href="/register" className={buttonClasses("secondary", "lg", "shrink-0 border-white/30 bg-white text-ink hover:border-white")}>
+            {c.finalCta} <ArrowRight className="size-4" aria-hidden />
           </Link>
         </div>
       </section>
 
-      <footer className="mt-auto border-t border-line">
-        <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 px-6 py-8 text-sm text-muted sm:flex-row sm:items-center sm:justify-between">
-          <span className="inline-flex items-center gap-2">
-            <Logo className="h-5" /> BCS Preliminary practice
-          </span>
-          <span>Bangla and English · Built for mobile</span>
+      <footer className="mt-auto border-t border-line bg-paper">
+        <div className="mx-auto grid w-full max-w-7xl gap-8 px-4 py-10 sm:px-6 md:grid-cols-[1.4fr_1fr_1fr]">
+          <div>
+            <Logo className="h-6" />
+            <p className="mt-3 max-w-sm text-sm leading-relaxed text-muted">{c.footerTagline}</p>
+            <div className="mt-4 flex items-center gap-3">
+              <span className="text-xs font-medium text-muted">{c.language}</span>
+              <LangToggle />
+            </div>
+          </div>
+          <div>
+            <h3 className="text-xs font-semibold tracking-[0.14em] text-muted">{c.footerProduct.toUpperCase()}</h3>
+            <ul className="mt-3 flex flex-col gap-2 text-sm">
+              {c.footerLinks.map(([label, href]) => (
+                <li key={href}>
+                  <a href={href} className="text-ink-soft hover:text-ink">
+                    {label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <h3 className="text-xs font-semibold tracking-[0.14em] text-muted">{c.footerLegal.toUpperCase()}</h3>
+            <ul className="mt-3 flex flex-col gap-2 text-sm">
+              {c.footerLegalLinks.map(([label, href]) => (
+                <li key={href}>
+                  <a href={href} className="text-ink-soft hover:text-ink">
+                    {label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+        <div className="border-t border-line">
+          <div className="mx-auto flex w-full max-w-7xl flex-col gap-1 px-4 py-5 text-xs text-muted sm:flex-row sm:items-center sm:justify-between sm:px-6">
+            <span>© 2026 Dhrubik. {c.rights}</span>
+            <span>{lang === "bn" ? "বাংলা ও English · মোবাইলের জন্য তৈরি" : "Bangla and English · Built for mobile"}</span>
+          </div>
         </div>
       </footer>
     </div>

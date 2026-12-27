@@ -11,6 +11,7 @@ export interface AuthUser {
   email: string;
   role: Role;
   targetBcsBatch: string | null;
+  examDate: Date | null;
 }
 
 export interface TokenPayload {
@@ -26,13 +27,14 @@ export function parseDuration(value: string): number {
   return Number(match[1]) * units[match[2].toLowerCase()];
 }
 
-export function toAuthUser(user: Pick<User, "id" | "name" | "email" | "role" | "targetBcsBatch">): AuthUser {
+export function toAuthUser(user: Pick<User, "id" | "name" | "email" | "role" | "targetBcsBatch" | "examDate">): AuthUser {
   return {
     id: user.id,
     name: user.name,
     email: user.email,
     role: user.role,
     targetBcsBatch: user.targetBcsBatch,
+    examDate: user.examDate,
   };
 }
 

@@ -96,10 +96,20 @@ export async function startVaultRetry(userId: string, count: number): Promise<At
       mode: "MISTAKE_VAULT",
       status: "IN_PROGRESS",
       startedAt: now,
+      begunAt: now,
       endsAt: computeEndsAt(now, minutes),
       totalQuestions: picked.length,
       answers: { create: picked.map((questionId, position) => ({ questionId, position })) },
     },
   });
   return toAttemptSummary(attempt, now);
+}
+
+/** Counts only — lets Free users see how many mistakes are waiting (paywall preview). */
+export async function getVaultPreview(userId: string) {
+  const [active, mastered] = await Promise.all([
+    prisma.mistakeVault.count({ where: { userId, status: "ACTIVE" } }),
+    prisma.mistakeVault.count({ where: { userId, status: "MASTERED" } }),
+  ]);
+  return { counts: { active, mastered, total: active + mastered } };
 }

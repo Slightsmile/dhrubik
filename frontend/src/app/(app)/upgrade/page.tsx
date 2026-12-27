@@ -6,18 +6,23 @@ import { useRouter } from "next/navigation";
 import { Check, CreditCard, ShieldCheck } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { api } from "@/lib/api";
+import { PRO_DURATION_DAYS, PRO_PRICE_LABEL, PRO_REFUND_DAYS } from "@/lib/pricing";
 import { Badge, Button, Card, buttonClasses } from "@/components/ui";
 
 const METHODS = [
-  { id: "SIMULATED_BKASH" as const, label: "bKash", note: "Mobile financial service" },
-  { id: "SIMULATED_SSLCOMMERZ" as const, label: "SSLCommerz", note: "Card / net banking" },
+  { id: "SIMULATED_BKASH" as const, label: "bKash / Nagad", note: "Mobile financial service" },
+  { id: "SIMULATED_SSLCOMMERZ" as const, label: "Card / SSLCommerz", note: "Debit, credit or net banking" },
 ];
 
 const PERKS = [
   "Unlimited Full Mocks and Quick Runs",
   "Mistake Vault with focused retries",
-  "AI explanations and a 7-day study plan",
+  "Study coach: simple explanations and a 7-day plan",
 ];
+
+function methodLabel(method: string) {
+  return method === "SIMULATED_BKASH" ? "bKash / Nagad" : "Card / SSLCommerz";
+}
 
 export default function UpgradePage() {
   const { plan, isPro, refresh } = useAuth();
@@ -47,9 +52,11 @@ export default function UpgradePage() {
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       <header>
         <Badge tone="moss">Pro</Badge>
-        <h1 className="mt-3 text-3xl font-bold tracking-[-0.03em] md:text-4xl">Everything, for 30 days.</h1>
+        <h1 className="mt-3 text-3xl font-bold tracking-[-0.03em] md:text-4xl">Everything, for {PRO_DURATION_DAYS} days.</h1>
         <p className="mt-2 text-ink-soft">
-          {isPro && plan?.subscription ? `You&apos;re on Pro until ${new Date(plan.subscription.expiryDate).toDateString()}. Buying again extends it by 30 days.` : "Checkout is simulated — no real money moves and no payment details are asked for."}
+          {isPro && plan?.subscription
+            ? `You are on Pro until ${new Date(plan.subscription.expiryDate).toDateString()}. Buying again extends it by ${PRO_DURATION_DAYS} days.`
+            : `${PRO_PRICE_LABEL} / ${PRO_DURATION_DAYS} days · bKash, Nagad or card.`}
         </p>
       </header>
 
@@ -58,9 +65,25 @@ export default function UpgradePage() {
           <Check className="mx-auto size-10 text-moss" aria-hidden />
           <h2 className="mt-3 text-2xl font-semibold tracking-tight">You&apos;re on Pro</h2>
           <p className="mt-1 text-ink-soft">Valid until {new Date(done.expiryDate).toDateString()}.</p>
-          <p className="mt-2 text-sm text-muted">
-            Reference <code className="font-mono text-ink">{done.paymentRef}</code> · {done.paymentMethod === "SIMULATED_BKASH" ? "bKash (simulated)" : "SSLCommerz (simulated)"}
-          </p>
+          <dl className="mx-auto mt-5 max-w-sm divide-y divide-line rounded-xl border border-line bg-paper text-left text-sm">
+            <div className="flex items-center justify-between gap-3 px-4 py-2.5">
+              <dt className="text-muted">Amount</dt>
+              <dd className="tnum font-semibold">{PRO_PRICE_LABEL}</dd>
+            </div>
+            <div className="flex items-center justify-between gap-3 px-4 py-2.5">
+              <dt className="text-muted">Duration</dt>
+              <dd className="font-semibold">{PRO_DURATION_DAYS} days</dd>
+            </div>
+            <div className="flex items-center justify-between gap-3 px-4 py-2.5">
+              <dt className="text-muted">Method</dt>
+              <dd className="font-semibold">{methodLabel(done.paymentMethod)}</dd>
+            </div>
+            <div className="flex items-center justify-between gap-3 px-4 py-2.5">
+              <dt className="text-muted">Reference</dt>
+              <dd className="font-mono text-xs">{done.paymentRef}</dd>
+            </div>
+          </dl>
+          <p className="mt-3 text-xs text-muted">Launch offer: no payment was taken while the gateway is being connected.</p>
           <div className="mt-6 flex flex-col gap-3">
             <Button size="lg" onClick={() => router.push("/dashboard")}>
               Back to dashboard
@@ -71,56 +94,72 @@ export default function UpgradePage() {
           </div>
         </Card>
       ) : (
-        <div className="grid gap-6 md:grid-cols-2">
-          <Card className="p-6">
-            <ul className="flex flex-col gap-3">
-              {PERKS.map((p) => (
-                <li key={p} className="flex items-start gap-3 text-[15px]">
-                  <Check className="mt-0.5 size-5 shrink-0 text-moss" aria-hidden />
-                  {p}
-                </li>
-              ))}
-            </ul>
-            <div className="mt-6 flex items-end justify-between border-t border-line pt-5">
-              <div>
-                <p className="text-sm text-muted">Price</p>
-                <p className="text-3xl font-bold tracking-tight">৳0</p>
-              </div>
-              <p className="text-sm text-muted">30 days · demo</p>
-            </div>
-          </Card>
-
-          <Card className="p-6">
-            <h2 className="text-lg font-semibold tracking-tight">Payment method</h2>
-            <div className="mt-3 flex flex-col gap-2">
-              {METHODS.map((m) => (
-                <button
-                  key={m.id}
-                  type="button"
-                  onClick={() => setMethod(m.id)}
-                  aria-pressed={method === m.id}
-                  className={`flex min-h-14 items-center gap-3 rounded-xl border px-4 text-left transition-colors ${
-                    method === m.id ? "border-ink bg-moss-soft" : "border-line-strong hover:border-ink"
-                  }`}
-                >
-                  <CreditCard className="size-5 shrink-0" aria-hidden />
-                  <span>
-                    <span className="block font-semibold">{m.label}</span>
-                    <span className="block text-sm text-muted">{m.note} · simulated</span>
-                  </span>
-                </button>
-              ))}
-            </div>
-            {error && <p className="mt-3 text-sm text-cherry">{error}</p>}
-            <Button size="lg" className="mt-4 w-full" loading={loading} onClick={() => void checkout()}>
-              Pay now (simulated)
-            </Button>
-            <p className="mt-3 flex items-start gap-2 text-xs text-muted">
-              <ShieldCheck className="size-4 shrink-0" aria-hidden />
-              Technical assessment: upgrading happens instantly and is recorded with a unique reference.
+        <>
+          <div className="rounded-card border border-moss/25 bg-moss-soft p-4 text-sm leading-relaxed text-moss-deep">
+            <p className="font-semibold">Launch offer</p>
+            <p>
+              Pro is {PRO_PRICE_LABEL} per {PRO_DURATION_DAYS} days. While the payment gateway is being connected, Pro activates instantly
+              without a card and no payment is taken.
             </p>
-          </Card>
-        </div>
+          </div>
+          <div className="grid gap-6 md:grid-cols-2">
+            <Card className="p-6">
+              <ul className="flex flex-col gap-3">
+                {PERKS.map((p) => (
+                  <li key={p} className="flex items-start gap-3 text-[15px]">
+                    <Check className="mt-0.5 size-5 shrink-0 text-moss" aria-hidden />
+                    {p}
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-6 flex items-end justify-between border-t border-line pt-5">
+                <div>
+                  <p className="text-sm text-muted">Price</p>
+                  <p className="tnum text-3xl font-bold tracking-tight">{PRO_PRICE_LABEL}</p>
+                </div>
+                <p className="text-sm text-muted">{PRO_DURATION_DAYS} days · bKash / Nagad / card</p>
+              </div>
+              <p className="mt-3 text-xs leading-relaxed text-muted">
+                Renewal is not automatic — after {PRO_DURATION_DAYS} days you return to Free unless you choose Pro again.{" "}
+                <Link href="/refund" className="underline underline-offset-4">
+                  Refund policy
+                </Link>{" "}
+                ({PRO_REFUND_DAYS} days on your first purchase).
+              </p>
+            </Card>
+
+            <Card className="p-6">
+              <h2 className="text-lg font-semibold tracking-tight">Payment method</h2>
+              <div className="mt-3 flex flex-col gap-2">
+                {METHODS.map((m) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => setMethod(m.id)}
+                    aria-pressed={method === m.id}
+                    className={`flex min-h-14 items-center gap-3 rounded-xl border px-4 text-left transition-colors ${
+                      method === m.id ? "border-ink bg-moss-soft" : "border-line-strong hover:border-ink"
+                    }`}
+                  >
+                    <CreditCard className="size-5 shrink-0" aria-hidden />
+                    <span>
+                      <span className="block font-semibold">{m.label}</span>
+                      <span className="block text-sm text-muted">{m.note}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+              {error && <p className="mt-3 text-sm text-cherry">{error}</p>}
+              <Button size="lg" className="mt-4 w-full" loading={loading} onClick={() => void checkout()}>
+                Activate Pro — launch offer
+              </Button>
+              <p className="mt-3 flex items-start gap-2 text-xs text-muted">
+                <ShieldCheck className="size-4 shrink-0" aria-hidden />
+                Activation is instant and recorded with a unique reference. No card or payment details are asked for during the launch offer.
+              </p>
+            </Card>
+          </div>
+        </>
       )}
     </div>
   );

@@ -48,8 +48,9 @@ router.get("/status", requireAuth, async (_req, res) => {
 });
 
 /**
- * Simulated bKash / SSLCommerz checkout. No real money moves: the call
- * activates PRO immediately for 30 days and records a unique paymentRef.
+ * Activates Pro for 30 days and records a unique paymentRef. During the launch
+ * period no payment is taken, so the call activates immediately; when the
+ * gateway is connected this handler becomes the confirmation webhook.
  * An active subscription is extended from its current expiry date.
  */
 router.post("/checkout", requireAuth, validate({ body: checkoutSchema }), async (_req, res) => {
@@ -79,13 +80,13 @@ router.post("/checkout", requireAuth, validate({ body: checkoutSchema }), async 
   // never decide whether checkout succeeded, so failures are only logged.
   void sendToUser(userId, {
     title: "Dhrubik Pro is active",
-    body: `Unlimited exams, the Mistake Vault and the AI coach until ${subscription.expiryDate.toLocaleDateString("en-GB", { day: "numeric", month: "long" })}.`,
+    body: `Unlimited exams, the Mistake Vault and the study coach until ${subscription.expiryDate.toLocaleDateString("en-GB", { day: "numeric", month: "long" })}.`,
     url: "/dashboard",
     tag: "dhrubik-pro",
   }).catch((err: unknown) => console.warn("[push] pro confirmation not sent:", (err as Error).message));
 
   res.status(201).json({
-    message: "Payment successful (simulated). You are now on Pro.",
+    message: "Pro is active.",
     subscription: publicSubscription(subscription),
   });
 });

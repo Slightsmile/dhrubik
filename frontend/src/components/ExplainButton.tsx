@@ -14,13 +14,20 @@ type State =
   | { status: "done"; result: AiResult<Explanation> }
   | { status: "error"; message: string };
 
+type ExplainLang = "en" | "bn";
+
+const cacheKey = (questionId: string, selectedOption: Option | null, lang: ExplainLang) =>
+  `dhrubik.explain.v1:${questionId}:${selectedOption ?? "none"}:${lang}`;
+
 /**
- * "Explain simply with AI" — a beginner-friendly explanation with an example
- * and a mnemonic. Pro-gated: Free users see a clean upgrade prompt instead.
+ * "Explain simply" — a beginner-friendly explanation with an example and a
+ * mnemonic, in English or Bangla. Pro-gated; results are cached on the device
+ * per question/choice/language so repeat views never hit the AI service again.
  */
 export function ExplainButton({ questionId, selectedOption }: { questionId: string; selectedOption: Option | null }) {
   const { isPro, isAdmin } = useAuth();
   const [state, setState] = useState<State>({ status: "idle" });
+  const [lang, setLang] = useState<ExplainLang>("en");
 
   if (!isPro && !isAdmin) {
     return (
@@ -33,28 +40,68 @@ export function ExplainButton({ questionId, selectedOption }: { questionId: stri
     );
   }
 
-  async function load() {
+  async function load(nextLang: ExplainLang = lang) {
+    const key = cacheKey(questionId, selectedOption, nextLang);
+    try {
+      const raw = window.localStorage.getItem(key);
+      if (raw) {
+        setState({ status: "done", result: JSON.parse(raw) as AiResult<Explanation> });
+        return;
+      }
+    } catch {
+      // Cache unavailable — continue with the network call.
+    }
     setState({ status: "loading" });
     try {
-      const result = await api.post<AiResult<Explanation>>("/ai/explain", { questionId, selectedOption });
+      const result = await api.post<AiResult<Explanation>>("/ai/explain", { questionId, selectedOption, language: nextLang });
+      try {
+        window.localStorage.setItem(key, JSON.stringify(result));
+      } catch {
+        // Ignore blocked storage; the answer is still shown.
+      }
       setState({ status: "done", result });
     } catch (err) {
       setState({ status: "error", message: err instanceof Error ? err.message : "Could not generate an explanation" });
     }
   }
 
+  function changeLang(next: ExplainLang) {
+    setLang(next);
+    setState({ status: "idle" });
+  }
+
   if (state.status === "done") {
     const { data, note } = state.result;
     const sections = [
-      { title: "In plain words", text: data.simple },
-      { title: "Example", text: data.example },
-      { title: "Memory hook", text: data.mnemonic },
+      { title: lang === "bn" ? "সহজ কথায়" : "In plain words", text: data.simple },
+      { title: lang === "bn" ? "উদাহরণ" : "Example", text: data.example },
+      { title: lang === "bn" ? "মনে রাখার কৌশল" : "Memory hook", text: data.mnemonic },
     ];
     return (
       <Card className="border-moss/25 bg-moss-soft/60 p-4">
-        <p className="flex items-center gap-2 text-sm font-semibold text-moss-deep">
-          <Sparkles className="size-4" aria-hidden /> Explained simply
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="flex items-center gap-2 text-sm font-semibold text-moss-deep">
+            <Sparkles className="size-4" aria-hidden /> {lang === "bn" ? "সহজ করে ব্যাখ্যা" : "Explained simply"}
+          </p>
+          <div className="inline-flex rounded-full border border-moss/25 bg-surface p-0.5 text-xs font-semibold">
+            {(
+              [
+                ["en", "EN"],
+                ["bn", "বাংলা"],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => changeLang(id)}
+                aria-pressed={lang === id}
+                className={`min-h-8 rounded-full px-2.5 ${lang === id ? "bg-ink text-white" : "text-ink-soft"}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
         <dl className="mt-3 flex flex-col gap-3">
           {sections.map((s) => (
             <div key={s.title}>
@@ -70,9 +117,27 @@ export function ExplainButton({ questionId, selectedOption }: { questionId: stri
 
   return (
     <div className="flex flex-wrap items-center gap-3">
+      <div className="inline-flex rounded-full border border-line-strong bg-surface p-0.5 text-xs font-semibold" role="group" aria-label="Explanation language">
+        {(
+          [
+            ["en", "EN"],
+            ["bn", "বাংলা"],
+          ] as const
+        ).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            onClick={() => changeLang(id)}
+            aria-pressed={lang === id}
+            className={`min-h-9 rounded-full px-3 ${lang === id ? "bg-ink text-white" : "text-ink-soft"}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
       <Button variant="secondary" size="sm" loading={state.status === "loading"} onClick={() => void load()}>
         <Sparkles className="size-4" aria-hidden />
-        {state.status === "error" ? "Try again" : "Explain simply with AI"}
+        {state.status === "error" ? "Try again" : lang === "bn" ? "বাংলায় সহজ ব্যাখ্যা" : "Explain simply with AI"}
       </Button>
       {state.status === "error" && <span className="text-sm text-cherry">{state.message}</span>}
     </div>

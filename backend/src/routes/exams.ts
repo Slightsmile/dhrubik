@@ -2,7 +2,7 @@ import { Router } from "express";
 import { attemptIdSchema, saveAnswerSchema, startExamSchema, type SaveAnswerInput, type StartExamInput } from "../lib/schemas";
 import { currentUser, requireAuth } from "../middleware/auth";
 import { validate, validated } from "../middleware/validate";
-import { getExamConfigs, getExamSession, listAttempts, saveAnswer, startExam } from "../services/exam";
+import { abandonExam, beginExam, getExamConfigs, getExamSession, listAttempts, saveAnswer, startExam } from "../services/exam";
 import { getResult, submitExam } from "../services/results";
 
 const router = Router();
@@ -38,6 +38,16 @@ router.patch(
     res.json(await saveAnswer(currentUser(res).id, params.attemptId, body));
   },
 );
+
+router.post("/:attemptId/begin", validate({ params: attemptIdSchema }), async (_req, res) => {
+  const { params } = validated<unknown, { attemptId: string }>(res);
+  res.json(await beginExam(currentUser(res).id, params.attemptId));
+});
+
+router.post("/:attemptId/abandon", validate({ params: attemptIdSchema }), async (_req, res) => {
+  const { params } = validated<unknown, { attemptId: string }>(res);
+  res.json(await abandonExam(currentUser(res).id, params.attemptId));
+});
 
 router.post("/:attemptId/submit", validate({ params: attemptIdSchema }), async (_req, res) => {
   const { params } = validated<unknown, { attemptId: string }>(res);

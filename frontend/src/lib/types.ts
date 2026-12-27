@@ -12,6 +12,7 @@ export interface User {
   email: string;
   role: Role;
   targetBcsBatch: string | null;
+  examDate?: string | null;
   createdAt?: string;
 }
 
@@ -69,6 +70,7 @@ export interface ExamSession {
   attempt: AttemptSummary & { serverTime: string };
   config: { marksCorrect: number; marksWrong: number; passPercentage: number };
   questions: ExamQuestion[];
+  needsBegin?: boolean;
 }
 
 export interface ExamConfigView {
@@ -156,6 +158,10 @@ export interface VaultItem {
 
 export interface VaultResponse {
   items: VaultItem[];
+  counts: { active: number; mastered: number; total: number };
+}
+
+export interface VaultPreview {
   counts: { active: number; mastered: number; total: number };
 }
 

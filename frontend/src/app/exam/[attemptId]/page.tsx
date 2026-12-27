@@ -3,11 +3,12 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { ChevronLeft, ChevronRight, Flag, LayoutGrid, X } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Flag, Info, Keyboard, LayoutGrid, Save, Timer, X } from "lucide-react";
 import { api, ApiError, hasBengali, MODE_LABEL } from "@/lib/api";
 import type { ExamQuestion, ExamSession, Option } from "@/lib/types";
 import { Badge, Button, ErrorState, Modal, PageLoader, Spinner, buttonClasses } from "@/components/ui";
 import { useFetch } from "@/lib/useFetch";
+import { Logo } from "@/components/Logo";
 
 const OPTIONS: Option[] = ["A", "B", "C", "D"];
 const EMPTY: ExamQuestion[] = [];
@@ -72,14 +73,21 @@ function ExamRunner({ attemptId }: { attemptId: string }) {
   const [index, setIndex] = useState(0);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [leaveOpen, setLeaveOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [discarding, setDiscarding] = useState(false);
+  const [leaveError, setLeaveError] = useState<string | null>(null);
+  const [beginning, setBeginning] = useState(false);
+  const [beginError, setBeginError] = useState<string | null>(null);
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [now, setNow] = useState<number | null>(null);
 
   const saveQueue = useRef<Promise<unknown>>(Promise.resolve());
   const submittingRef = useRef(false);
   const autoSubmitted = useRef(false);
+
+  const needsBegin = Boolean(data?.session.needsBegin) && data?.session.attempt.status === "IN_PROGRESS";
 
   // The countdown is always derived from the server's endsAt: refreshes or a
   // wrong device clock cannot extend it, because the offset is taken from the
@@ -88,10 +96,10 @@ function ExamRunner({ attemptId }: { attemptId: string }) {
   const remainingMs = data ? data.baseRemainingMs - (tick - data.receivedAt) : 0;
 
   useEffect(() => {
-    if (!data) return;
+    if (!data || needsBegin) return;
     const id = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(id);
-  }, [data]);
+  }, [data, needsBegin]);
 
   const questions = edited ?? data?.questions ?? EMPTY;
   const current = questions[index];
@@ -143,6 +151,7 @@ function ExamRunner({ attemptId }: { attemptId: string }) {
     if (!data || submittingRef.current) return Promise.resolve();
     submittingRef.current = true;
     autoSubmitted.current = true;
+    setSubmitting(true);
     return saveQueue.current
       .then(() => api.post(`/exams/${attemptId}/submit`))
       .then(() => {
@@ -158,12 +167,41 @@ function ExamRunner({ attemptId }: { attemptId: string }) {
       });
   }, [data, attemptId, router]);
 
+  async function startExam() {
+    setBeginning(true);
+    setBeginError(null);
+    try {
+      await api.post(`/exams/${attemptId}/begin`);
+      await reload();
+    } catch (err) {
+      setBeginError(err instanceof Error ? err.message : "Could not start the exam");
+      // If the attempt expired, reloading moves the user to the results page.
+      await reload();
+    } finally {
+      setBeginning(false);
+    }
+  }
+
+  async function discardAttempt() {
+    setDiscarding(true);
+    setLeaveError(null);
+    try {
+      await api.post(`/exams/${attemptId}/abandon`);
+      router.replace("/dashboard");
+    } catch (err) {
+      setLeaveError(err instanceof Error ? err.message : "Could not discard the attempt");
+    } finally {
+      setDiscarding(false);
+    }
+  }
+
   // Automatic submission when the clock reaches 00:00.
   useEffect(() => {
-    if (!data || remainingMs > 0 || autoSubmitted.current) return;
+    if (!data || needsBegin || remainingMs > 0 || autoSubmitted.current) return;
     setConfirmOpen(false);
+    setLeaveOpen(false);
     void submit();
-  }, [data, remainingMs, submit]);
+  }, [data, needsBegin, remainingMs, submit]);
 
   // The server auto-submits an expired attempt when it is fetched — go to results.
   useEffect(() => {
@@ -172,8 +210,9 @@ function ExamRunner({ attemptId }: { attemptId: string }) {
 
   // Desktop keyboard shortcuts: A–D or 1–4 to answer, ←/→ to move, M to mark.
   useEffect(() => {
+    if (needsBegin) return;
     function onKey(e: KeyboardEvent) {
-      if (confirmOpen || paletteOpen || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (confirmOpen || leaveOpen || paletteOpen || beginning || e.metaKey || e.ctrlKey || e.altKey) return;
       const k = e.key.toLowerCase();
       const byNumber = OPTIONS[Number(k) - 1];
       const option = OPTIONS.find((o) => o.toLowerCase() === k) ?? byNumber;
@@ -188,11 +227,11 @@ function ExamRunner({ attemptId }: { attemptId: string }) {
 
   // Warn before a full page reload mid-exam (answers are saved server-side anyway).
   useEffect(() => {
-    if (!data) return;
+    if (!data || needsBegin) return;
     const warn = (e: BeforeUnloadEvent) => e.preventDefault();
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
-  }, [data]);
+  }, [data, needsBegin]);
 
   if (error) {
     if (error.code === "EXAM_SUBMITTED" || error.code === "EXAM_EXPIRED") {
@@ -219,20 +258,87 @@ function ExamRunner({ attemptId }: { attemptId: string }) {
   if (!data || !current) return <PageLoader label="Preparing your exam…" />;
 
   const session = data.session;
+
+  // Pre-exam instructions: the timer only starts when the student taps Start.
+  if (needsBegin) {
+    return (
+      <main className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col justify-center px-4 py-10">
+        <Link href="/dashboard" className="inline-flex items-center gap-2" aria-label="Dhrubik">
+          <Logo className="h-7" />
+        </Link>
+        <div className="mt-8 rounded-card border border-line bg-surface p-6 md:p-8">
+          <Badge tone="moss">{MODE_LABEL[session.attempt.mode]}</Badge>
+          <h1 className="mt-4 text-3xl font-bold tracking-[-0.03em] md:text-4xl">শুরু করার আগে নিয়মগুলো দেখে নিন</h1>
+          <p className="mt-2 text-ink-soft">
+            {session.questions.length} questions · {session.config.marksCorrect} for a correct answer, {session.config.marksWrong} for a wrong
+            one, {session.config.passPercentage}% to pass. Your clock starts only when you tap the button below.
+          </p>
+          <ul className="mt-6 flex flex-col gap-3 text-[15px]">
+            <li className="flex items-start gap-3 rounded-xl bg-paper p-3.5">
+              <Timer className="mt-0.5 size-5 shrink-0 text-moss-deep" aria-hidden />
+              <span>
+                <span className="block font-semibold">সময় সার্ভারে চলবে</span>
+                <span className="text-ink-soft">Refresh করলেও সময় বাড়বে না। সময় শেষ হলে পরীক্ষা নিজে থেকেই জমা হবে।</span>
+              </span>
+            </li>
+            <li className="flex items-start gap-3 rounded-xl bg-paper p-3.5">
+              <Save className="mt-0.5 size-5 shrink-0 text-moss-deep" aria-hidden />
+              <span>
+                <span className="block font-semibold">প্রতি ট্যাপেই উত্তর সেভ</span>
+                <span className="text-ink-soft">নেটওয়ার্ক দুর্বল হলে উত্তর সেভ থাকে — ফিরে এলে ঠিক জায়গা থেকেই শুরু করতে পারবেন।</span>
+              </span>
+            </li>
+            <li className="flex items-start gap-3 rounded-xl bg-paper p-3.5">
+              <Flag className="mt-0.5 size-5 shrink-0 text-moss-deep" aria-hidden />
+              <span>
+                <span className="block font-semibold">নেগেটিভ মার্কিং আছে</span>
+                <span className="text-ink-soft">
+                  সঠিক +{session.config.marksCorrect}, ভুল {session.config.marksWrong}, বাদ দিলে ০। নিশ্চিত না হলে বাদ দেওয়াই ভালো।
+                </span>
+              </span>
+            </li>
+            <li className="flex items-start gap-3 rounded-xl bg-paper p-3.5">
+              <Keyboard className="mt-0.5 size-5 shrink-0 text-moss-deep" aria-hidden />
+              <span>
+                <span className="block font-semibold">ডেস্কটপ শর্টকাট</span>
+                <span className="text-ink-soft">উত্তর দিতে 1–4 বা A–D, সরতে ← →, মার্ক করতে M।</span>
+              </span>
+            </li>
+          </ul>
+          {beginError && <p className="mt-4 rounded-xl bg-cherry-soft px-4 py-3 text-sm font-medium text-cherry">{beginError}</p>}
+          <Button size="lg" className="mt-6 w-full" loading={beginning} onClick={() => void startExam()}>
+            {beginning ? "প্রস্তুত হচ্ছে…" : "পরীক্ষা শুরু করুন"} <ChevronRight className="size-4" aria-hidden />
+          </Button>
+          <Link href="/dashboard" className="mt-4 block text-center text-sm text-muted underline underline-offset-4">
+            এখন নয় — ড্যাশবোর্ডে ফিরে যান
+          </Link>
+        </div>
+      </main>
+    );
+  }
+
   const total = questions.length;
   const urgent = remainingMs <= 5 * 60 * 1000;
   const saveLabel =
-    saveState === "saving" ? "Saving…" : saveState === "saved" ? "Saved" : saveState === "error" ? "Couldn't save — retrying. Check your connection." : "";
+    saveState === "saving" ? "সেভ হচ্ছে…" : saveState === "saved" ? "সংরক্ষিত ✓" : saveState === "error" ? "সেভ করা যায়নি — আবার চেষ্টা হচ্ছে" : "";
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-6xl flex-col md:flex-row">
+    <div className="mx-auto flex min-h-dvh w-full max-w-5xl flex-col md:flex-row">
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Top bar */}
         <header className="sticky top-0 z-10 border-b border-line bg-surface">
           <div className="flex items-center justify-between gap-3 px-4 py-3">
-            <Link href="/dashboard" className="flex size-12 items-center justify-center rounded-full hover:bg-paper" aria-label="Leave exam">
+            <button
+              type="button"
+              onClick={() => {
+                setLeaveError(null);
+                setLeaveOpen(true);
+              }}
+              className="flex size-12 items-center justify-center rounded-full hover:bg-paper"
+              aria-label="Leave exam"
+            >
               <X className="size-5" aria-hidden />
-            </Link>
+            </button>
             <div className="text-center">
               <p className="text-[11px] font-semibold tracking-[0.18em] text-muted md:hidden">{MODE_LABEL[session.attempt.mode]}</p>
               <p className="tnum text-base font-semibold">
@@ -270,6 +376,12 @@ function ExamRunner({ attemptId }: { attemptId: string }) {
           </div>
         </header>
 
+        {submitError && (
+          <p className="mx-4 mt-3 rounded-xl bg-cherry-soft px-4 py-3 text-sm font-medium text-cherry" role="alert">
+            {submitError}
+          </p>
+        )}
+
         {/* Question */}
         <article className="flex flex-1 flex-col px-4 py-5 md:px-8 md:py-8">
           <div className="flex flex-wrap items-center gap-2">
@@ -281,7 +393,7 @@ function ExamRunner({ attemptId }: { attemptId: string }) {
             {current.question}
           </h1>
 
-          <ul className="mt-6 flex flex-col gap-3">
+          <ul className="mt-6 flex flex-col gap-3" role="radiogroup" aria-label="Answer options">
             {OPTIONS.map((opt) => {
               const text = current[`option${opt}` as const];
               const selected = current.selectedOption === opt;
@@ -289,8 +401,9 @@ function ExamRunner({ attemptId }: { attemptId: string }) {
                 <li key={opt}>
                   <button
                     type="button"
+                    role="radio"
+                    aria-checked={selected}
                     onClick={() => choose(opt)}
-                    aria-pressed={selected}
                     className={`flex min-h-14 w-full items-center gap-3 rounded-2xl border px-3 py-2.5 text-left transition-[border-color,background-color] md:px-4 ${
                       selected ? "border-ink bg-moss-soft" : "border-line-strong bg-surface hover:border-ink"
                     }`}
@@ -303,6 +416,7 @@ function ExamRunner({ attemptId }: { attemptId: string }) {
                       {opt}
                     </span>
                     <span className={`text-base leading-snug ${hasBengali(text) ? "bn" : ""}`}>{text}</span>
+                    {selected && <Check className="ml-auto size-4 shrink-0 text-moss-deep" aria-hidden />}
                   </button>
                 </li>
               );
@@ -311,7 +425,12 @@ function ExamRunner({ attemptId }: { attemptId: string }) {
 
           <p className="mt-4 flex min-h-5 items-center gap-1.5 text-sm text-muted" aria-live="polite">
             {saveState === "saving" && <Spinner className="size-3.5" />}
-            <span className={saveState === "error" ? "text-cherry" : ""}>{saveLabel}</span>
+            {saveState === "saved" && <Check className="size-4 text-moss-deep" aria-hidden />}
+            <span className={saveState === "error" ? "text-cherry" : saveState === "saved" ? "text-moss-deep" : ""}>{saveLabel}</span>
+          </p>
+          <p className="mt-1 hidden items-center gap-1.5 text-xs text-muted md:flex">
+            <Info className="size-3.5" aria-hidden />
+            Shortcuts: 1–4 / A–D answer · ← → move · M mark for review
           </p>
         </article>
 
@@ -376,16 +495,36 @@ function ExamRunner({ attemptId }: { attemptId: string }) {
               <X className="size-5" aria-hidden />
             </button>
           </div>
-          <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
-            <li className="flex items-center gap-1.5"><span className="size-3 rounded-sm bg-moss" /> Answered</li>
-            <li className="flex items-center gap-1.5"><span className="size-3 rounded-sm border border-line-strong" /> Unanswered</li>
-            <li className="flex items-center gap-1.5"><span className="size-3 rounded-sm bg-amber" /> Marked</li>
-            <li className="flex items-center gap-1.5"><span className="size-3 rounded-sm outline outline-2 outline-offset-1 outline-ink" /> Current</li>
+          <ul className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted">
+            <li className="flex items-center gap-1.5">
+              <span className="size-3 rounded-sm bg-moss" /> Answered
+            </li>
+            <li className="flex items-center gap-1.5">
+              <span className="size-3 rounded-sm border border-line-strong" /> Unanswered
+            </li>
+            <li className="flex items-center gap-1.5">
+              <span className="size-3 rounded-sm bg-amber" /> Marked
+            </li>
+            <li className="flex items-center gap-1.5">
+              <span className="relative inline-block size-3 rounded-sm bg-amber">
+                <span className="absolute right-0 bottom-0 size-1.5 rounded-full bg-moss" />
+              </span>{" "}
+              Answered &amp; marked
+            </li>
+            <li className="flex items-center gap-1.5">
+              <span className="size-3 rounded-sm outline outline-2 outline-offset-1 outline-ink" /> Current
+            </li>
           </ul>
           <div className="mt-4 grid grid-cols-5 gap-2 sm:grid-cols-8 md:grid-cols-5">
             {questions.map((q, i) => {
               const isCurrent = i === index;
-              const cls = q.isMarkedForReview ? "bg-amber text-white" : q.selectedOption ? "bg-moss text-white" : "border border-line-strong bg-surface text-ink";
+              const isAnswered = q.selectedOption !== null;
+              const isMarked = q.isMarkedForReview;
+              const cls = isMarked
+                ? "relative bg-amber text-white"
+                : isAnswered
+                  ? "bg-moss text-white"
+                  : "border border-line-strong bg-surface text-ink";
               return (
                 <button
                   key={q.id}
@@ -394,19 +533,63 @@ function ExamRunner({ attemptId }: { attemptId: string }) {
                     setIndex(i);
                     setPaletteOpen(false);
                   }}
-                  aria-label={`Question ${i + 1}${q.isMarkedForReview ? ", marked" : ""}${q.selectedOption ? ", answered" : ", unanswered"}`}
+                  aria-label={`Question ${i + 1}${isMarked ? ", marked" : ""}${isAnswered ? ", answered" : ", unanswered"}`}
                   aria-current={isCurrent ? "step" : undefined}
-                  className={`tnum flex aspect-square min-h-11 items-center justify-center rounded-xl text-sm font-semibold ${cls} ${
+                  className={`tnum relative flex aspect-square min-h-11 items-center justify-center rounded-xl text-sm font-semibold ${cls} ${
                     isCurrent ? "outline outline-2 outline-offset-2 outline-ink" : ""
                   }`}
                 >
                   {i + 1}
+                  {isMarked && isAnswered && <span className="absolute right-1 bottom-1 size-2 rounded-full bg-moss ring-1 ring-white" aria-hidden />}
                 </button>
               );
             })}
           </div>
         </aside>
       )}
+
+      {/* Leave exam: keep going, submit now or discard the attempt */}
+      <Modal open={leaveOpen} onClose={() => setLeaveOpen(false)} title="পরীক্ষা ছেড়ে যাবেন?">
+        <p className="text-ink-soft">
+          আপনি <span className="tnum font-semibold text-ink">{answered}/{total}</span>টি প্রশ্নের উত্তর দিয়েছেন।
+        </p>
+        <dl className="mt-4 grid grid-cols-3 gap-2 rounded-xl bg-paper p-4 text-center">
+          <div>
+            <dt className="text-xs text-muted">Answered</dt>
+            <dd className="tnum text-lg font-semibold text-moss">{answered}</dd>
+          </div>
+          <div>
+            <dt className="text-xs text-muted">Unanswered</dt>
+            <dd className="tnum text-lg font-semibold">{total - answered}</dd>
+          </div>
+          <div>
+            <dt className="text-xs text-muted">Marked</dt>
+            <dd className="tnum text-lg font-semibold text-amber">{marked}</dd>
+          </div>
+        </dl>
+        {(leaveError || submitError) && <p className="mt-3 text-sm text-cherry">{leaveError || submitError}</p>}
+        <div className="mt-6 flex flex-col gap-2.5">
+          <Button
+            loading={submitting}
+            onClick={() => {
+              setSubmitError(null);
+              setLeaveOpen(false);
+              void submit();
+            }}
+          >
+            Submit now
+          </Button>
+          <Button variant="secondary" onClick={() => setLeaveOpen(false)}>
+            Keep going
+          </Button>
+          <Button variant="danger" loading={discarding} onClick={() => void discardAttempt()}>
+            Discard attempt
+          </Button>
+          <p className="text-center text-xs text-muted">
+            Discard করলে আপনার উত্তর মুছে যাবে এবং এই অ্যাটেম্পট গণনায় থাকবে না।
+          </p>
+        </div>
+      </Modal>
 
       {/* Submit confirmation */}
       <Modal open={confirmOpen} onClose={() => setConfirmOpen(false)} title="Submit your exam?">
@@ -436,7 +619,6 @@ function ExamRunner({ attemptId }: { attemptId: string }) {
             className="flex-1"
             loading={submitting}
             onClick={() => {
-              setSubmitting(true);
               void submit();
             }}
           >

@@ -6,7 +6,7 @@
 @theme {
   --color-ink: #0d1210;
   --color-ink-soft: #2b332f;
-  --color-muted: #65706a;
+  --color-muted: #55605a;
   --color-line: #e1e4de;
   --color-line-strong: #c9cec7;
   --color-paper: #f6f6f2;
@@ -71,5 +71,15 @@ body {
   *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* "Download PDF report" uses the browser's print-to-PDF. */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  html {
+    background: #fff;
   }
 }

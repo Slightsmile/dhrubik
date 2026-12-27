@@ -36,7 +36,7 @@ export function createApp() {
   app.use("/api", apiLimiter);
 
   app.get("/api/health", (_req, res) => {
-    res.json({ status: "ok", time: new Date().toISOString() });
+    res.json({ status: "ok", time: new Date().toISOString(), aiEnabled: env.GEMINI_API_KEY.trim().length > 0 });
   });
 
   app.use("/api/auth", authRoutes);

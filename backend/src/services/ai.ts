@@ -90,6 +90,7 @@ export interface ExplainInput {
   explanation: string;
   subject: string;
   topic: string;
+  language?: "en" | "bn";
 }
 
 export interface Explanation {
@@ -118,6 +119,14 @@ export function fallbackExplanation(input: ExplainInput): Explanation {
   const textOf = (o: AnswerOption) => input[`option${o}` as const];
   const answer = textOf(input.correctAnswer);
 
+  if (input.language === "bn") {
+    return {
+      simple: `সঠিক উত্তর ${input.correctAnswer} (${clip(answer, 60)})। ${input.explanation}`,
+      example: `“${input.topic}” টপিকের সঙ্গে এই তথ্যটি মনে রাখুন: ${input.explanation}`,
+      mnemonic: `“${input.topic} → ${clip(answer, 40)}” — টপিক আর উত্তর একসঙ্গে একবার জোরে বলুন, দেখবেন দুটোই মনে পড়বে।`,
+    };
+  }
+
   const outcome =
     input.selectedOption === null
       ? "You left this one blank, so it scored 0."
@@ -134,9 +143,13 @@ export function fallbackExplanation(input: ExplainInput): Explanation {
 
 export async function explainQuestion(input: ExplainInput): Promise<AiResult<Explanation>> {
   const options = (["A", "B", "C", "D"] as const).map((o) => `${o}. ${input[`option${o}` as const]}`).join("\n");
+  const inBangla = input.language === "bn";
   const systemInstruction = [
     "You are a friendly BCS Preliminary exam coach explaining one MCQ to a beginner.",
-    "Rules: be correct; never invent facts beyond what is given; write in plain English (Bangla words are fine when natural);",
+    inBangla
+      ? "Write all three fields in natural Bangla (Bengali script); keep technical terms in English only when needed."
+      : "Write in plain English (Bangla words are fine when natural).",
+    "Rules: be correct; never invent facts beyond what is given;",
     "keep each field under 60 words; do not mention that you are an AI.",
   ].join(" ");
   const prompt = [
@@ -146,6 +159,7 @@ export async function explainQuestion(input: ExplainInput): Promise<AiResult<Exp
     `Correct answer: ${input.correctAnswer}`,
     `Student's answer: ${input.selectedOption ?? "blank"}`,
     `Reference explanation: ${input.explanation}`,
+    `Language: ${inBangla ? "Bengali (Bangla)" : "English"}`,
     "",
     "Return JSON { simple, example, mnemonic } explaining the correct answer.",
   ].join("\n");
@@ -241,11 +255,11 @@ function weakestFirst(areas: Area[]): Area[] {
 
 /** Seven-day plan used when there is no exam history to diagnose from. */
 const STARTER_PLAN: StudyDay[] = [
-  { day: 1, focus: "Bangla Language & Literature", tasks: ["Revise key writers and works for 45 minutes", "Attempt 20 subject questions"] },
-  { day: 2, focus: "English grammar and vocabulary", tasks: ["Review tense rules and common synonyms", "Attempt 20 subject questions"] },
-  { day: 3, focus: "Bangladesh affairs", tasks: ["Revise history, constitution and economy basics", "Attempt 20 subject questions"] },
-  { day: 4, focus: "International affairs and geography", tasks: ["Revise organisations, dates, capitals and maps", "Attempt 20 subject questions"] },
-  { day: 5, focus: "Science, computer and maths", tasks: ["Revise formulas, units and ICT basics", "Attempt 25 subject questions"] },
+  { day: 1, focus: "Bangla Language & Literature", tasks: ["Revise key writers and works for 45 minutes", "Take a Quick Run (50 questions, 30 minutes) and review every miss"] },
+  { day: 2, focus: "English grammar and vocabulary", tasks: ["Review tense rules and common synonyms", "Take a Quick Run and note the questions you skipped"] },
+  { day: 3, focus: "Bangladesh affairs", tasks: ["Revise history, constitution and economy basics", "Retry your active Mistake Vault questions"] },
+  { day: 4, focus: "International affairs and geography", tasks: ["Revise organisations, dates, capitals and maps", "Take a Quick Run and review the explanations"] },
+  { day: 5, focus: "Science, computer and maths", tasks: ["Revise formulas, units and ICT basics", "Retry every question in the Mistake Vault"] },
   { day: 6, focus: "Full Mock under exam conditions", tasks: ["100 questions in 60 minutes, no pauses", "Do not guess blindly — negative marking applies", "Review the answer key the same day"] },
   { day: 7, focus: "Mistake Vault and rest", tasks: ["Retry every active vault question", "Write a one-line reason for each miss", "Plan next week from your new weakness report"] },
 ];
@@ -260,12 +274,11 @@ function listNames(names: string[]): string {
 export function fallbackWeaknessReport(stats: UserStats): WeaknessReport {
   if (stats.attempts === 0 || stats.questionsSeen === 0) {
     return {
-      summary:
-        "No marked exams yet, so there is nothing to diagnose. Take a Full Mock or a Quick Run and this report will pinpoint the subjects and topics costing you marks.",
+      summary: "Complete one Full Mock or Quick Run to unlock your weakness report and seven-day study plan.",
       overallAccuracy: 0,
       weaknesses: [],
       strengths: [],
-      studyPlan: STARTER_PLAN,
+      studyPlan: [],
     };
   }
 
@@ -296,7 +309,7 @@ export function fallbackWeaknessReport(stats: UserStats): WeaknessReport {
   const drill = (a: Area): string[] => [
     `Revise the ${clip(a.name, 40)} notes for 25 minutes`,
     "Retry its Mistake Vault questions until each one is right",
-    "Take a 10-question Quick Run and log every miss",
+    "Take a Quick Run (50 questions, 30 minutes) and review the misses",
   ];
   const topicDay = (day: number, index: number): StudyDay => {
     const area = weak[index];
@@ -317,7 +330,9 @@ export function fallbackWeaknessReport(stats: UserStats): WeaknessReport {
       {
         day: 4,
         focus: "Untouched subjects",
-        tasks: untouched.length ? untouched.slice(0, 3).map((s) => `Read the ${s.name} syllabus and attempt 10 questions`) : ["Mixed 20-question Quick Run across all subjects"],
+        tasks: untouched.length
+          ? untouched.slice(0, 3).map((s) => `Read the ${s.name} syllabus for 30 minutes, then take a Quick Run and review misses`)
+          : ["Take a Quick Run (50 questions, 30 minutes) and review every miss"],
       },
       { day: 5, focus: "Mistake Vault", tasks: ["Retry every active vault question", "Write a one-line reason for each miss", "Re-read explanations of anything still wrong"] },
       { day: 6, focus: "Full Mock under exam conditions", tasks: ["100 questions in 60 minutes, no pauses", "Do not guess blindly — negative marking applies", "Review the answer key the same day"] },
@@ -327,11 +342,21 @@ export function fallbackWeaknessReport(stats: UserStats): WeaknessReport {
 }
 
 export async function analyzeWeakness(stats: UserStats): Promise<AiResult<WeaknessReport>> {
+  // Gate the coach until there is at least one marked exam to diagnose from.
+  if (stats.attempts === 0 || stats.questionsSeen === 0) {
+    return {
+      data: fallbackWeaknessReport(stats),
+      source: "fallback",
+      note: "Complete one Full Mock or Quick Run to unlock your study plan.",
+    };
+  }
   const systemInstruction = [
     "You are a BCS Preliminary exam coach writing a weakness report and a 7-day study plan.",
     "Rules: use only the statistics provided — never invent scores; be specific and encouraging;",
     "write in plain English (Bangla terms are fine when natural); return exactly 7 studyPlan entries with day 1..7;",
-    "each task must be concrete and doable in one evening; do not mention that you are an AI.",
+    "each task must be concrete and doable in one evening; do not mention that you are an AI;",
+    "only reference the app's real modes: Full Mock (100 questions, 60 minutes), Quick Run (50 questions, 30 minutes) and Mistake Vault retries;",
+    "never invent a subject-practice mode or any other feature.",
   ].join(" ");
   const prompt = [
     `Target batch: ${stats.targetBcsBatch ?? "not set"}`,

@@ -54,7 +54,7 @@ export const api = {
   post: <T>(path: string, body?: unknown) => request<T>(path, withBody("POST", body)),
   put: <T>(path: string, body?: unknown) => request<T>(path, withBody("PUT", body)),
   patch: <T>(path: string, body?: unknown) => request<T>(path, withBody("PATCH", body)),
-  delete: <T>(path: string) => request<T>(path, { method: "DELETE" }),
+  delete: <T>(path: string, body?: unknown) => request<T>(path, body === undefined ? { method: "DELETE" } : { method: "DELETE", body: JSON.stringify(body) }),
 };
 
 export const MODE_LABEL: Record<ExamMode, string> = {

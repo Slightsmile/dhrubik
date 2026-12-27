@@ -4,12 +4,13 @@ import { Suspense, useCallback, useState } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useParams } from "next/navigation";
-import { ArrowRight, RotateCcw, Trophy } from "lucide-react";
+import { ArrowRight, Check, Copy, Download, MessageCircle, RotateCcw, Share2, Trophy } from "lucide-react";
 import { api, formatDate, MODE_LABEL } from "@/lib/api";
-import type { AttemptResult, BreakdownRow } from "@/lib/types";
+import { useAuth } from "@/lib/auth";
+import type { AttemptResult, BreakdownRow, ExamConfigs } from "@/lib/types";
 import { AnswerReviewItem } from "@/components/AnswerReviewItem";
 import { ExplainButton } from "@/components/ExplainButton";
-import { Badge, Card, ErrorState, PageLoader, buttonClasses } from "@/components/ui";
+import { Badge, Button, Card, ErrorState, Modal, PageLoader, buttonClasses } from "@/components/ui";
 import { useFetch } from "@/lib/useFetch";
 
 // Recharts measures its container, so the charts render in the browser only.
@@ -31,10 +32,12 @@ const FILTERS: { id: Filter; label: string }[] = [
   { id: "correct", label: "Correct" },
 ];
 
+const SITE_URL = "https://dhrubik.app";
+
 export default function ResultPage() {
   // useParams() is runtime data under cacheComponents → it must sit inside Suspense.
   return (
-    <Suspense fallback={<PageLoader label="Marking your exam…" />}>
+    <Suspense fallback={<PageLoader label="Loading results…" />}>
       <ResultRoute />
     </Suspense>
   );
@@ -46,11 +49,16 @@ function ResultRoute() {
 }
 
 function ResultView({ attemptId }: { attemptId: string }) {
+  const { isPro } = useAuth();
   const source = useCallback(() => api.get<AttemptResult>(`/exams/${attemptId}/result`), [attemptId]);
   const { data, error, loading, reload } = useFetch(source);
+  const configsSource = useCallback(() => api.get<ExamConfigs>("/exams/configs"), []);
+  const { data: configs } = useFetch(configsSource);
   const [filter, setFilter] = useState<Filter>("all");
+  const [shareOpen, setShareOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
 
-  if (loading) return <PageLoader label="Marking your exam…" />;
+  if (loading) return <PageLoader label="Loading results…" />;
 
   if (error) {
     if (error.code === "EXAM_IN_PROGRESS") {
@@ -82,14 +90,47 @@ function ResultView({ attemptId }: { attemptId: string }) {
     if (filter === "correct") return a.isCorrect;
     return true;
   });
-  // Weakest attempted topics first; topics never touched go to the end.
-  const weakestTopics = [...breakdown.topics]
-    .sort((x, y) => {
-      const ax = x.correct + x.incorrect > 0 ? x.accuracy : 101;
-      const ay = y.correct + y.incorrect > 0 ? y.accuracy : 101;
-      return ax - ay || y.total - x.total;
-    })
+  const hasAttempted = breakdown.subjects.some((s) => s.correct + s.incorrect > 0);
+  // Weakest attempted topics only — untouched topics are not weaknesses.
+  const weakestTopics = breakdown.topics
+    .filter((t) => t.correct + t.incorrect > 0)
+    .sort((x, y) => x.accuracy - y.accuracy || y.total - x.total)
     .slice(0, 8);
+
+  const capBlocked = !isPro && configs?.configs.every((c) => c.usedToday >= c.freeDailyLimit);
+  const resetsAt = configs
+    ? new Date(configs.resetsAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Dhaka" })
+    : "";
+
+  const shareText = [
+    `Dhrubik-এ একটি ${MODE_LABEL[attempt.mode]} দিয়েছি!`,
+    `স্কোর: ${attempt.score.toFixed(1)} / ${maxScore} (${attempt.percentage.toFixed(1)}%) · পাস মার্ক ${marking.passPercentage}%`,
+    `সঠিক ${attempt.correctCount} · ভুল ${attempt.incorrectCount} · বাদ ${attempt.unansweredCount}`,
+    `Dhrubik — বিসিএস প্রিলিমিনারি মক টেস্ট: ${SITE_URL}`,
+  ].join("\n");
+
+  async function copyShare() {
+    try {
+      await navigator.clipboard.writeText(shareText);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+    }
+  }
+
+  async function nativeShare() {
+    if (typeof navigator !== "undefined" && "share" in navigator) {
+      try {
+        await navigator.share({ title: "Dhrubik ফলাফল", text: shareText, url: SITE_URL });
+        setShareOpen(false);
+      } catch {
+        // Dismissed — keep the modal open.
+      }
+    } else {
+      void copyShare();
+    }
+  }
 
   return (
     <div className="flex flex-col gap-8">
@@ -98,9 +139,11 @@ function ResultView({ attemptId }: { attemptId: string }) {
           <p className="text-sm font-medium text-muted">{MODE_LABEL[attempt.mode]}</p>
           <h1 className="mt-1 text-3xl font-bold tracking-[-0.03em] md:text-4xl">{formatDate(attempt.submittedAt ?? attempt.startedAt)}</h1>
         </div>
-        <Badge tone={attempt.passed ? "moss" : "cherry"} className="px-3 py-1 text-sm">
-          {attempt.passed ? "Passed" : "Not passed yet"}
-        </Badge>
+        <div className="flex items-center gap-2">
+          <Badge tone={attempt.passed ? "moss" : "cherry"} className="px-3 py-1 text-sm">
+            {attempt.passed ? "Passed" : "Not passed yet"}
+          </Badge>
+        </div>
       </header>
 
       {/* Score card */}
@@ -112,7 +155,10 @@ function ResultView({ attemptId }: { attemptId: string }) {
               {attempt.score.toFixed(1)}
               <span className="text-2xl font-medium text-white/60"> / {maxScore}</span>
             </p>
-            <p className="tnum mt-2 text-lg text-white/80">{attempt.percentage.toFixed(1)}% · pass mark {marking.passPercentage}%</p>
+            <p className="tnum mt-2 text-lg text-white/80">
+              {attempt.percentage.toFixed(1)}% · pass mark{" "}
+              {marking.passPercentage}%
+            </p>
           </div>
           <dl className="grid grid-cols-3 gap-3 border-t border-white/15 pt-4">
             <div>
@@ -131,7 +177,26 @@ function ResultView({ attemptId }: { attemptId: string }) {
         </div>
         <div className="flex flex-col items-center justify-center gap-2 p-4 md:col-span-2">
           <OutcomeDonut correct={attempt.correctCount} incorrect={attempt.incorrectCount} unanswered={attempt.unansweredCount} />
-          <p className="text-xs text-muted">How the paper was answered</p>
+          <ul className="mt-1 flex w-full max-w-[15rem] flex-col gap-1.5 text-xs text-ink-soft">
+            <li className="flex items-center justify-between gap-2">
+              <span className="flex items-center gap-2">
+                <span className="size-2.5 rounded-full bg-moss" aria-hidden /> Correct
+              </span>
+              <span className="tnum font-semibold text-ink">{attempt.correctCount}</span>
+            </li>
+            <li className="flex items-center justify-between gap-2">
+              <span className="flex items-center gap-2">
+                <span className="size-2.5 rounded-full bg-cherry" aria-hidden /> Incorrect
+              </span>
+              <span className="tnum font-semibold text-ink">{attempt.incorrectCount}</span>
+            </li>
+            <li className="flex items-center justify-between gap-2">
+              <span className="flex items-center gap-2">
+                <span className="size-2.5 rounded-full bg-line-strong" aria-hidden /> Unanswered
+              </span>
+              <span className="tnum font-semibold text-ink">{attempt.unansweredCount}</span>
+            </li>
+          </ul>
         </div>
       </Card>
 
@@ -139,25 +204,40 @@ function ResultView({ attemptId }: { attemptId: string }) {
       <section>
         <h2 className="text-xl font-semibold tracking-tight">Accuracy by subject</h2>
         <p className="mt-1 text-sm text-muted">Correct answers as a share of the questions you attempted.</p>
-        <Card className="mt-3 p-4 md:p-6">
-          <AccuracyChart rows={breakdown.subjects} />
-          <ul className="mt-4 divide-y divide-line border-t border-line text-sm">
-            {breakdown.subjects.map((s) => (
-              <SubjectRow key={s.id} row={s} />
-            ))}
-          </ul>
-        </Card>
+        {hasAttempted ? (
+          <Card className="mt-3 p-4 md:p-6">
+            <AccuracyChart rows={breakdown.subjects} />
+            <ul className="mt-4 divide-y divide-line border-t border-line text-sm">
+              {breakdown.subjects.map((s) => (
+                <SubjectRow key={s.id} row={s} />
+              ))}
+            </ul>
+          </Card>
+        ) : (
+          <Card className="mt-3 p-6 text-center">
+            <p className="text-ink-soft">You didn&apos;t answer any questions in this attempt, so there is no subject accuracy to chart yet.</p>
+            <Link href="/dashboard" className={`${buttonClasses("primary", "md")} mt-4`}>
+              Sit a mock <ArrowRight className="size-4" aria-hidden />
+            </Link>
+          </Card>
+        )}
       </section>
 
       {/* Topic-wise accuracy */}
       <section>
         <h2 className="text-xl font-semibold tracking-tight">Topics to work on</h2>
-        <p className="mt-1 text-sm text-muted">Your eight weakest topics, lowest accuracy first.</p>
-        <Card className="mt-3 divide-y divide-line">
-          {weakestTopics.map((t) => (
-            <TopicBar key={t.id} row={t} />
-          ))}
-        </Card>
+        <p className="mt-1 text-sm text-muted">Your weakest attempted topics, lowest accuracy first.</p>
+        {weakestTopics.length > 0 ? (
+          <Card className="mt-3 divide-y divide-line">
+            {weakestTopics.map((t) => (
+              <TopicBar key={t.id} row={t} />
+            ))}
+          </Card>
+        ) : (
+          <Card className="mt-3 p-6 text-center text-sm text-muted">
+            No attempted topics yet — answer a few questions and the topics that need work will appear here.
+          </Card>
+        )}
       </section>
 
       {/* Answer review */}
@@ -194,14 +274,69 @@ function ResultView({ attemptId }: { attemptId: string }) {
         </Card>
       </section>
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Link href="/dashboard" className={buttonClasses("primary", "lg")}>
-          <RotateCcw className="size-4" aria-hidden /> Take another exam
-        </Link>
+      <div className="no-print grid gap-3 sm:grid-cols-2">
+        {capBlocked ? (
+          <div className="flex flex-col items-center justify-center gap-1 rounded-full border border-line-strong bg-paper px-6 py-3 text-center text-sm text-muted">
+            <span className="font-semibold text-ink">Free daily limit reached</span>
+            <span>Resets at {resetsAt || "midnight"} BST · or go unlimited with Pro</span>
+          </div>
+        ) : (
+          <Link href="/dashboard" className={buttonClasses("primary", "lg")}>
+            <RotateCcw className="size-4" aria-hidden /> Take another exam
+          </Link>
+        )}
         <Link href="/mistake-vault" className={buttonClasses("secondary", "lg")}>
-          <Trophy className="size-4" aria-hidden /> Practise these in the Mistake Vault <ArrowRight className="size-4" aria-hidden />
+          <Trophy className="size-4" aria-hidden /> Practice these in the Mistake Vault <ArrowRight className="size-4" aria-hidden />
         </Link>
       </div>
+      <div className="no-print grid gap-3 sm:grid-cols-2">
+        <Button variant="secondary" size="lg" onClick={() => setShareOpen(true)}>
+          <Share2 className="size-4" aria-hidden /> Share result card
+        </Button>
+        <Button variant="secondary" size="lg" onClick={() => window.print()}>
+          <Download className="size-4" aria-hidden /> Download PDF report
+        </Button>
+      </div>
+
+      <Modal open={shareOpen} onClose={() => setShareOpen(false)} title="Share your result">
+        <div className="rounded-2xl border border-line bg-paper p-4">
+          <p className="text-xs font-semibold tracking-wide text-muted uppercase">Dhrubik · {MODE_LABEL[attempt.mode]}</p>
+          <p className="tnum mt-2 text-3xl font-bold tracking-tight">
+            {attempt.score.toFixed(1)}
+            <span className="text-base font-medium text-muted"> / {maxScore}</span>
+          </p>
+          <p className="tnum text-sm text-ink-soft">
+            {attempt.percentage.toFixed(1)}% · {attempt.passed ? "পাস ✓" : "আরও অনুশীলন দরকার"}
+          </p>
+          <p className="mt-3 text-sm leading-relaxed text-ink-soft whitespace-pre-line">{shareText}</p>
+        </div>
+        <div className="mt-4 flex flex-col gap-2">
+          <a
+            href={`https://wa.me/?text=${encodeURIComponent(shareText)}`}
+            target="_blank"
+            rel="noreferrer"
+            className={buttonClasses("primary", "md", "w-full bg-[#128c7e] hover:brightness-95")}
+          >
+            <MessageCircle className="size-4" aria-hidden /> WhatsApp-এ শেয়ার করুন
+          </a>
+          <a
+            href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(SITE_URL)}&quote=${encodeURIComponent(shareText)}`}
+            target="_blank"
+            rel="noreferrer"
+            className={buttonClasses("primary", "md", "w-full bg-[#1877f2] hover:brightness-95")}
+          >
+            <Share2 className="size-4" aria-hidden /> Facebook-এ শেয়ার করুন
+          </a>
+          <div className="flex gap-2">
+            <Button variant="secondary" className="flex-1" onClick={() => void nativeShare()}>
+              <Share2 className="size-4" aria-hidden /> Share
+            </Button>
+            <Button variant="secondary" className="flex-1" onClick={() => void copyShare()}>
+              {copied ? <Check className="size-4 text-moss-deep" aria-hidden /> : <Copy className="size-4" aria-hidden />} {copied ? "Copied" : "Copy text"}
+            </Button>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Pencil, Plus, Trash2, Upload } from "lucide-react";
 import { api, formatDate } from "@/lib/api";
 import type { AdminQuestion, AdminQuestionInput, AdminSubject, Page } from "@/lib/adminTypes";
 import { Badge, Button, Card, ErrorState, Field, Modal, PageLoader, inputClass } from "@/components/ui";
@@ -41,6 +41,7 @@ export function QuestionsPanel() {
   const term = useDebounced(search.trim());
   const [editor, setEditor] = useState<{ open: boolean; question?: AdminQuestion }>({ open: false });
   const [deleting, setDeleting] = useState<AdminQuestion | null>(null);
+  const [importOpen, setImportOpen] = useState(false);
 
   const source = useCallback(() => {
     const params = new URLSearchParams({ page: String(page), pageSize: "20" });
@@ -62,9 +63,14 @@ export function QuestionsPanel() {
           }}
           placeholder="Search questions, explanations, IDs"
         />
-        <Button onClick={() => setEditor({ open: true })} className="sm:ml-auto">
-          <Plus className="size-4" aria-hidden /> New question
-        </Button>
+        <div className="flex gap-2 sm:ml-auto">
+          <Button variant="secondary" onClick={() => setImportOpen(true)}>
+            <Upload className="size-4" aria-hidden /> Bulk import
+          </Button>
+          <Button onClick={() => setEditor({ open: true })}>
+            <Plus className="size-4" aria-hidden /> New question
+          </Button>
+        </div>
       </div>
 
       <div className="flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Filter questions">
@@ -142,6 +148,8 @@ export function QuestionsPanel() {
           }}
         />
       )}
+
+      {importOpen && <BulkImportModal onClose={() => setImportOpen(false)} onImported={() => void reload()} />}
 
       <Modal open={deleting !== null} onClose={() => setDeleting(null)} title="Delete this question?">
         <p className="text-ink-soft">“{deleting?.question}”</p>
@@ -289,6 +297,132 @@ function QuestionEditor({ initial, onClose, onSaved }: { initial?: AdminQuestion
           </Button>
           <Button type="submit" className="flex-1" loading={busy}>
             {initial ? "Save changes" : "Add question"}
+          </Button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+interface BulkResult {
+  created: number;
+  updated: number;
+  skipped: number;
+  errors: { row: number; message: string }[];
+}
+
+const CSV_TEMPLATE =
+  "id,subject,topic,question,option_a,option_b,option_c,option_d,correct_answer,explanation\n" +
+  "MY-001,Bangladesh Affairs,History,ঐতিহাসিক ৬ দফা কবে ঘোষিত হয়?,১৯৫৪ সালে,১৯৬৬ সালে,১৯৬৯ সালে,১৯৭০ সালে,B,৬ দফা ১৯৬৬ সালে ঘোষিত হয়।\n";
+
+function BulkImportModal({ onClose, onImported }: { onClose: () => void; onImported: () => void }) {
+  const [format, setFormat] = useState<"csv" | "json">("csv");
+  const [data, setData] = useState("");
+  const [result, setResult] = useState<BulkResult | null>(null);
+  const { busy, error, run, clear } = useSubmit();
+
+  async function onFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const text = await file.text();
+    setData(text);
+    setResult(null);
+    if (file.name.toLowerCase().endsWith(".json")) setFormat("json");
+    else if (file.name.toLowerCase().endsWith(".csv") || file.name.toLowerCase().endsWith(".tsv")) setFormat("csv");
+  }
+
+  function downloadTemplate() {
+    const blob = new Blob([CSV_TEMPLATE], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "dhrubik-questions-template.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    clear();
+    setResult(null);
+    let imported = false;
+    await run(async () => {
+      const r = await api.post<BulkResult>("/admin/questions/bulk", { format, data });
+      setResult(r);
+      imported = r.created + r.updated > 0;
+    });
+    if (imported) onImported();
+  }
+
+  return (
+    <Modal open onClose={onClose} title="Bulk import questions">
+      <form onSubmit={submit} className="mt-2 flex flex-col gap-4" noValidate>
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="text-ink-soft">Format</span>
+          {(["csv", "json"] as const).map((f) => (
+            <button
+              key={f}
+              type="button"
+              onClick={() => setFormat(f)}
+              aria-pressed={format === f}
+              className={cn("min-h-9 rounded-full px-3 text-xs font-semibold", format === f ? "bg-ink text-white" : "border border-line-strong bg-surface text-ink-soft")}
+            >
+              {f.toUpperCase()}
+            </button>
+          ))}
+          <button type="button" onClick={downloadTemplate} className="ml-auto text-xs font-medium text-moss-deep underline underline-offset-4">
+            Download CSV template
+          </button>
+        </div>
+        <p className="rounded-xl bg-paper p-3 text-xs leading-relaxed text-muted">
+          CSV/TSV columns: <code className="font-mono text-ink">id, subject, topic, question, option_a, option_b, option_c, option_d, correct_answer, explanation</code>.
+          JSON accepts an array of objects with the same fields (camelCase works too). Subjects and topics are created automatically; rows that
+          share an <code className="font-mono text-ink">id</code> with an existing question are updated.
+        </p>
+        <Field label="File">
+          <input
+            type="file"
+            accept=".csv,.tsv,.json,text/csv,application/json"
+            onChange={(e) => void onFile(e)}
+            className="block w-full text-sm text-ink-soft file:mr-3 file:min-h-11 file:cursor-pointer file:rounded-full file:border file:border-line-strong file:bg-surface file:px-4 file:text-sm file:font-semibold file:text-ink hover:file:border-ink"
+          />
+        </Field>
+        <Field label="Or paste the file contents" hint={`${data.length.toLocaleString()} characters`}>
+          <textarea
+            rows={6}
+            value={data}
+            onChange={(e) => {
+              setData(e.target.value);
+              setResult(null);
+            }}
+            placeholder={format === "csv" ? CSV_TEMPLATE : '[{"id":"MY-001","subject":"Bangladesh Affairs","topic":"History","question":"…","optionA":"…","optionB":"…","optionC":"…","optionD":"…","correctAnswer":"B","explanation":"…"}]'}
+            className={cn(inputClass(), "min-h-32 py-3 font-mono text-xs")}
+          />
+        </Field>
+        {Boolean(error) && <p className="text-sm text-cherry">{errorMessage(error)}</p>}
+        {result && (
+          <div className="rounded-xl border border-moss/25 bg-moss-soft p-3 text-sm text-moss-deep">
+            <p className="font-semibold">
+              Imported: {result.created} created · {result.updated} updated · {result.skipped} skipped
+            </p>
+            {result.errors.length > 0 && (
+              <ul className="mt-2 max-h-32 overflow-y-auto text-xs text-cherry">
+                {result.errors.slice(0, 20).map((e) => (
+                  <li key={`${e.row}-${e.message}`}>
+                    Row {e.row}: {e.message}
+                  </li>
+                ))}
+                {result.errors.length > 20 && <li>…and {result.errors.length - 20} more</li>}
+              </ul>
+            )}
+          </div>
+        )}
+        <div className="flex gap-3">
+          <Button type="button" variant="secondary" className="flex-1" onClick={onClose}>
+            Close
+          </Button>
+          <Button type="submit" className="flex-1" loading={busy} disabled={!data.trim()}>
+            Import questions
           </Button>
         </div>
       </form>

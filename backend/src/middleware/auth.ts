@@ -11,6 +11,7 @@ const USER_SELECT = {
   email: true,
   role: true,
   targetBcsBatch: true,
+  examDate: true,
 } as const;
 
 /** The authenticated user; call only in routes mounted after requireAuth. */

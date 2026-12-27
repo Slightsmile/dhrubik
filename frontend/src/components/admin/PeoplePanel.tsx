@@ -95,7 +95,7 @@ export function SubscriptionsPanel() {
                     <Badge tone={s.status === "ACTIVE" ? "moss" : "neutral"}>{s.status}</Badge>
                   </Cell>
                   <Cell className="tnum whitespace-nowrap">{formatDate(s.expiryDate)}</Cell>
-                  <Cell className="whitespace-nowrap">{s.paymentMethod === "SIMULATED_BKASH" ? "bKash (simulated)" : "SSLCommerz (simulated)"}</Cell>
+                  <Cell className="whitespace-nowrap">{s.paymentMethod === "SIMULATED_BKASH" ? "bKash / Nagad" : "Card / SSLCommerz"}</Cell>
                   <Cell className="font-mono text-xs">{s.paymentRef}</Cell>
                 </tr>
               ))}

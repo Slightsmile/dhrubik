@@ -1,0 +1,88 @@
+"use client";
+
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { cn } from "./cn";
+
+export type Lang = "bn" | "en";
+
+const STORAGE_KEY = "dhrubik.lang";
+
+interface LangValue {
+  lang: Lang;
+  setLang: (lang: Lang) => void;
+}
+
+const LangContext = createContext<LangValue | null>(null);
+
+/**
+ * Site language. Bangla is the default for BCS aspirants; the choice is kept
+ * on the device so the landing page and auth screens remember it.
+ */
+export function LangProvider({ children }: { children: React.ReactNode }) {
+  const [lang, setLangState] = useState<Lang>("bn");
+
+  useEffect(() => {
+    const id = setTimeout(() => {
+      try {
+        const saved = window.localStorage.getItem(STORAGE_KEY);
+        if (saved === "bn" || saved === "en") setLangState(saved);
+      } catch {
+        // Private mode / blocked storage: keep the default.
+      }
+    }, 0);
+    return () => clearTimeout(id);
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    try {
+      window.localStorage.setItem(STORAGE_KEY, lang);
+    } catch {
+      // Ignore blocked storage.
+    }
+  }, [lang]);
+
+  const setLang = useCallback((next: Lang) => setLangState(next), []);
+  const value = useMemo<LangValue>(() => ({ lang, setLang }), [lang, setLang]);
+
+  return <LangContext.Provider value={value}>{children}</LangContext.Provider>;
+}
+
+export function useLang(): LangValue {
+  const ctx = useContext(LangContext);
+  if (!ctx) throw new Error("useLang must be used inside <LangProvider>");
+  return ctx;
+}
+
+/** Compact বাংলা | EN switch used in the landing header, auth pages and profile. */
+export function LangToggle({ className = "" }: { className?: string }) {
+  const { lang, setLang } = useLang();
+  return (
+    <div
+      role="group"
+      aria-label={lang === "bn" ? "ভাষা" : "Language"}
+      className={cn("inline-flex items-center rounded-full border border-line bg-surface p-0.5 text-xs font-semibold", className)}
+    >
+      {(
+        [
+          ["bn", "বাংলা", "Switch to Bangla"],
+          ["en", "EN", "Switch to English"],
+        ] as const
+      ).map(([id, label, aria]) => (
+        <button
+          key={id}
+          type="button"
+          aria-label={aria}
+          aria-pressed={lang === id}
+          onClick={() => setLang(id)}
+          className={cn(
+            "min-h-8 rounded-full px-3 transition-colors",
+            lang === id ? "bg-ink text-white" : "text-ink-soft hover:text-ink",
+          )}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}

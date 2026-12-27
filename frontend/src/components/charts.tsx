@@ -1,6 +1,6 @@
 "use client";
 
-import { Bar, BarChart, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { shortName } from "@/lib/api";
 import type { BreakdownRow } from "@/lib/types";
 
@@ -25,7 +25,7 @@ export function AccuracyChart({ rows }: { rows: BreakdownRow[] }) {
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} layout="vertical" margin={{ top: 0, right: 18, bottom: 0, left: 0 }}>
           <XAxis type="number" domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} tick={{ fontSize: 12 }} tickLine={false} axisLine={{ stroke: LINE }} />
-          <YAxis type="category" dataKey="short" width={92} tick={{ fontSize: 12 }} axisLine={false} tickLine={false} interval={0} />
+          <YAxis type="category" dataKey="short" width={112} tick={{ fontSize: 12 }} axisLine={false} tickLine={false} interval={0} />
           <Tooltip
             cursor={{ fill: "rgba(13,18,16,0.04)" }}
             contentStyle={tooltipStyle}
@@ -43,26 +43,69 @@ export function AccuracyChart({ rows }: { rows: BreakdownRow[] }) {
   );
 }
 
-/** Correct / incorrect / unanswered share of the paper. */
+/** Correct / incorrect / unanswered share of the paper. Handles 0/1-slice cases without drawing a partial arc. */
 export function OutcomeDonut({ correct, incorrect, unanswered }: { correct: number; incorrect: number; unanswered: number }) {
   const data = [
     { name: "Correct", value: correct, color: MOSS },
     { name: "Incorrect", value: incorrect, color: CHERRY },
     { name: "Unanswered", value: unanswered, color: LINE },
   ].filter((d) => d.value > 0);
+  const total = correct + incorrect + unanswered;
 
-  if (data.length === 0) return null;
+  if (total === 0 || data.length <= 1) {
+    const color = data.length === 1 ? data[0].color : LINE;
+    return (
+      <div className="flex h-44 w-full items-center justify-center">
+        <svg viewBox="0 0 120 120" className="h-36 w-36" role="img" aria-label={data.length === 1 ? `100% ${data[0].name}` : "No answers"}>
+          <circle cx="60" cy="60" r="46" fill="none" stroke={color} strokeWidth="14" />
+          <text x="60" y="65" textAnchor="middle" className="fill-ink text-[15px] font-bold">
+            100%
+          </text>
+        </svg>
+      </div>
+    );
+  }
+
   return (
     <div className="h-44 w-full">
       <ResponsiveContainer width="100%" height="100%">
         <PieChart>
-          <Pie data={data} dataKey="value" nameKey="name" innerRadius="58%" outerRadius="92%" paddingAngle={data.length > 1 ? 2 : 0} stroke="none">
+          <Pie
+            data={data}
+            dataKey="value"
+            nameKey="name"
+            innerRadius="58%"
+            outerRadius="92%"
+            paddingAngle={2}
+            minAngle={2}
+            startAngle={90}
+            endAngle={450}
+            stroke="none"
+          >
             {data.map((d) => (
               <Cell key={d.name} fill={d.color} />
             ))}
           </Pie>
           <Tooltip contentStyle={tooltipStyle} />
         </PieChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+/** Score percentage across the user's submitted attempts, oldest first. */
+export function ScoreTrendChart({ points }: { points: { label: string; percentage: number }[] }) {
+  if (points.length === 0) return null;
+  return (
+    <div className="h-56 w-full">
+      <ResponsiveContainer width="100%" height="100%">
+        <LineChart data={points} margin={{ top: 8, right: 18, bottom: 0, left: -12 }}>
+          <CartesianGrid stroke={LINE} strokeDasharray="3 3" vertical={false} />
+          <XAxis dataKey="label" tick={{ fontSize: 11 }} tickLine={false} axisLine={{ stroke: LINE }} />
+          <YAxis domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} tick={{ fontSize: 11 }} tickLine={false} axisLine={false} />
+          <Tooltip contentStyle={tooltipStyle} formatter={(value) => [`${Number(value).toFixed(1)}%`, "Score"]} />
+          <Line type="monotone" dataKey="percentage" stroke={MOSS} strokeWidth={2.5} dot={{ r: 3, fill: MOSS }} activeDot={{ r: 5 }} />
+        </LineChart>
       </ResponsiveContainer>
     </div>
   );

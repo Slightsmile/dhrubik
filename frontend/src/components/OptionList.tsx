@@ -45,12 +45,12 @@ export function OptionList({ options, correctAnswer, selectedOption = null }: { 
   );
 }
 
-/** "Why: …" explanation line, in the Bangla font when needed. */
+/** "Why: …" explanation block, in the Bangla font when needed. */
 export function ExplanationLine({ text }: { text: string }) {
   return (
-    <p className="mt-3 text-sm leading-relaxed text-ink-soft">
-      <span className="font-semibold text-ink">Why: </span>
-      <span className={hasBengali(text) ? "bn" : ""}>{text}</span>
-    </p>
+    <div className="mt-3 rounded-xl bg-paper px-3 py-2.5">
+      <p className="text-xs font-semibold tracking-[0.12em] text-muted uppercase">Why</p>
+      <p className={`mt-1 text-sm leading-relaxed text-ink-soft ${hasBengali(text) ? "bn" : ""}`}>{text}</p>
+    </div>
   );
 }

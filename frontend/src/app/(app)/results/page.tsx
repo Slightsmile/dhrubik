@@ -2,17 +2,35 @@
 
 import { useCallback } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
+import { ArrowRight, TrendingUp } from "lucide-react";
 import { api, formatDate, MODE_LABEL } from "@/lib/api";
 import type { AttemptSummary } from "@/lib/types";
-import { Badge, Card, ErrorState, PageLoader } from "@/components/ui";
+import { Badge, Card, ErrorState, PageLoader, buttonClasses } from "@/components/ui";
 import { useFetch } from "@/lib/useFetch";
+
+const ScoreTrendChart = dynamic(() => import("@/components/charts").then((m) => m.ScoreTrendChart), {
+  ssr: false,
+  loading: () => <div className="h-56 animate-pulse rounded-xl bg-paper" />,
+});
+
+function shortDate(iso: string) {
+  return new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+}
 
 export default function ResultsPage() {
   const router = useRouter();
   const source = useCallback(() => api.get<{ attempts: AttemptSummary[] }>("/exams"), []);
   const { data, error, loading, reload } = useFetch(source);
   const attempts = data?.attempts ?? [];
+  const submitted = attempts.filter((a) => a.status === "SUBMITTED");
+  const trendPoints = [...submitted]
+    .reverse()
+    .slice(-12)
+    .map((a) => ({ label: shortDate(a.submittedAt ?? a.startedAt), percentage: a.percentage }));
+  const best = submitted.length > 0 ? Math.max(...submitted.map((a) => a.percentage)) : 0;
+  const average = submitted.length > 0 ? submitted.reduce((n, a) => n + a.percentage, 0) / submitted.length : 0;
 
   return (
     <div className="flex flex-col gap-6">
@@ -21,16 +39,48 @@ export default function ResultsPage() {
         <p className="mt-1 text-ink-soft">Your recent attempts, newest first.</p>
       </header>
 
-      {loading && <PageLoader />}
+      {loading && <PageLoader label="Loading your results…" />}
       {error && <ErrorState message={error.message} onRetry={() => void reload()} />}
 
       {!loading && !error && attempts.length === 0 && (
         <Card className="p-8 text-center">
           <p className="text-ink-soft">No exams yet.</p>
-          <Link href="/dashboard" className="mt-3 inline-block font-semibold text-moss underline underline-offset-4">
-            Start one from the dashboard
+          <Link href="/dashboard" className={`${buttonClasses("primary", "md")} mt-4`}>
+            Start a mock <ArrowRight className="size-4" aria-hidden />
           </Link>
         </Card>
+      )}
+
+      {!loading && !error && submitted.length > 0 && (
+        <>
+          <section className="grid gap-3 sm:grid-cols-3" aria-label="Score summary">
+            <Card className="p-4">
+              <p className="text-xs font-semibold tracking-wide text-muted uppercase">Attempts</p>
+              <p className="tnum mt-1 text-3xl font-bold tracking-tight">{submitted.length}</p>
+            </Card>
+            <Card className="p-4">
+              <p className="text-xs font-semibold tracking-wide text-muted uppercase">Best score</p>
+              <p className="tnum mt-1 text-3xl font-bold tracking-tight text-moss">{best.toFixed(1)}%</p>
+            </Card>
+            <Card className="p-4">
+              <p className="text-xs font-semibold tracking-wide text-muted uppercase">Average</p>
+              <p className="tnum mt-1 text-3xl font-bold tracking-tight">{average.toFixed(1)}%</p>
+            </Card>
+          </section>
+
+          <section>
+            <h2 className="flex items-center gap-2 text-xl font-semibold tracking-tight">
+              <TrendingUp className="size-5 text-moss-deep" aria-hidden /> Score over time
+            </h2>
+            <Card className="mt-3 p-4 md:p-6">
+              {trendPoints.length >= 2 ? (
+                <ScoreTrendChart points={trendPoints} />
+              ) : (
+                <p className="py-6 text-center text-sm text-muted">Take one more mock to see your trend over time.</p>
+              )}
+            </Card>
+          </section>
+        </>
       )}
 
       {attempts.length > 0 && (

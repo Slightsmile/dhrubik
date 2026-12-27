@@ -8,6 +8,7 @@ import type { ConfigMode, SaveAnswerInput } from "../lib/schemas";
 import { attemptWithAnswers, getOwnedAttempt, markingSchemeFor, type AnswerWithQuestion } from "./attempt";
 import { submitExam } from "./results";
 import { countTodayAttempts, getPlanState, startOfDayInDhaka } from "./subscription";
+import { vaultDurationMinutes } from "./vault";
 
 /** Question + option fields only — no answer key. */
 export function toExamQuestion(answer: AnswerWithQuestion): ExamQuestion {
@@ -83,8 +84,13 @@ export async function startExam(userId: string, mode: ConfigMode): Promise<Attem
   const config = await prisma.examConfig.findUnique({ where: { mode } });
   if (!config) throw new ApiError(404, `No exam configuration for ${mode}`);
 
-  const plan = await getPlanState(userId);
-  if (!plan.isActivePro) {
+  const [plan, me] = await Promise.all([
+    getPlanState(userId),
+    prisma.user.findUnique({ where: { id: userId }, select: { email: true } }),
+  ]);
+  // Seeded demo accounts are exempt from the free daily cap so they stay usable.
+  const isDemoAccount = me?.email.endsWith("@dhrubik.test") ?? false;
+  if (!plan.isActivePro && !isDemoAccount) {
     const usedToday = (await countTodayAttempts(userId))[mode];
     if (usedToday >= config.freeDailyLimit) {
       throw new ApiError(
@@ -140,12 +146,50 @@ export async function getExamSession(userId: string, attemptId: string) {
       attempt: { ...toAttemptSummary(attempt), serverTime: new Date() },
       config: { marksCorrect: marking.marksCorrect, marksWrong: marking.marksWrong, passPercentage: marking.passPercentage },
       questions: attempt.answers.map(toExamQuestion),
+      needsBegin: attempt.begunAt === null,
     };
   }
 
   // Submitted already, or the clock ran out: finalise it and return the summary.
   const submitted = attempt.status === "SUBMITTED" ? toAttemptSummary(attempt) : await submitExam(userId, attemptId);
   return { attempt: { ...submitted, serverTime: new Date() }, questions: [] as ExamQuestion[] };
+}
+
+/**
+ * Starts the clock after the pre-exam instructions screen. The first call sets
+ * `begunAt` and resets `endsAt` to the full duration, so loading time and
+ * reading the rules never eat into exam time. Later calls are no-ops.
+ */
+export async function beginExam(userId: string, attemptId: string) {
+  const attempt = await getOwnedAttempt(userId, attemptId);
+  if (attempt.status === "SUBMITTED") {
+    throw new ApiError(409, "This exam has already been submitted", undefined, "EXAM_SUBMITTED");
+  }
+  if (!isAttemptOpen(attempt)) {
+    await submitExam(userId, attemptId);
+    throw new ApiError(403, "Time is up — this exam has been submitted", undefined, "EXAM_EXPIRED");
+  }
+  if (attempt.begunAt) {
+    return { begun: false, endsAt: attempt.endsAt, serverTime: new Date() };
+  }
+  const config = attempt.mode === "MISTAKE_VAULT" ? null : await prisma.examConfig.findUnique({ where: { mode: attempt.mode } });
+  const duration = attempt.mode === "MISTAKE_VAULT" ? vaultDurationMinutes(attempt.totalQuestions) : (config?.durationMinutes ?? 0);
+  const now = new Date();
+  const updated = await prisma.examAttempt.update({
+    where: { id: attempt.id },
+    data: { begunAt: now, ...(duration > 0 && { endsAt: computeEndsAt(now, duration) }) },
+  });
+  return { begun: true, endsAt: updated.endsAt, serverTime: now };
+}
+
+/** Discards an in-progress attempt (used by the exam "Leave" dialog). */
+export async function abandonExam(userId: string, attemptId: string) {
+  const attempt = await getOwnedAttempt(userId, attemptId);
+  if (attempt.status === "SUBMITTED") {
+    throw new ApiError(409, "This exam has already been submitted", undefined, "EXAM_SUBMITTED");
+  }
+  await prisma.examAttempt.delete({ where: { id: attempt.id } });
+  return { ok: true };
 }
 
 /** Real-time save of a selected option and/or the review flag. */
