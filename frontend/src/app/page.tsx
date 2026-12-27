@@ -177,6 +177,8 @@ const COPY = {
       "আমরা মিথ্যা প্রশংসাপত্র লিখি না। প্রথম ব্যাচের পরীক্ষার্থীদের অনুমতি নিয়ে তাদের আসল অভিজ্ঞতা এখানে যোগ হবে। আপনি beta ব্যবহার করলে জানান —",
     faqTag: "সাধারণ প্রশ্ন",
     faqTitle: "যা জানতে চান।",
+    faqSub: "পরীক্ষার নিয়ম, পেমেন্ট আর ডেটা নিয়ে সবচেয়ে বেশি জিজ্ঞাসা করা প্রশ্নগুলোর সংক্ষিপ্ত উত্তর।",
+    faqHelp: "উত্তর পাননি? লিখুন",
     faqs: [
       ["নেগেটিভ মার্কিং কীভাবে হয়?", "সঠিক উত্তরে +১, ভুল উত্তরে −০.৫ এবং বাদ দেওয়া প্রশ্নে ০ নম্বর। মোট নম্বরের ৪০% পেলে পাস।"],
       ["প্রশ্ন কি বিসিএস প্রিলিমিনারি সিলেবাস অনুযায়ী?", "হ্যাঁ, ১০টি বিষয় — বাংলা, English, বাংলাদেশ বিষয়াবলি, আন্তর্জাতিক বিষয়াবলি, ভূগোল ও পরিবেশ, সাধারণ বিজ্ঞান, কম্পিউটার ও আইসিটি, গাণিতিক যুক্তি, মানসিক দক্ষতা এবং নৈতিকতা ও সুশাসন — অনুসরণ করে প্রশ্ন সাজানো হয়।"],
@@ -341,6 +343,8 @@ const COPY = {
       "We don't write fake testimonials. As soon as our first cohort agrees to share their experience, it will appear here. Using the beta? Tell us at",
     faqTag: "FAQ",
     faqTitle: "Questions you might have.",
+    faqSub: "Short answers to the questions students ask most about exams, payment and data.",
+    faqHelp: "Still have a question? Email",
     faqs: [
       ["How does negative marking work?", "Correct answers score +1, wrong answers −0.5 and unanswered questions 0. You pass at 40% of the maximum score."],
       ["Do the questions follow the BCS Preliminary syllabus?", "Yes — questions are organised around the 10 subjects: Bangla, English, Bangladesh Affairs, International Affairs, Geography & Environment, General Science, Computer & ICT, Mathematical Reasoning, Mental Ability and Ethics & Good Governance."],
@@ -932,18 +936,31 @@ export default function Home() {
       {/* FAQ */}
       <section id="faq" className="scroll-mt-20 border-t border-line">
         <div className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 md:py-24">
-          <p className="text-sm font-semibold text-moss-deep">{c.faqTag}</p>
-          <h2 className="mt-2 text-3xl font-bold tracking-tight md:text-5xl">{c.faqTitle}</h2>
-          <div className="mt-8 max-w-3xl divide-y divide-line rounded-card border border-line bg-surface">
-            {c.faqs.map(([q, a]) => (
-              <details key={q} className="group px-5 py-4 open:bg-paper/50">
-                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 font-semibold [&::-webkit-details-marker]:hidden">
-                  <span>{q}</span>
-                  <ChevronDown className="size-4 shrink-0 text-muted transition-transform group-open:rotate-180" aria-hidden />
-                </summary>
-                <p className="mt-2 pb-1 text-[15px] leading-relaxed text-ink-soft">{a}</p>
-              </details>
-            ))}
+          <div className="grid gap-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-16">
+            <div className="lg:sticky lg:top-24 lg:self-start">
+              <p className="text-sm font-semibold text-moss-deep">{c.faqTag}</p>
+              <h2 className="mt-2 text-3xl font-bold tracking-tight md:text-5xl">{c.faqTitle}</h2>
+              <p className="mt-4 max-w-md text-base leading-relaxed text-ink-soft">{c.faqSub}</p>
+              <p className="mt-5 text-sm text-muted">
+                {c.faqHelp}{" "}
+                <a href={`mailto:${SUPPORT_EMAIL}`} className="font-semibold text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink">
+                  {SUPPORT_EMAIL}
+                </a>
+              </p>
+            </div>
+            <div className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface shadow-[0_1px_2px_rgba(13,18,16,0.04)]">
+              {c.faqs.map(([q, a]) => (
+                <details key={q} className="group open:bg-paper/60">
+                  <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-5 px-5 py-4 text-left text-base font-semibold leading-snug [&::-webkit-details-marker]:hidden sm:px-6 sm:text-[17px]">
+                    <span className="group-open:text-ink">{q}</span>
+                    <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-muted transition-colors group-hover:border-line-strong group-open:border-ink group-open:bg-ink group-open:text-white">
+                      <ChevronDown className="size-4 transition-transform duration-200 group-open:rotate-180" aria-hidden />
+                    </span>
+                  </summary>
+                  <p className="max-w-3xl px-5 pb-5 text-[15px] leading-relaxed text-ink-soft sm:px-6">{a}</p>
+                </details>
+              ))}
+            </div>
           </div>
         </div>
       </section>
