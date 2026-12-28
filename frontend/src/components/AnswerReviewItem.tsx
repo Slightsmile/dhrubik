@@ -19,7 +19,9 @@ export function AnswerReviewItem({ answer, children }: { answer: ReviewAnswer; c
       <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 py-1 [&::-webkit-details-marker]:hidden">
         <span className="tnum w-8 shrink-0 text-sm font-semibold text-muted">Q{answer.position + 1}</span>
         <span className={`min-w-0 flex-1 line-clamp-2 text-[15px] font-medium ${hasBengali(answer.question) ? "bn" : ""}`}>{answer.question}</span>
-        <Badge tone={tone}>{label}</Badge>
+        <Badge tone={tone} className={answer.selectedOption !== null && !answer.isCorrect ? "shake-once" : undefined}>
+          {label}
+        </Badge>
       </summary>
 
       <div className="pt-3 pb-2">

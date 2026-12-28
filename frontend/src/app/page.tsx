@@ -467,11 +467,20 @@ const COPY = {
 function ExamPreview({ copy }: { copy: (typeof COPY)["bn"] | (typeof COPY)["en"] }) {
   const [seconds, setSeconds] = useState(42 * 60 + 17);
   const [selected, setSelected] = useState<number | null>(null);
+  const touched = useRef(false);
   const correctIndex = 2;
   const isCorrect = selected === correctIndex;
   useEffect(() => {
     const id = window.setInterval(() => setSeconds((value) => (value > 0 ? value - 1 : 42 * 60 + 17)), 1000);
     return () => window.clearInterval(id);
+  }, []);
+  // After a beat, the demo picks the right option on its own — unless the visitor already clicked.
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const id = window.setTimeout(() => {
+      if (!touched.current) setSelected(correctIndex);
+    }, 1200);
+    return () => window.clearTimeout(id);
   }, []);
 
   return (
@@ -504,7 +513,10 @@ function ExamPreview({ copy }: { copy: (typeof COPY)["bn"] | (typeof COPY)["en"]
                 <li key={option}>
                   <button
                     type="button"
-                    onClick={() => setSelected(i)}
+                    onClick={() => {
+                      touched.current = true;
+                      setSelected(i);
+                    }}
                     aria-pressed={chosen}
                     className={`flex min-h-12 w-full items-center gap-3 rounded-xl border px-3 text-left text-sm transition-[border-color,background-color,transform] duration-150 active:scale-[0.99] ${
                       revealCorrect
@@ -695,35 +707,157 @@ function CountUp({ value, lang, prefix = "", suffix = "" }: { value: number; lan
   );
 }
 
-function DailyQuestion({ copy }: { copy: (typeof COPY)["bn"] | (typeof COPY)["en"] }) {
+type DailyItem = { q: string; options: [string, string, string, string]; answer: number; explanation: string };
+
+const DAILY_BANK: { bn: DailyItem; en: DailyItem }[] = [
+  {
+    bn: {
+      q: "‘বিদ্রোহী’ কবিতার কবি কে?",
+      options: ["মাইকেল মধুসূদন দত্ত", "সুকান্ত ভট্টাচার্য", "ফররুখ আহমদ", "কাজী নজরুল ইসলাম"],
+      answer: 3,
+      explanation: "‘বিদ্রোহী’ কবিতাটি কাজী নজরুল ইসলামের ‘অগ্নিবীণা’ কাব্যের অন্তর্ভুক্ত।",
+    },
+    en: {
+      q: "Who wrote the poem ‘Bidrohi’?",
+      options: ["Michael Madhusudan Dutt", "Sukanta Bhattacharya", "Farrukh Ahmed", "Kazi Nazrul Islam"],
+      answer: 3,
+      explanation: "‘Bidrohi’ is part of Kazi Nazrul Islam's collection ‘Agnibeena’.",
+    },
+  },
+  {
+    bn: {
+      q: "‘গীতাঞ্জলি’ কাব্যগ্রন্থের রচয়িতা কে?",
+      options: ["জসীমউদ্‌দীন", "কাজী নজরুল ইসলাম", "রবীন্দ্রনাথ ঠাকুর", "জীবনানন্দ দাশ"],
+      answer: 2,
+      explanation: "রবীন্দ্রনাথ ঠাকুর ‘গীতাঞ্জলি’ রচনা করেন এবং ১৯১৩ সালে নোবেল পুরস্কার পান।",
+    },
+    en: {
+      q: "Who wrote the poetry collection ‘Gitanjali’?",
+      options: ["Jasimuddin", "Kazi Nazrul Islam", "Rabindranath Tagore", "Jibanananda Das"],
+      answer: 2,
+      explanation: "Rabindranath Tagore wrote ‘Gitanjali’ and won the Nobel Prize in 1913.",
+    },
+  },
+  {
+    bn: {
+      q: "ঐতিহাসিক ছয় দফা কবে ঘোষিত হয়?",
+      options: ["১৯৪৮ সালের ১১ মার্চ", "১৯৫২ সালের ২১ ফেব্রুয়ারি", "১৯৬৬ সালের ৭ জুন", "১৯৭১ সালের ২৬ মার্চ"],
+      answer: 2,
+      explanation: "শেখ মুজিবুর রহমান ১৯৬৬ সালের ৭ জুন ছয় দফা দাবি ঘোষণা করেন।",
+    },
+    en: {
+      q: "When was the historic Six-Point Demand announced?",
+      options: ["11 March 1948", "21 February 1952", "7 June 1966", "26 March 1971"],
+      answer: 2,
+      explanation: "Sheikh Mujibur Rahman announced the Six-Point Demand on 7 June 1966.",
+    },
+  },
+  {
+    bn: {
+      q: "‘সংবাদ’ শব্দের সন্ধি বিচ্ছেদ কোনটি?",
+      options: ["সং + বাদ", "সम् + বাদ", "সংবাদ + অ", "স + নবাদ"],
+      answer: 0,
+      explanation: "‘সংবাদ’ = সং + বাদ (ব্যঞ্জনসন্ধি)।",
+    },
+    en: {
+      q: "What is the correct breakdown (sandhi) of the word ‘Sangbad’?",
+      options: ["Song + bad", "Som + bad", "Sangbad + a", "So + nobad"],
+      answer: 0,
+      explanation: "‘Sangbad’ breaks down as ‘Song + bad’ (consonant sandhi).",
+    },
+  },
+  {
+    bn: {
+      q: "বাংলাদেশের সংবিধান কবে কার্যকর হয়?",
+      options: ["১৯৭২ সালের ৪ নভেম্বর", "১৯৭২ সালের ১৬ ডিসেম্বর", "১৯৭১ সালের ২৬ মার্চ", "১৯৭৩ সালের ৭ মার্চ"],
+      answer: 1,
+      explanation: "সংবিধান ১৯৭২ সালের ৪ নভেম্বর গৃহীত হয় এবং ১৬ ডিসেম্বর কার্যকর হয়।",
+    },
+    en: {
+      q: "When did the Constitution of Bangladesh come into effect?",
+      options: ["4 November 1972", "16 December 1972", "26 March 1971", "7 March 1973"],
+      answer: 1,
+      explanation: "It was adopted on 4 November 1972 and came into effect on 16 December 1972.",
+    },
+  },
+];
+
+function DailyQuestion({ copy, lang }: { copy: (typeof COPY)["bn"] | (typeof COPY)["en"]; lang: "bn" | "en" }) {
   const [open, setOpen] = useState(false);
+  const [selected, setSelected] = useState<number | null>(null);
+  const [item, setItem] = useState<DailyItem>(DAILY_BANK[0][lang]);
+  useEffect(() => {
+    const index = Math.floor(Date.now() / 86_400_000) % DAILY_BANK.length;
+    const id = window.setTimeout(() => {
+      setItem(DAILY_BANK[index][lang]);
+      setSelected(null);
+      setOpen(false);
+    }, 0);
+    return () => window.clearTimeout(id);
+  }, [lang]);
+  const revealed = open || selected !== null;
+  const shareUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent("https://dhrubik.app")}&quote=${encodeURIComponent(`${item.q} — Dhrubik`)}`;
   return (
     <section aria-label={copy.dailyTag} data-reveal className="border-b border-line bg-paper">
       <div className="mx-auto grid w-full max-w-7xl gap-4 px-4 py-10 sm:px-6 md:grid-cols-[1.5fr_1fr] md:py-12">
         <div className="rounded-card border border-line bg-surface p-5 md:p-6">
-          <p className="text-sm font-semibold text-moss-deep">{copy.dailyTag}</p>
+          <p className="eyebrow text-sm font-semibold text-moss-deep">{copy.dailyTag}</p>
           <h2 className="mt-1 text-xl font-semibold tracking-tight md:text-2xl">{copy.dailyTitle}</h2>
-          <p className="bn mt-4 text-lg font-semibold">{copy.dailyQ}</p>
+          <p className="bn mt-4 text-lg font-semibold">{item.q}</p>
           <ul className="mt-3 grid gap-2 sm:grid-cols-2">
-            {copy.dailyOptions.map((option, i) => (
-              <li key={option} className="flex min-h-11 items-center gap-2.5 rounded-xl border border-line-strong px-3 text-sm">
-                <span className="tnum font-semibold text-muted">{["A", "B", "C", "D"][i]}</span>
-                <span className="bn flex-1">{option}</span>
-              </li>
-            ))}
+            {item.options.map((option, i) => {
+              const chosen = selected === i;
+              const revealCorrect = revealed && i === item.answer;
+              const revealWrong = chosen && i !== item.answer;
+              return (
+                <li key={option}>
+                  <button
+                    type="button"
+                    onClick={() => setSelected(i)}
+                    aria-pressed={chosen}
+                    className={`flex min-h-11 w-full items-center gap-2.5 rounded-xl border px-3 text-left text-sm transition-[border-color,background-color,transform] duration-150 active:scale-[0.99] ${
+                      revealCorrect
+                        ? "border-moss bg-moss-soft"
+                        : revealWrong
+                          ? "border-cherry bg-cherry-soft"
+                          : "border-line-strong hover:border-ink"
+                    }`}
+                  >
+                    <span className="tnum font-semibold text-muted">{["A", "B", "C", "D"][i]}</span>
+                    <span className="flex-1">{option}</span>
+                    {revealCorrect && <Check className="size-4 shrink-0 text-moss-deep" aria-hidden />}
+                    {revealWrong && <X className="size-4 shrink-0 text-cherry" aria-hidden />}
+                  </button>
+                </li>
+              );
+            })}
           </ul>
-          <button
-            type="button"
-            onClick={() => setOpen((v) => !v)}
-            aria-expanded={open}
-            className="mt-4 text-sm font-semibold text-moss-deep underline underline-offset-4"
-          >
-            {open ? copy.dailyHide : copy.dailyShow}
-          </button>
-          {open && (
-            <div role="region" aria-label={copy.dailyAnswer} className="mt-3 rounded-xl border border-moss/30 bg-moss-soft/60 p-3 text-sm">
-              <p className="font-semibold text-moss-deep">{copy.dailyAnswer}</p>
-              <p className="mt-1 text-ink-soft">{copy.dailyExplanation}</p>
+          <div className="mt-4 flex flex-wrap items-center gap-4">
+            <button
+              type="button"
+              onClick={() => setOpen((v) => !v)}
+              aria-expanded={revealed}
+              className="text-sm font-semibold text-moss-deep underline underline-offset-4"
+            >
+              {revealed ? copy.dailyHide : copy.dailyShow}
+            </button>
+            <a
+              href={shareUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-soft underline underline-offset-4 hover:text-ink"
+            >
+              {lang === "bn" ? "ফেসবুকে শেয়ার করুন" : "Share on Facebook"}
+            </a>
+          </div>
+          {revealed && (
+            <div role="region" aria-label={copy.dailyAnswer} className="toast-in mt-3 rounded-xl border border-moss/30 bg-moss-soft/60 p-3 text-sm">
+              <p className="font-semibold text-moss-deep">
+                {lang === "bn"
+                  ? `সঠিক উত্তর: ${["A", "B", "C", "D"][item.answer]} · ${item.options[item.answer]}`
+                  : `Correct answer: ${["A", "B", "C", "D"][item.answer]} · ${item.options[item.answer]}`}
+              </p>
+              <p className="mt-1 text-ink-soft">{item.explanation}</p>
             </div>
           )}
         </div>
@@ -748,7 +882,7 @@ function InstallSection({ copy, lang }: { copy: (typeof COPY)["bn"] | (typeof CO
     <section data-reveal aria-label={copy.installTag} className="border-t border-line bg-surface">
       <div className="mx-auto grid w-full max-w-7xl gap-6 px-4 py-14 sm:px-6 md:grid-cols-[1fr_1fr] md:items-center md:py-20">
         <div>
-          <p className="text-sm font-semibold text-moss-deep">{copy.installTag}</p>
+          <p className="eyebrow text-sm font-semibold text-moss-deep">{copy.installTag}</p>
           <h2 className="mt-2 max-w-lg text-2xl font-bold tracking-tight md:text-3xl">{copy.installTitle}</h2>
           <p className="mt-3 max-w-lg text-[15px] leading-relaxed text-ink-soft">{copy.installSub}</p>
         </div>
@@ -781,6 +915,38 @@ function InstallSection({ copy, lang }: { copy: (typeof COPY)["bn"] | (typeof CO
   );
 }
 
+function FaqAccordion({ faqs }: { faqs: readonly (readonly [string, string])[] }) {
+  const [openIndex, setOpenIndex] = useState<number | null>(null);
+  return (
+    <div className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface shadow-[0_1px_2px_rgba(13,18,16,0.04)]">
+      {faqs.map(([q, a], i) => {
+        const open = openIndex === i;
+        return (
+          <div key={q} className={open ? "bg-paper/60" : ""}>
+            <button
+              type="button"
+              onClick={() => setOpenIndex(open ? null : i)}
+              aria-expanded={open}
+              aria-controls={`faq-panel-${i}`}
+              className="group flex min-h-16 w-full cursor-pointer items-center justify-between gap-5 px-5 py-4 text-left text-base font-semibold leading-snug sm:px-6 sm:text-[17px]"
+            >
+              <span className={open ? "text-ink" : ""}>{q}</span>
+              <span className={`flex size-8 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-muted transition-colors ${open ? "border-ink bg-ink text-white" : "group-hover:border-line-strong"}`}>
+                <ChevronDown className={`size-4 transition-transform duration-300 ${open ? "rotate-180" : ""}`} aria-hidden />
+              </span>
+            </button>
+            <div id={`faq-panel-${i}`} className="faq-panel" data-open={open}>
+              <div>
+                <p className="max-w-3xl px-5 pb-5 text-[15px] leading-relaxed text-ink-soft sm:px-6">{a}</p>
+              </div>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 const SECTION_IDS = ["modes", "syllabus", "features", "how", "plans", "faq"] as const;
 
 function useActiveSection(ids: readonly string[]) {
@@ -810,7 +976,11 @@ export default function Home() {
   const [subjects, setSubjects] = useState<SubjectSummary[] | null>(null);
   const [aiEnabled, setAiEnabled] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [tilt, setTilt] = useState({ x: 0, y: 0 });
+  const [usage, setUsage] = useState<{ mocksTaken: number; questionsAnswered: number } | null>(null);
   const activeSection = useActiveSection(SECTION_IDS);
+  const navRefs = useRef<(HTMLAnchorElement | null)[]>([]);
+  const [pill, setPill] = useState<{ left: number; width: number } | null>(null);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
@@ -818,6 +988,26 @@ export default function Home() {
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
+
+  // Slide a single highlight pill under the active nav link.
+  useEffect(() => {
+    const measure = () => {
+      const index = c.nav.findIndex(([, href]) => href === `#${activeSection}`);
+      const el = index >= 0 ? navRefs.current[index] : null;
+      setPill(el ? { left: el.offsetLeft + 12, width: Math.max(0, el.offsetWidth - 24) } : null);
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [activeSection, lang, c.nav]);
+
+  function handlePreviewMove(e: React.MouseEvent<HTMLDivElement>) {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const nx = (e.clientX - rect.left) / rect.width - 0.5;
+    const ny = (e.clientY - rect.top) / rect.height - 0.5;
+    setTilt({ x: Math.max(-6, Math.min(6, nx * 12)), y: Math.max(-6, Math.min(6, ny * 12)) });
+  }
 
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || typeof IntersectionObserver === "undefined") return;
@@ -858,6 +1048,12 @@ export default function Home() {
       .get<{ aiEnabled?: boolean }>("/health")
       .then((r) => {
         if (!cancelled) setAiEnabled(Boolean(r.aiEnabled));
+      })
+      .catch(() => {});
+    void api
+      .get<{ mocksTaken: number; questionsAnswered: number }>("/stats/public")
+      .then((r) => {
+        if (!cancelled) setUsage(r);
       })
       .catch(() => {});
     return () => {
@@ -922,27 +1118,35 @@ export default function Home() {
           }`}
         >
           <Link href="/" className="flex shrink-0 items-center gap-2" aria-label="Dhrubik home">
-            <Logo className="h-6 sm:h-8" />
+            <span className="logo-pulse">
+              <Logo className="h-6 sm:h-8" />
+            </span>
           </Link>
-          <nav aria-label="Landing" className="hidden items-center gap-1 lg:flex">
-            {c.nav.map(([label, href]) => {
+          <nav aria-label="Landing" className="relative hidden items-center gap-1 lg:flex">
+            {c.nav.map(([label, href], i) => {
               const id = href.slice(1);
               const active = activeSection === id;
               return (
                 <a
                   key={href}
+                  ref={(el) => {
+                    navRefs.current[i] = el;
+                  }}
                   href={href}
-                  className={`relative rounded-full px-3 py-2 text-sm font-medium transition-colors ${
+                  aria-current={active ? "true" : undefined}
+                  className={`rounded-full px-3 py-2 text-sm font-medium transition-colors ${
                     active ? "text-ink" : "text-ink-soft hover:text-ink"
                   }`}
                 >
                   {label}
-                  <span
-                    className={`absolute inset-x-3 -bottom-0.5 h-0.5 origin-left rounded-full bg-moss transition-transform duration-200 ${active ? "scale-x-100" : "scale-x-0"}`}
-                  />
                 </a>
               );
             })}
+            <span
+              aria-hidden
+              className="absolute bottom-0.5 left-0 h-0.5 rounded-full bg-moss transition-[transform,width,opacity] duration-300 ease-out"
+              style={{ width: pill?.width ?? 0, transform: `translateX(${pill?.left ?? 0}px)`, opacity: pill ? 1 : 0 }}
+            />
           </nav>
           <div className="flex items-center gap-1.5 sm:gap-2">
             <LangToggle />
@@ -992,7 +1196,7 @@ export default function Home() {
       {/* Hero */}
       <section className="mx-auto grid w-full max-w-7xl items-center gap-10 px-4 pt-10 pb-14 sm:px-6 md:grid-cols-[1.05fr_1fr] md:gap-12 md:pt-16 md:pb-24">
         <div>
-          <p className="motion-enter bn mt-4 text-sm font-semibold tracking-wide text-muted">
+          <p className="eyebrow is-visible motion-enter bn mt-4 text-sm font-semibold tracking-wide text-muted">
             {c.heroKicker}
             <span aria-hidden className="mx-2 font-normal">·</span>
             <span className="font-normal">{c.heroTag}</span>
@@ -1018,8 +1222,10 @@ export default function Home() {
             <span className="font-medium">{c.proofExplanations}</span>
           </p>
         </div>
-        <div className="motion-enter" style={{ animationDelay: "140ms" }}>
-          <ExamPreview copy={c} />
+        <div className="motion-enter" style={{ animationDelay: "140ms" }} onMouseMove={handlePreviewMove} onMouseLeave={() => setTilt({ x: 0, y: 0 })}>
+          <div className="transition-transform duration-200 ease-out" style={{ transform: `translate3d(${tilt.x}px, ${tilt.y}px, 0)` }}>
+            <ExamPreview copy={c} />
+          </div>
         </div>
       </section>
 
@@ -1051,12 +1257,12 @@ export default function Home() {
         </div>
       </section>
 
-      <DailyQuestion copy={c} />
+      <DailyQuestion copy={c} lang={lang} />
 
       {/* Modes */}
       <section id="modes" data-reveal className="scroll-mt-20">
         <div className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 md:py-24">
-          <p className="text-sm font-semibold text-moss-deep">{c.modesTag}</p>
+          <p className="eyebrow text-sm font-semibold text-moss-deep">{c.modesTag}</p>
           <h2 className="mt-2 max-w-2xl text-3xl font-bold tracking-tight md:text-5xl">{c.modesTitle}</h2>
           <div className="mt-10 grid gap-4 md:grid-cols-3">
             {c.modes.map((m, i) => {
@@ -1070,7 +1276,7 @@ export default function Home() {
                 >
                   <div className="flex items-center justify-between">
                     <span className="flex size-11 items-center justify-center rounded-full bg-moss-soft text-moss-deep">
-                      <Icon className="size-5" aria-hidden />
+                      <Icon className="icon-pop size-5" aria-hidden />
                     </span>
                     {m.pro && (
                       <span className="inline-flex items-center gap-1 rounded-full bg-ink px-2.5 py-1 text-xs font-semibold text-white">
@@ -1094,16 +1300,22 @@ export default function Home() {
       {/* Syllabus coverage */}
       <section id="syllabus" data-reveal className="scroll-mt-20 border-t border-line bg-paper">
         <div className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 md:py-24">
-          <p className="text-sm font-semibold text-moss-deep">{c.syllabusTag}</p>
+          <p className="eyebrow text-sm font-semibold text-moss-deep">{c.syllabusTag}</p>
           <h2 className="mt-2 max-w-3xl text-3xl font-bold tracking-tight md:text-5xl">{c.syllabusTitle}</h2>
           <p className="mt-3 max-w-2xl text-ink-soft">{c.syllabusSub}</p>
           <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-busy={subjects === null}>
-            {(subjects && subjects.length > 0 ? subjects : Object.keys(BN_SUBJECT).map((name, i) => ({ id: String(i), name, questionCount: 0 }))).map((s) => (
-              <li key={s.id} className="flex items-center justify-between gap-3 rounded-xl border border-line bg-surface px-4 py-3">
-                <span className="text-[15px] font-medium">{lang === "bn" ? (BN_SUBJECT[s.name] ?? s.name) : s.name}</span>
-                {s.questionCount > 0 && <span className="tnum shrink-0 text-xs font-semibold text-muted">{c.syllabusQuestions(s.questionCount)}</span>}
-              </li>
-            ))}
+            {subjects === null
+              ? Array.from({ length: 6 }, (_, i) => (
+                  <li key={i} className="skeleton-shimmer h-[50px] rounded-xl" aria-hidden>
+                    <span className="sr-only">{c.syllabusLoading}</span>
+                  </li>
+                ))
+              : (subjects.length > 0 ? subjects : Object.keys(BN_SUBJECT).map((name, i) => ({ id: String(i), name, questionCount: 0 }))).map((s) => (
+                  <li key={s.id} className="flex items-center justify-between gap-3 rounded-xl border border-line bg-surface px-4 py-3">
+                    <span className="text-[15px] font-medium">{lang === "bn" ? (BN_SUBJECT[s.name] ?? s.name) : s.name}</span>
+                    {s.questionCount > 0 && <span className="tnum shrink-0 text-xs font-semibold text-muted">{c.syllabusQuestions(s.questionCount)}</span>}
+                  </li>
+                ))}
           </ul>
         </div>
       </section>
@@ -1111,7 +1323,7 @@ export default function Home() {
       {/* Features */}
       <section id="features" data-reveal className="scroll-mt-20 bg-ink text-white">
         <div className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 md:py-24">
-          <p className="text-sm font-semibold text-[#7fd1a6]">{c.featuresTag}</p>
+          <p className="eyebrow text-sm font-semibold text-[#7fd1a6]">{c.featuresTag}</p>
           <h2 className="mt-2 max-w-3xl text-3xl font-bold tracking-tight md:text-5xl">{c.featuresTitle}</h2>
           <div className="mt-10 grid gap-px md:grid-cols-2 lg:grid-cols-4">
             {features.map((f, i) => {
@@ -1128,7 +1340,7 @@ export default function Home() {
           </div>
 
           <div className="mt-14">
-            <p className="text-sm font-semibold text-[#7fd1a6]">{c.previewTag}</p>
+            <p className="eyebrow text-sm font-semibold text-[#7fd1a6]">{c.previewTag}</p>
             <div className="mt-5 grid gap-4 md:grid-cols-3">
               {c.previewCards.map((p, i) => (
                 <div key={p.title} className="rounded-[1.75rem] border border-white/10 bg-white/5 p-3 pb-4">
@@ -1150,7 +1362,7 @@ export default function Home() {
       <section data-reveal aria-label={c.qualityTag} className="border-t border-line bg-paper">
         <div className="mx-auto grid w-full max-w-7xl gap-8 px-4 py-16 sm:px-6 md:grid-cols-[1fr_1.1fr] md:items-center md:py-20">
           <div>
-            <p className="text-sm font-semibold text-moss-deep">{c.qualityTag}</p>
+            <p className="eyebrow text-sm font-semibold text-moss-deep">{c.qualityTag}</p>
             <h2 className="mt-2 max-w-lg text-3xl font-bold tracking-tight md:text-4xl">{c.qualityTitle}</h2>
             <p className="mt-3 max-w-lg text-[15px] leading-relaxed text-ink-soft">{c.qualitySub}</p>
             <p className="mt-4 max-w-lg text-sm text-muted">{c.qualityNote}</p>
@@ -1186,7 +1398,7 @@ export default function Home() {
       {/* How it works */}
       <section id="how" data-reveal className="scroll-mt-20 border-t border-line">
         <div className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 md:py-24">
-          <p className="text-sm font-semibold text-moss-deep">{c.howTag}</p>
+          <p className="eyebrow text-sm font-semibold text-moss-deep">{c.howTag}</p>
           <h2 className="mt-2 max-w-3xl text-3xl font-bold tracking-tight md:text-5xl">{c.howTitle}</h2>
           <ol className="mt-10 grid gap-8 md:grid-cols-3">
             {c.steps.map(([title, body], i) => {
@@ -1214,7 +1426,7 @@ export default function Home() {
       {/* Plans */}
       <section id="plans" data-reveal className="scroll-mt-20 border-t border-line">
         <div className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 md:py-24">
-          <p className="text-sm font-semibold text-moss-deep">{c.plansTag}</p>
+          <p className="eyebrow text-sm font-semibold text-moss-deep">{c.plansTag}</p>
           <h2 className="mt-2 max-w-2xl text-3xl font-bold tracking-tight md:text-5xl">{c.plansTitle}</h2>
           <p className="mt-3 text-ink-soft">{c.plansSub}</p>
           <div className="mt-10 grid gap-4 md:grid-cols-2">
@@ -1305,7 +1517,7 @@ export default function Home() {
       {/* Honest comparison strip */}
       <section data-reveal aria-label={c.vsTag} className="border-t border-line bg-paper">
         <div className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 md:py-20">
-          <p className="text-sm font-semibold text-moss-deep">{c.vsTag}</p>
+          <p className="eyebrow text-sm font-semibold text-moss-deep">{c.vsTag}</p>
           <h2 className="mt-2 max-w-2xl text-3xl font-bold tracking-tight md:text-4xl">{c.vsTitle}</h2>
           <p className="mt-3 max-w-2xl text-ink-soft">{c.vsSub}</p>
           <div className="mt-8 overflow-hidden rounded-card border border-line bg-surface">
@@ -1357,7 +1569,7 @@ export default function Home() {
       {/* Testimonials — honest placeholder */}
       <section id="about" data-reveal className="scroll-mt-20 border-t border-line bg-paper">
         <div className="mx-auto w-full max-w-7xl px-4 py-14 sm:px-6">
-          <p className="text-sm font-semibold text-moss-deep">{c.testimonialsTag}</p>
+          <p className="eyebrow text-sm font-semibold text-moss-deep">{c.testimonialsTag}</p>
           <h2 className="mt-2 max-w-2xl text-2xl font-bold tracking-tight md:text-3xl">{c.testimonialsTitle}</h2>
           <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-ink-soft">
             {c.testimonialsBody}{" "}
@@ -1373,7 +1585,7 @@ export default function Home() {
         <div className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 md:py-24">
           <div className="grid gap-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-16">
             <div className="lg:sticky lg:top-24 lg:self-start">
-              <p className="text-sm font-semibold text-moss-deep">{c.faqTag}</p>
+              <p className="eyebrow text-sm font-semibold text-moss-deep">{c.faqTag}</p>
               <h2 className="mt-2 text-3xl font-bold tracking-tight md:text-5xl">{c.faqTitle}</h2>
               <p className="mt-4 max-w-md text-base leading-relaxed text-ink-soft">{c.faqSub}</p>
               <p className="mt-5 text-sm text-muted">
@@ -1383,24 +1595,32 @@ export default function Home() {
                 </a>
               </p>
             </div>
-            <div className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface shadow-[0_1px_2px_rgba(13,18,16,0.04)]">
-              {c.faqs.map(([q, a]) => (
-                <details key={q} className="group open:bg-paper/60">
-                  <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-5 px-5 py-4 text-left text-base font-semibold leading-snug [&::-webkit-details-marker]:hidden sm:px-6 sm:text-[17px]">
-                    <span className="group-open:text-ink">{q}</span>
-                    <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-muted transition-colors group-hover:border-line-strong group-open:border-ink group-open:bg-ink group-open:text-white">
-                      <ChevronDown className="size-4 transition-transform duration-200 group-open:rotate-180" aria-hidden />
-                    </span>
-                  </summary>
-                  <p className="max-w-3xl px-5 pb-5 text-[15px] leading-relaxed text-ink-soft sm:px-6">{a}</p>
-                </details>
-              ))}
-            </div>
+            <FaqAccordion faqs={c.faqs} />
           </div>
         </div>
       </section>
 
       <InstallSection copy={c} lang={lang} />
+
+      {/* Real usage numbers — shown only once there is actual activity. */}
+      {usage && (usage.mocksTaken > 0 || usage.questionsAnswered > 0) && (
+        <section data-reveal aria-label={lang === "bn" ? "ব্যবহার" : "Usage"} className="border-t border-line bg-surface">
+          <dl className="mx-auto grid w-full max-w-7xl grid-cols-2 gap-px bg-line">
+            <div className="bg-surface px-4 py-6 text-center sm:px-6 md:py-8">
+              <dt className="tnum text-3xl font-bold tracking-tight md:text-4xl">
+                <CountUp value={usage.mocksTaken} lang={lang} />
+              </dt>
+              <dd className="mt-1 text-sm text-muted">{lang === "bn" ? "এখন পর্যন্ত দেওয়া মক" : "Mocks taken so far"}</dd>
+            </div>
+            <div className="bg-surface px-4 py-6 text-center sm:px-6 md:py-8">
+              <dt className="tnum text-3xl font-bold tracking-tight md:text-4xl">
+                <CountUp value={usage.questionsAnswered} lang={lang} />
+              </dt>
+              <dd className="mt-1 text-sm text-muted">{lang === "bn" ? "উত্তর দেওয়া প্রশ্ন" : "Questions answered"}</dd>
+            </div>
+          </dl>
+        </section>
+      )}
 
       {/* Closing CTA */}
       <section data-reveal className="relative overflow-hidden border-t border-line bg-ink text-white">

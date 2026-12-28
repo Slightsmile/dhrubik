@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "./cn";
 
 export type Lang = "bn" | "en";
@@ -35,14 +35,27 @@ export function LangProvider({ children }: { children: React.ReactNode }) {
     return () => window.clearTimeout(id);
   }, []);
 
+  const firstApply = useRef(true);
   useEffect(() => {
     document.documentElement.lang = lang;
+    document.documentElement.dataset.lang = lang;
     if (savedLang === null) return;
     try {
       window.localStorage.setItem(STORAGE_KEY, lang);
     } catch {
       // Ignore blocked storage.
     }
+    // Crossfade the current page without remounting it, so scroll position and
+    // any half-filled form fields are preserved.
+    if (firstApply.current) {
+      firstApply.current = false;
+      return;
+    }
+    document.documentElement.classList.remove("lang-swap");
+    void document.documentElement.offsetWidth;
+    document.documentElement.classList.add("lang-swap");
+    const id = window.setTimeout(() => document.documentElement.classList.remove("lang-swap"), 260);
+    return () => window.clearTimeout(id);
   }, [lang, savedLang]);
 
   const setLang = useCallback((next: Lang) => setSavedLang(next), []);

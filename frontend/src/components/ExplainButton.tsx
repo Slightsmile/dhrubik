@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Sparkles } from "lucide-react";
 import { useAuth } from "@/lib/auth";
@@ -24,6 +24,32 @@ const cacheKey = (questionId: string, selectedOption: Option | null, lang: Expla
  * mnemonic, in English or Bangla. Pro-gated; results are cached on the device
  * per question/choice/language so repeat views never hit the AI service again.
  */
+/** Reveals text like a streamed response; reduced-motion users see it at once. */
+function TypedText({ text, delay = 0 }: { text: string; delay?: number }) {
+  const [shown, setShown] = useState(0);
+  useEffect(() => {
+    let i = 0;
+    let interval = 0;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const id = window.setTimeout(() => setShown(text.length), 0);
+      return () => window.clearTimeout(id);
+    }
+    const start = window.setTimeout(() => {
+      setShown(0);
+      interval = window.setInterval(() => {
+        i += 2;
+        setShown(Math.min(text.length, i));
+        if (i >= text.length) window.clearInterval(interval);
+      }, 16);
+    }, delay);
+    return () => {
+      window.clearTimeout(start);
+      window.clearInterval(interval);
+    };
+  }, [text, delay]);
+  return <span className={shown < text.length ? "typing-cursor" : ""}>{text.slice(0, shown)}</span>;
+}
+
 export function ExplainButton({ questionId, selectedOption }: { questionId: string; selectedOption: Option | null }) {
   const { isPro, isAdmin } = useAuth();
   const [state, setState] = useState<State>({ status: "idle" });
@@ -103,10 +129,12 @@ export function ExplainButton({ questionId, selectedOption }: { questionId: stri
           </div>
         </div>
         <dl className="mt-3 flex flex-col gap-3">
-          {sections.map((s) => (
+          {sections.map((s, i) => (
             <div key={s.title}>
               <dt className="text-xs font-semibold tracking-[0.14em] text-muted">{s.title.toUpperCase()}</dt>
-              <dd className="mt-1 text-[15px] leading-relaxed text-ink">{s.text}</dd>
+              <dd className="mt-1 text-[15px] leading-relaxed text-ink">
+                <TypedText text={s.text} delay={i * 180} />
+              </dd>
             </div>
           ))}
         </dl>

@@ -6,15 +6,16 @@ import { useAuth } from "@/lib/auth";
 import { useRequireUser } from "@/lib/useRequireUser";
 import { Badge, PageLoader, buttonClasses } from "@/components/ui";
 import { Logo } from "@/components/Logo";
+import { useLang } from "@/lib/i18n";
 
 export const ADMIN_TABS = [
-  { id: "overview", label: "Overview" },
-  { id: "questions", label: "Questions" },
-  { id: "subjects", label: "Subjects & topics" },
-  { id: "users", label: "Users" },
-  { id: "subscriptions", label: "Subscriptions" },
-  { id: "results", label: "Results" },
-  { id: "configs", label: "Exam settings" },
+  { id: "overview", label: "Overview", bn: "সারসংক্ষেপ" },
+  { id: "questions", label: "Questions", bn: "প্রশ্ন" },
+  { id: "subjects", label: "Subjects & topics", bn: "বিষয় ও টপিক" },
+  { id: "users", label: "Users", bn: "ব্যবহারকারী" },
+  { id: "subscriptions", label: "Subscriptions", bn: "সাবস্ক্রিপশন" },
+  { id: "results", label: "Results", bn: "ফলাফল" },
+  { id: "configs", label: "Exam settings", bn: "পরীক্ষার সেটিংস" },
 ] as const;
 
 export type AdminTab = (typeof ADMIN_TABS)[number]["id"];
@@ -22,6 +23,7 @@ export type AdminTab = (typeof ADMIN_TABS)[number]["id"];
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const { ready, user } = useRequireUser({ adminOnly: true });
   const { logout } = useAuth();
+  const { lang } = useLang();
 
   if (!ready) return <PageLoader />;
 
@@ -30,7 +32,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       <header className="border-b border-line bg-surface">
         <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-2 px-4 sm:gap-3">
           <div className="flex min-w-0 items-center gap-1.5 sm:gap-3">
-            <Link href="/dashboard" className="flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-paper" aria-label="Back to the app">
+            <Link href="/dashboard" className="flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-paper" aria-label={lang === "bn" ? "অ্যাপে ফিরুন" : "Back to the app"}>
               <ArrowLeft className="size-5" aria-hidden />
             </Link>
             <Logo className="h-6 shrink-0 sm:h-7" />
@@ -38,7 +40,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           </div>
           <div className="flex shrink-0 items-center gap-2">
             <span className="hidden text-sm text-ink-soft sm:inline">{user?.name}</span>
-            <button type="button" onClick={() => void logout()} className={`${buttonClasses("ghost", "sm")} px-2.5`} aria-label="Log out">
+            <button type="button" onClick={() => void logout()} className={`${buttonClasses("ghost", "sm")} px-2.5`} aria-label={lang === "bn" ? "লগ আউট" : "Log out"}>
               <LogOut className="size-4" aria-hidden />
             </button>
           </div>

@@ -10,7 +10,7 @@ import { useAuth } from "@/lib/auth";
 import type { AttemptResult, BreakdownRow, ExamConfigs } from "@/lib/types";
 import { AnswerReviewItem } from "@/components/AnswerReviewItem";
 import { ExplainButton } from "@/components/ExplainButton";
-import { Badge, Button, Card, ErrorState, Modal, PageLoader, buttonClasses } from "@/components/ui";
+import { AnimatedNumber, Badge, Button, Card, ErrorState, Modal, PageLoader, buttonClasses } from "@/components/ui";
 import { useFetch } from "@/lib/useFetch";
 
 // Recharts measures its container, so the charts render in the browser only.
@@ -22,6 +22,31 @@ const OutcomeDonut = dynamic(() => import("@/components/charts").then((m) => m.O
   ssr: false,
   loading: () => <div className="h-44 animate-pulse rounded-xl bg-paper" />,
 });
+
+/** A tiny one-shot confetti burst when a Mistake Vault retry graduates questions. */
+function ConfettiLite() {
+  const colors = ["#0f7b4d", "#7fd1a6", "#a3640f", "#c0122f", "#0d1210"];
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 z-10 h-24 overflow-hidden">
+      {Array.from({ length: 14 }, (_, i) => (
+        <span
+          key={i}
+          className="confetti-piece"
+          style={
+            {
+              left: `${6 + i * 6.5}%`,
+              top: 0,
+              backgroundColor: colors[i % colors.length],
+              animationDelay: `${(i % 5) * 45}ms`,
+              "--dx": `${(i % 2 === 0 ? -1 : 1) * (8 + (i % 4) * 5)}px`,
+              "--rot": `${(i % 2 === 0 ? -1 : 1) * (160 + i * 12)}deg`,
+            } as React.CSSProperties
+          }
+        />
+      ))}
+    </div>
+  );
+}
 
 type Filter = "all" | "wrong" | "skipped" | "correct";
 
@@ -140,23 +165,24 @@ function ResultView({ attemptId }: { attemptId: string }) {
           <h1 className="mt-1 text-3xl font-bold tracking-[-0.03em] md:text-4xl">{formatDate(attempt.submittedAt ?? attempt.startedAt)}</h1>
         </div>
         <div className="flex items-center gap-2">
-          <Badge tone={attempt.passed ? "moss" : "cherry"} className="px-3 py-1 text-sm">
+          <Badge tone={attempt.passed ? "moss" : "cherry"} className="stamp-in px-3 py-1 text-sm">
             {attempt.passed ? "Passed" : "Not passed yet"}
           </Badge>
         </div>
       </header>
 
       {/* Score card */}
-      <Card className="grid overflow-hidden md:grid-cols-5">
+      <Card className="relative grid overflow-hidden md:grid-cols-5">
+        {attempt.mode === "MISTAKE_VAULT" && attempt.correctCount > 0 && <ConfettiLite />}
         <div className="flex flex-col justify-between gap-6 bg-ink p-6 text-white md:col-span-3 md:p-8">
           <div>
             <p className="text-sm text-white/70">Score</p>
             <p className="tnum mt-1 text-5xl font-bold tracking-[-0.04em] sm:text-6xl md:text-7xl">
-              {attempt.score.toFixed(1)}
+              <AnimatedNumber value={attempt.score} immediate format={(n) => n.toFixed(1)} />
               <span className="text-lg font-medium text-white/60 sm:text-2xl"> / {maxScore}</span>
             </p>
             <p className="tnum mt-2 text-lg text-white/80">
-              {attempt.percentage.toFixed(1)}% · pass mark{" "}
+              <AnimatedNumber value={attempt.percentage} immediate format={(n) => n.toFixed(1)} />% · pass mark{" "}
               {marking.passPercentage}%
             </p>
           </div>

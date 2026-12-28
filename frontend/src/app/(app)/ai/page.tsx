@@ -106,7 +106,7 @@ function CoachContent() {
               <p className="text-xs text-muted">accuracy</p>
             </div>
           )}
-          <p className="text-base leading-relaxed text-ink sm:text-lg">{report.summary}</p>
+          <p className="motion-enter text-base leading-relaxed text-ink sm:text-lg">{report.summary}</p>
         </div>
       </Card>
 
@@ -178,16 +178,36 @@ function PlanChecklist({ plan }: { plan: WeaknessReport["studyPlan"] }) {
     return <Card className="mt-3 p-6 text-sm text-muted">No study plan yet — the coach builds one after your first marked exam.</Card>;
   }
 
+  const pct = totalTasks > 0 ? Math.round((doneTasks / totalTasks) * 100) : 0;
+  const circumference = 2 * Math.PI * 16;
+
   return (
     <div className="mt-3 flex flex-col gap-3">
       <div className="flex items-center justify-between gap-3 text-sm">
-        <span className="font-medium text-ink">
-          {doneTasks} of {totalTasks} tasks done
-        </span>
-        <span className="tnum text-muted">{totalTasks > 0 ? Math.round((doneTasks / totalTasks) * 100) : 0}%</span>
+        <div className="flex items-center gap-3">
+          <svg viewBox="0 0 40 40" className="size-11 -rotate-90" role="img" aria-label={`Plan progress ${pct}%`}>
+            <circle cx="20" cy="20" r="16" fill="none" stroke="var(--color-line)" strokeWidth="4" />
+            <circle
+              cx="20"
+              cy="20"
+              r="16"
+              fill="none"
+              stroke="var(--color-moss)"
+              strokeWidth="4"
+              strokeLinecap="round"
+              strokeDasharray={circumference}
+              strokeDashoffset={circumference * (1 - pct / 100)}
+              className="transition-[stroke-dashoffset] duration-500 ease-out"
+            />
+          </svg>
+          <span className="font-medium text-ink">
+            {doneTasks} of {totalTasks} tasks done
+          </span>
+        </div>
+        <span className="tnum text-muted">{pct}%</span>
       </div>
       <div className="h-2 overflow-hidden rounded-full bg-line">
-        <div className="h-full rounded-full bg-moss transition-[width] duration-300" style={{ width: `${totalTasks > 0 ? (doneTasks / totalTasks) * 100 : 0}%` }} />
+        <div className="h-full rounded-full bg-moss transition-[width] duration-500" style={{ width: `${pct}%` }} />
       </div>
       <ol className="mt-1 flex flex-col gap-3">
         {plan.map((d, dayIndex) => {
@@ -225,7 +245,7 @@ function PlanChecklist({ plan }: { plan: WeaknessReport["studyPlan"] }) {
                             ) : (
                               <Circle className="mt-0.5 size-4 shrink-0 text-muted" aria-hidden />
                             )}
-                            <span className={checked ? "text-muted line-through" : ""}>{t}</span>
+                            <span className={`transition-colors ${checked ? "text-muted line-through decoration-moss/60" : ""}`}>{t}</span>
                           </button>
                         </li>
                       );

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { LoaderCircle } from "lucide-react";
 import { cn } from "@/lib/cn";
 
@@ -41,7 +41,7 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 export function Button({ variant = "primary", size = "md", loading = false, className = "", children, disabled, ...rest }: ButtonProps) {
   return (
     <button className={buttonClasses(variant, size, className)} disabled={disabled || loading} {...rest}>
-      {loading && <LoaderCircle className="size-4 animate-spin" aria-hidden />}
+      {loading && <LoaderCircle className="size-4 animate-spin motion-enter" aria-hidden />}
       {children}
     </button>
   );
@@ -100,9 +100,77 @@ export function Spinner({ className = "size-6" }: { className?: string }) {
   return <LoaderCircle className={`animate-spin text-muted ${className}`} aria-label="Loading" />;
 }
 
-/** Soft pulse block used while real page content streams in. */
+/** Shimmering placeholder block used while real page content streams in. */
 export function Skeleton({ className = "" }: { className?: string }) {
-  return <div aria-hidden className={cn("animate-pulse rounded-xl bg-line/70", className)} />;
+  return <div aria-hidden className={cn("skeleton-shimmer rounded-xl", className)} />;
+}
+
+/**
+ * Counts from 0 to `value` on first view (or on mount for `immediate`).
+ * Respects prefers-reduced-motion; `format` handles decimals and numerals.
+ */
+export function AnimatedNumber({
+  value,
+  format = (n) => Math.round(n).toString(),
+  duration = 650,
+  immediate = false,
+  className = "",
+}: {
+  value: number;
+  format?: (n: number) => string;
+  duration?: number;
+  immediate?: boolean;
+  className?: string;
+}) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [shown, setShown] = useState<number | null>(0);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || typeof IntersectionObserver === "undefined") {
+      const id = window.setTimeout(() => setShown(null), 0);
+      return () => window.clearTimeout(id);
+    }
+    let raf = 0;
+    let started = false;
+    const run = () => {
+      if (started) return;
+      started = true;
+      const begin = performance.now();
+      const step = (now: number) => {
+        const p = Math.min(1, (now - begin) / duration);
+        setShown(value * (1 - Math.pow(1 - p, 3)));
+        if (p < 1) raf = requestAnimationFrame(step);
+        else setShown(null);
+      };
+      raf = requestAnimationFrame(step);
+    };
+    if (immediate) {
+      run();
+      return () => cancelAnimationFrame(raf);
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          run();
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.35 },
+    );
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(raf);
+    };
+  }, [value, duration, immediate]);
+
+  return (
+    <span ref={ref} className={className}>
+      {shown === null ? format(value) : format(shown)}
+    </span>
+  );
 }
 
 export function PageLoader({ label = "Loading…" }: { label?: string }) {

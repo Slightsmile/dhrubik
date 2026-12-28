@@ -180,7 +180,7 @@ export default function ProfilePage() {
             <input type="date" className={inputClass(!!errors.examDate)} value={examDate} onChange={(e) => setExamDate(e.target.value)} />
           </Field>
           {message && (
-            <p className={`flex items-center gap-2 text-sm font-medium ${errors.name || errors.targetBcsBatch || errors.examDate ? "text-cherry" : "text-moss"}`}>
+            <p className={`toast-in flex items-center gap-2 text-sm font-medium ${errors.name || errors.targetBcsBatch || errors.examDate ? "text-cherry" : "text-moss"}`}>
               {message}
             </p>
           )}

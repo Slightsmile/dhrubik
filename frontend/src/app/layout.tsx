@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next";
+import { Suspense } from "react";
 import { Inter, Noto_Sans_Bengali } from "next/font/google";
 import { AuthProvider } from "@/lib/auth";
 import { LangProvider } from "@/lib/i18n";
+import { DocumentTitle } from "@/components/DocumentTitle";
 import "./globals.css";
 
 const inter = Inter({
@@ -69,7 +71,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className={`${inter.variable} ${bengali.variable} h-full antialiased`}>
       <body className="flex min-h-dvh flex-col">
         <LangProvider>
-          <AuthProvider>{children}</AuthProvider>
+          <AuthProvider>
+            <Suspense fallback={null}>
+              <DocumentTitle />
+            </Suspense>
+            {children}
+          </AuthProvider>
         </LangProvider>
         {/* Registers the service worker that makes the site installable and receives push.
             Also captures Chrome's one-shot install event before React mounts, since

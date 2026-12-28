@@ -5,9 +5,10 @@ import { api, MODE_LABEL } from "@/lib/api";
 import type { ExamConfigRecord } from "@/lib/adminTypes";
 import { Badge, Button, Card, ErrorState, Field, PageLoader, inputClass } from "@/components/ui";
 import { useFetch } from "@/lib/useFetch";
-import { errorMessage, fieldError, useSubmit } from "./ui";
+import { errorMessage, fieldError, useSubmit, useT } from "./ui";
 
 export function ConfigsPanel() {
+  const t = useT();
   const source = useCallback(() => api.get<{ configs: ExamConfigRecord[] }>("/admin/exam-configs"), []);
   const { data, error, loading, reload } = useFetch(source);
 
@@ -18,9 +19,20 @@ export function ConfigsPanel() {
   return (
     <section className="flex flex-col gap-4">
       <p className="max-w-2xl text-sm text-ink-soft">
-        These values apply to every exam started after you save. Negative marking (<code className="font-mono">marksWrong</code>) and the pass
-        mark are used by the server when marking; <code className="font-mono">freeDailyLimit</code> is how many exams a Free user may start per day
-        in each mode.
+        {t(
+          "সেভ করার পর যে পরীক্ষা শুরু হবে সবগুলোর ক্ষেত্রে এই মানগুলো প্রযোজ্য। নেগেটিভ মার্কিং (",
+          "These values apply to every exam started after you save. Negative marking (",
+        )}
+        <code className="font-mono">marksWrong</code>
+        {t(
+          ") ও পাস মার্ক সার্ভার যাচাইয়ের সময় ব্যবহার করে; ",
+          ") and the pass mark are used by the server when marking; ",
+        )}
+        <code className="font-mono">freeDailyLimit</code>
+        {t(
+          " হলো ফ্রি ব্যবহারকারী প্রতিদিন প্রতি মোডে কতটি পরীক্ষা শুরু করতে পারবে।",
+          " is how many exams a Free user may start per day in each mode.",
+        )}
       </p>
       {data.configs.map((c) => (
         <ConfigForm key={c.id} config={c} onSaved={() => void reload()} />
@@ -30,6 +42,7 @@ export function ConfigsPanel() {
 }
 
 function ConfigForm({ config, onSaved }: { config: ExamConfigRecord; onSaved: () => void }) {
+  const t = useT();
   const [form, setForm] = useState({
     questionCount: config.questionCount,
     durationMinutes: config.durationMinutes,
@@ -46,18 +59,18 @@ function ConfigForm({ config, onSaved }: { config: ExamConfigRecord; onSaved: ()
   const err = (field: keyof typeof form) => fieldError(error, field);
 
   const fields: { key: keyof typeof form; label: string; hint: string }[] = [
-    { key: "questionCount", label: "Questions", hint: "How many MCQs are drawn" },
-    { key: "durationMinutes", label: "Duration (minutes)", hint: "Server-side clock" },
-    { key: "marksCorrect", label: "Marks per correct answer", hint: "e.g. 1" },
-    { key: "marksWrong", label: "Marks per wrong answer", hint: "Negative for negative marking, e.g. −0.5" },
-    { key: "passPercentage", label: "Pass mark (%)", hint: "0–100" },
-    { key: "freeDailyLimit", label: "Free daily limit", hint: "Exams per day for Free users" },
+    { key: "questionCount", label: t("প্রশ্ন", "Questions"), hint: t("কতটি MCQ নির্বাচন করা হবে", "How many MCQs are drawn") },
+    { key: "durationMinutes", label: t("সময় (মিনিট)", "Duration (minutes)"), hint: t("সার্ভার-সাইড ঘড়ি", "Server-side clock") },
+    { key: "marksCorrect", label: t("সঠিক উত্তরের নম্বর", "Marks per correct answer"), hint: t("যেমন ১", "e.g. 1") },
+    { key: "marksWrong", label: t("ভুল উত্তরের নম্বর", "Marks per wrong answer"), hint: t("নেগেটিভ মার্কিংয়ের জন্য ঋণাত্মক, যেমন −০.৫", "Negative for negative marking, e.g. −0.5") },
+    { key: "passPercentage", label: t("পাস মার্ক (%)", "Pass mark (%)"), hint: "0–100" },
+    { key: "freeDailyLimit", label: t("ফ্রি দৈনিক সীমা", "Free daily limit"), hint: t("ফ্রি ব্যবহারকারীর জন্য প্রতিদিনের পরীক্ষা", "Exams per day for Free users") },
   ];
 
   return (
     <Card className="p-5 md:p-6">
       <div className="flex items-center gap-3">
-        <Badge tone={config.mode === "FULL_MOCK" ? "moss" : "neutral"}>{config.mode === "FULL_MOCK" ? "Full length" : "Short session"}</Badge>
+        <Badge tone={config.mode === "FULL_MOCK" ? "moss" : "neutral"}>{config.mode === "FULL_MOCK" ? t("পূর্ণ দৈর্ঘ্য", "Full length") : t("ছোট সেশন", "Short session")}</Badge>
         <h2 className="text-xl font-semibold tracking-tight">{MODE_LABEL[config.mode]}</h2>
       </div>
 
@@ -87,9 +100,9 @@ function ConfigForm({ config, onSaved }: { config: ExamConfigRecord; onSaved: ()
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <Button type="submit" loading={busy} disabled={!dirty && !saved}>
-            Save changes
+            {t("পরিবর্তন সেভ করুন", "Save changes")}
           </Button>
-          {saved && !dirty && <span className="text-sm font-medium text-moss">Saved</span>}
+          {saved && !dirty && <span className="text-sm font-medium text-moss">{t("সেভ হয়েছে", "Saved")}</span>}
           {/* Field-level validation shows under each input; anything else shows here. */}
           {Boolean(error) && errorMessage(error) !== "Validation failed" && <span className="text-sm text-cherry">{errorMessage(error)}</span>}
         </div>

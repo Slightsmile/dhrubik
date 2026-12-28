@@ -65,6 +65,15 @@ export default function LoginPage() {
     if (status === "authed") router.replace("/dashboard");
   }, [status, router]);
 
+  // Always start with empty fields when the login screen opens after logout.
+  useEffect(() => {
+    const id = window.setTimeout(() => {
+      setPassword("");
+      setShowPassword(false);
+    }, 0);
+    return () => window.clearTimeout(id);
+  }, []);
+
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setErrors({});

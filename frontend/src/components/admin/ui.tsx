@@ -6,6 +6,13 @@ import { ApiError } from "@/lib/api";
 import type { Page } from "@/lib/adminTypes";
 import { Button, inputClass } from "@/components/ui";
 import { cn } from "@/lib/cn";
+import { useLang } from "@/lib/i18n";
+
+/** Picks the Bangla or English variant based on the site language. */
+export function useT() {
+  const { lang } = useLang();
+  return (bn: string, en: string) => (lang === "bn" ? bn : en);
+}
 
 export function DataTable({ head, children }: { head: string[]; children: React.ReactNode }) {
   return (
@@ -48,16 +55,17 @@ export function SearchInput({ value, onChange, placeholder }: { value: string; o
 
 /** Previous / Next pager driven by the API's page metadata. */
 export function Pager({ page, onChange }: { page: Page<unknown>; onChange: (page: number) => void }) {
+  const t = useT();
   return (
     <div className="flex items-center justify-between gap-3 text-sm text-muted">
       <span className="tnum">
-        {page.total} record{page.total === 1 ? "" : "s"} · page {page.page} of {page.pages}
+        {t(`${page.total}টি রেকর্ড`, `${page.total} record${page.total === 1 ? "" : "s"}`)} · {t(`পৃষ্ঠা ${page.page} / ${page.pages}`, `page ${page.page} of ${page.pages}`)}
       </span>
       <div className="flex gap-2">
-        <Button variant="secondary" size="sm" disabled={page.page <= 1} onClick={() => onChange(page.page - 1)} aria-label="Previous page">
+        <Button variant="secondary" size="sm" disabled={page.page <= 1} onClick={() => onChange(page.page - 1)} aria-label={t("আগের পৃষ্ঠা", "Previous page")}>
           <ChevronLeft className="size-4" aria-hidden />
         </Button>
-        <Button variant="secondary" size="sm" disabled={page.page >= page.pages} onClick={() => onChange(page.page + 1)} aria-label="Next page">
+        <Button variant="secondary" size="sm" disabled={page.page >= page.pages} onClick={() => onChange(page.page + 1)} aria-label={t("পরের পৃষ্ঠা", "Next page")}>
           <ChevronRight className="size-4" aria-hidden />
         </Button>
       </div>

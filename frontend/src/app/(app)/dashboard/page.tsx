@@ -11,6 +11,7 @@ import { PRO_PRICE_LABEL } from "@/lib/pricing";
 import { Badge, Button, Card, PageLoader, buttonClasses } from "@/components/ui";
 import { InstallAppCard } from "@/components/InstallAppCard";
 import { useFetch } from "@/lib/useFetch";
+import { useLang } from "@/lib/i18n";
 
 function resetTime(iso: string) {
   return new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Dhaka" });
@@ -77,18 +78,30 @@ interface DashboardData {
 
 export default function DashboardPage() {
   const { user, plan, isPro } = useAuth();
+  const { lang } = useLang();
   const router = useRouter();
   const [starting, setStarting] = useState<ConfigMode | null>(null);
   const [startStep, setStartStep] = useState(0);
   const [notice, setNotice] = useState<{ mode: ConfigMode; text: string } | null>(null);
   const [preselected, setPreselected] = useState<ConfigMode | null>(null);
+  const [examDays, setExamDays] = useState<number | null>(null);
+
+  // Countdown to the target exam date, computed after mount so the render stays pure.
+  useEffect(() => {
+    if (!user?.examDate) {
+      const clear = window.setTimeout(() => setExamDays(null), 0);
+      return () => window.clearTimeout(clear);
+    }
+    const id = window.setTimeout(() => {
+      const end = new Date(new Date(user.examDate as string).setHours(23, 59, 59, 999)).getTime();
+      setExamDays(Math.ceil((end - Date.now()) / 86_400_000));
+    }, 0);
+    return () => window.clearTimeout(id);
+  }, [user?.examDate]);
 
   // Starting an attempt can take several seconds; tell the student what is happening.
   useEffect(() => {
-    if (!starting) {
-      setStartStep(0);
-      return;
-    }
+    if (!starting) return;
     const id = setInterval(() => setStartStep((s) => Math.min(s + 1, 2)), 1800);
     return () => clearInterval(id);
   }, [starting]);
@@ -120,6 +133,7 @@ export default function DashboardPage() {
   const { data, error, loading, reload } = useFetch(source);
 
   async function start(mode: ConfigMode) {
+    setStartStep(0);
     setStarting(mode);
     setNotice(null);
     try {
@@ -166,6 +180,24 @@ export default function DashboardPage() {
         </p>
       </header>
 
+      {examDays !== null && examDays >= 0 && (
+        <Card className="flex flex-wrap items-center justify-between gap-3 border-moss/25 bg-moss-soft p-5">
+          <div>
+            <p className="text-sm font-semibold text-moss-deep">
+              {lang === "bn" ? "আপনার পরীক্ষা" : "Your exam"}
+              {user?.targetBcsBatch ? ` · ${user.targetBcsBatch}` : ""}
+            </p>
+            <p className="mt-1 text-2xl font-bold tracking-tight text-ink">
+              {lang === "bn" ? `পরীক্ষার আর ${examDays} দিন` : `${examDays} day${examDays === 1 ? "" : "s"} to go`}
+            </p>
+            <p className="mt-1 text-sm text-ink-soft">
+              {lang === "bn" ? "প্রতিদিন একটি মক দিয়ে প্রস্তুতি এগিয়ে নিন।" : "Keep the momentum with one mock a day."}
+            </p>
+          </div>
+          <Target className="size-8 shrink-0 text-moss-deep" aria-hidden />
+        </Card>
+      )}
+
       {resumeAttempt && (
         <Card className="flex flex-col gap-4 border-amber/30 bg-amber-soft p-5 sm:flex-row sm:items-center sm:justify-between">
           <div>
@@ -183,10 +215,13 @@ export default function DashboardPage() {
       )}
 
       {/* Today at a glance */}
-      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-label="Today at a glance">
+      <section className="motion-stagger grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-label="Today at a glance">
         <Card className="motion-card p-4">
           <p className="flex items-center gap-2 text-xs font-semibold tracking-wide text-muted uppercase">
-            <Flame className="size-4 text-amber" aria-hidden /> Streak
+            <span className="logo-pulse flex">
+              <Flame className="size-4 text-amber" aria-hidden />
+            </span>{" "}
+            Streak
           </p>
           <p className="tnum mt-2 text-3xl font-bold tracking-tight">{streak}</p>
           <p className="text-sm text-muted">{streak === 1 ? "day in a row" : "days in a row"}</p>
@@ -250,7 +285,7 @@ export default function DashboardPage() {
       )}
 
       {notice && (
-        <Card className="flex flex-col gap-3 border-amber/30 bg-amber-soft p-5 sm:flex-row sm:items-center sm:justify-between">
+        <Card className="toast-in flex flex-col gap-3 border-amber/30 bg-amber-soft p-5 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm font-medium text-amber">{notice.text}</p>
           {!isPro && (
             <Link href="/upgrade" className={buttonClasses("secondary", "sm", "shrink-0 bg-surface whitespace-nowrap")}>
@@ -260,7 +295,7 @@ export default function DashboardPage() {
         </Card>
       )}
 
-      <section className="grid gap-4 md:grid-cols-2" aria-label="Exam modes">
+      <section className="motion-stagger grid gap-4 md:grid-cols-2" aria-label="Exam modes">
         {configs?.configs.map((cfg) => {
           const resume = cfg.inProgressId;
           const blocked = !isPro && cfg.usedToday >= cfg.freeDailyLimit && !resume;

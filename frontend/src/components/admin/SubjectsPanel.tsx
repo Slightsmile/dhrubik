@@ -6,9 +6,10 @@ import { api } from "@/lib/api";
 import type { AdminSubject } from "@/lib/adminTypes";
 import { Badge, Button, Card, ErrorState, PageLoader, inputClass } from "@/components/ui";
 import { useFetch } from "@/lib/useFetch";
-import { errorMessage, fieldError, useSubmit } from "./ui";
+import { errorMessage, fieldError, useSubmit, useT } from "./ui";
 
 export function SubjectsPanel() {
+  const t = useT();
   const source = useCallback(() => api.get<{ subjects: AdminSubject[] }>("/admin/subjects"), []);
   const { data, error, loading, reload } = useFetch(source);
   const [creating, setCreating] = useState(false);
@@ -21,19 +22,19 @@ export function SubjectsPanel() {
     <section className="flex flex-col gap-4">
       <div className="flex items-center justify-between gap-3">
         <p className="text-sm text-muted">
-          {data.subjects.length} subjects · {data.subjects.reduce((n, s) => n + s.topics.length, 0)} topics
+          {t(`${data.subjects.length}টি বিষয় · ${data.subjects.reduce((n, s) => n + s.topics.length, 0)}টি টপিক`, `${data.subjects.length} subjects · ${data.subjects.reduce((n, s) => n + s.topics.length, 0)} topics`)}
         </p>
         <Button onClick={() => setCreating((v) => !v)}>
-          <Plus className="size-4" aria-hidden /> New subject
+          <Plus className="size-4" aria-hidden /> {t("নতুন বিষয়", "New subject")}
         </Button>
       </div>
 
       {creating && (
         <Card className="p-4">
           <NameForm
-            label="New subject name"
-            placeholder="e.g. Bangladesh Economy"
-            submitLabel="Add subject"
+            label={t("নতুন বিষয়ের নাম", "New subject name")}
+            placeholder={t("যেমন: বাংলাদেশের অর্থনীতি", "e.g. Bangladesh Economy")}
+            submitLabel={t("বিষয় যোগ করুন", "Add subject")}
             onSubmit={async (name) => {
               await api.post("/admin/subjects", { name });
             }}
@@ -57,6 +58,7 @@ export function SubjectsPanel() {
 }
 
 function SubjectCard({ subject, onChanged }: { subject: AdminSubject; onChanged: () => void }) {
+  const t = useT();
   const [renaming, setRenaming] = useState(false);
   const [addingTopic, setAddingTopic] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -68,14 +70,14 @@ function SubjectCard({ subject, onChanged }: { subject: AdminSubject; onChanged:
         <div className="min-w-0">
           <h3 className="truncate text-lg font-semibold tracking-tight">{subject.name}</h3>
           <p className="text-sm text-muted">
-            {subject.questionCount} question{subject.questionCount === 1 ? "" : "s"} · {subject.topics.length} topic{subject.topics.length === 1 ? "" : "s"}
+            {t(`${subject.questionCount}টি প্রশ্ন · ${subject.topics.length}টি টপিক`, `${subject.questionCount} question${subject.questionCount === 1 ? "" : "s"} · ${subject.topics.length} topic${subject.topics.length === 1 ? "" : "s"}`)}
           </p>
         </div>
         <span className="flex shrink-0 gap-1">
-          <button type="button" onClick={() => setRenaming((v) => !v)} className="flex size-11 items-center justify-center rounded-full hover:bg-line" aria-label={`Rename ${subject.name}`}>
+          <button type="button" onClick={() => setRenaming((v) => !v)} className="flex size-11 items-center justify-center rounded-full hover:bg-line" aria-label={t(`${subject.name} নাম বদলান`, `Rename ${subject.name}`)}>
             <Pencil className="size-4" aria-hidden />
           </button>
-          <button type="button" onClick={() => setConfirmDelete(true)} className="flex size-11 items-center justify-center rounded-full text-cherry hover:bg-cherry-soft" aria-label={`Delete ${subject.name}`}>
+          <button type="button" onClick={() => setConfirmDelete(true)} className="flex size-11 items-center justify-center rounded-full text-cherry hover:bg-cherry-soft" aria-label={t(`${subject.name} মুছুন`, `Delete ${subject.name}`)}>
             <Trash2 className="size-4" aria-hidden />
           </button>
         </span>
@@ -84,9 +86,9 @@ function SubjectCard({ subject, onChanged }: { subject: AdminSubject; onChanged:
       {renaming && (
         <div className="mt-3">
           <NameForm
-            label={`Rename ${subject.name}`}
+            label={t(`${subject.name} নাম বদলান`, `Rename ${subject.name}`)}
             initialValue={subject.name}
-            submitLabel="Save"
+            submitLabel={t("সেভ করুন", "Save")}
             onCancel={() => setRenaming(false)}
             onSubmit={async (name) => {
               await api.put(`/admin/subjects/${subject.id}`, { name });
@@ -106,7 +108,7 @@ function SubjectCard({ subject, onChanged }: { subject: AdminSubject; onChanged:
         {!addingTopic && (
           <li>
             <button type="button" onClick={() => setAddingTopic(true)} className="flex min-h-11 items-center gap-1 rounded-full border border-dashed border-line-strong px-3 text-sm font-medium text-muted hover:border-ink hover:text-ink">
-              <Plus className="size-3.5" aria-hidden /> Add topic
+              <Plus className="size-3.5" aria-hidden /> {t("টপিক যোগ করুন", "Add topic")}
             </button>
           </li>
         )}
@@ -115,9 +117,9 @@ function SubjectCard({ subject, onChanged }: { subject: AdminSubject; onChanged:
       {addingTopic && (
         <div className="mt-3">
           <NameForm
-            label="New topic"
-            placeholder="e.g. Constitution"
-            submitLabel="Add topic"
+            label={t("নতুন টপিক", "New topic")}
+            placeholder={t("যেমন: সংবিধান", "e.g. Constitution")}
+            submitLabel={t("টপিক যোগ করুন", "Add topic")}
             onCancel={() => setAddingTopic(false)}
             onSubmit={async (name) => {
               await api.post("/admin/topics", { subjectId: subject.id, name });
@@ -132,8 +134,8 @@ function SubjectCard({ subject, onChanged }: { subject: AdminSubject; onChanged:
 
       {confirmDelete && (
         <div className="mt-3 rounded-xl border border-cherry/30 bg-cherry-soft p-4">
-          <p className="text-sm font-medium text-cherry">Delete “{subject.name}”?</p>
-          <p className="mt-1 text-sm text-ink-soft">Only possible once it has no questions and no topics.</p>
+          <p className="text-sm font-medium text-cherry">“{subject.name}” {t("মুছে ফেলবেন?", "delete?")}</p>
+          <p className="mt-1 text-sm text-ink-soft">{t("তখনই সম্ভব যখন এতে কোনো প্রশ্ন বা টপিক নেই।", "Only possible once it has no questions and no topics.")}</p>
           {Boolean(error) && <p className="mt-2 text-sm text-cherry">{errorMessage(error)}</p>}
           <div className="mt-3 flex gap-2">
             <Button
@@ -143,7 +145,7 @@ function SubjectCard({ subject, onChanged }: { subject: AdminSubject; onChanged:
                 setConfirmDelete(false);
               }}
             >
-              Cancel
+              {t("বাতিল", "Cancel")}
             </Button>
             <Button
               variant="danger"
@@ -157,7 +159,7 @@ function SubjectCard({ subject, onChanged }: { subject: AdminSubject; onChanged:
                 })
               }
             >
-              Delete subject
+              {t("বিষয় মুছুন", "Delete subject")}
             </Button>
           </div>
         </div>
@@ -167,6 +169,7 @@ function SubjectCard({ subject, onChanged }: { subject: AdminSubject; onChanged:
 }
 
 function TopicChip({ topic, subjectId, onChanged }: { topic: AdminSubject["topics"][number]; subjectId: string; onChanged: () => void }) {
+  const t = useT();
   const [editing, setEditing] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const { busy, error, run } = useSubmit();
@@ -175,9 +178,9 @@ function TopicChip({ topic, subjectId, onChanged }: { topic: AdminSubject["topic
     return (
       <li className="w-full">
         <NameForm
-          label={`Rename ${topic.name}`}
+          label={t(`${topic.name} নাম বদলান`, `Rename ${topic.name}`)}
           initialValue={topic.name}
-          submitLabel="Save"
+          submitLabel={t("সেভ করুন", "Save")}
           onCancel={() => setEditing(false)}
           onSubmit={async (name) => {
             await api.put(`/admin/topics/${topic.id}`, { subjectId, name });
@@ -197,21 +200,21 @@ function TopicChip({ topic, subjectId, onChanged }: { topic: AdminSubject["topic
       <Badge tone="neutral" className="px-2 py-0">
         {topic.questionCount}
       </Badge>
-      <button type="button" onClick={() => setEditing(true)} className="flex size-11 items-center justify-center rounded-full hover:bg-line" aria-label={`Rename topic ${topic.name}`}>
+      <button type="button" onClick={() => setEditing(true)} className="flex size-11 items-center justify-center rounded-full hover:bg-line" aria-label={t(`${topic.name} টপিকের নাম বদলান`, `Rename topic ${topic.name}`)}>
         <Pencil className="size-3.5" aria-hidden />
       </button>
-      <button type="button" onClick={() => setConfirmDelete(true)} className="flex size-11 items-center justify-center rounded-full text-cherry hover:bg-cherry-soft" aria-label={`Delete topic ${topic.name}`}>
+      <button type="button" onClick={() => setConfirmDelete(true)} className="flex size-11 items-center justify-center rounded-full text-cherry hover:bg-cherry-soft" aria-label={t(`${topic.name} টপিক মুছুন`, `Delete topic ${topic.name}`)}>
         <Trash2 className="size-3.5" aria-hidden />
       </button>
       {confirmDelete && (
         <span className="absolute inset-x-0 top-full z-10 mt-1 flex flex-col gap-2 rounded-xl border border-line bg-surface p-3 shadow-lg">
           <span className="text-sm">
-            Delete “{topic.name}”? Only possible once it has no questions.
+            {t(`“${topic.name}” মুছে ফেলবেন? তখনই সম্ভব যখন এতে কোনো প্রশ্ন নেই।`, `Delete “${topic.name}”? Only possible once it has no questions.`)}
           </span>
           {Boolean(error) && <span className="text-sm text-cherry">{errorMessage(error)}</span>}
           <span className="flex gap-2">
             <Button variant="secondary" size="sm" onClick={() => setConfirmDelete(false)}>
-              Cancel
+              {t("বাতিল", "Cancel")}
             </Button>
             <Button
               variant="danger"
@@ -225,7 +228,7 @@ function TopicChip({ topic, subjectId, onChanged }: { topic: AdminSubject["topic
                 })
               }
             >
-              Delete
+              {t("মুছুন", "Delete")}
             </Button>
           </span>
         </span>
@@ -252,6 +255,7 @@ function NameForm({
   onSubmit: (name: string) => Promise<void>;
   onDone: () => void;
 }) {
+  const t = useT();
   const [name, setName] = useState(initialValue);
   const { busy, error, run } = useSubmit();
 
@@ -277,7 +281,7 @@ function NameForm({
       </Button>
       {onCancel && (
         <Button type="button" variant="secondary" onClick={onCancel}>
-          Cancel
+          {t("বাতিল", "Cancel")}
         </Button>
       )}
     </form>

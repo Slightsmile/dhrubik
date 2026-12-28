@@ -13,6 +13,7 @@ import mistakeVaultRoutes from "./routes/mistakeVault";
 import notificationRoutes from "./routes/notifications";
 import profileRoutes from "./routes/profile";
 import questionRoutes from "./routes/questions";
+import statsRoutes from "./routes/stats";
 import subscriptionRoutes from "./routes/subscription";
 
 export function createApp() {
@@ -43,6 +44,7 @@ export function createApp() {
   app.use("/api/profile", profileRoutes);
   app.use("/api/subscription", subscriptionRoutes);
   app.use("/api/questions", questionRoutes);
+  app.use("/api/stats", statsRoutes);
   app.use("/api/exams", examRoutes);
   app.use("/api/mistake-vault", mistakeVaultRoutes);
   app.use("/api/notifications", notificationRoutes);

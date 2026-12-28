@@ -134,10 +134,18 @@ body {
   transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 240ms ease, border-color 240ms ease;
 }
 
+.icon-pop {
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .motion-card:hover {
     transform: translateY(-3px);
     box-shadow: 0 18px 40px -24px rgba(13, 18, 16, 0.35);
+  }
+
+  .motion-card:hover .icon-pop {
+    transform: scale(1.08) rotate(-4deg);
   }
 }
 
@@ -213,6 +221,316 @@ body {
     14px 18px;
 }
 
+/* ── v2 motion polish ──────────────────────────────────────────────────────── */
+
+/* Skeleton shimmer: a soft highlight sweeps across the placeholder. */
+@keyframes shimmer-sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+.skeleton-shimmer {
+  position: relative;
+  overflow: hidden;
+  background-color: color-mix(in srgb, var(--color-line) 70%, transparent);
+}
+
+.skeleton-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.7), transparent);
+  animation: shimmer-sweep 1.5s ease-in-out infinite;
+}
+
+/* Gentle crossfade when the language changes — no remount, fields and scroll stay put. */
+@keyframes lang-fade {
+  from {
+    opacity: 0.62;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+html.lang-swap body {
+  animation: lang-fade 220ms ease-out;
+}
+
+/* Star motif: slow breathing pulse on the logo lockup. */
+@keyframes star-pulse {
+  0%,
+  100% {
+    opacity: 0.92;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.035);
+  }
+}
+
+.logo-pulse {
+  display: inline-flex;
+  transform-origin: center;
+  animation: star-pulse 4.5s ease-in-out infinite;
+}
+
+/* Section eyebrows: a short rule grows out before the label on reveal. */
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.eyebrow::before {
+  content: "";
+  display: block;
+  width: 1.5rem;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.55;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 460ms cubic-bezier(0.22, 1, 0.36, 1) 100ms;
+}
+
+.motion-reveal.is-visible .eyebrow::before,
+.eyebrow.is-visible::before {
+  transform: scaleX(1);
+}
+
+/* FAQ accordion: grid rows animate 0fr → 1fr with an ease-out curve. */
+.faq-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.faq-panel[data-open="true"] {
+  grid-template-rows: 1fr;
+}
+
+.faq-panel > div {
+  overflow: hidden;
+}
+
+/* Staggered entrance for groups of cards. `backwards` keeps hover transforms free afterwards. */
+.motion-stagger > * {
+  animation: motion-enter 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.motion-stagger > *:nth-child(2) {
+  animation-delay: 60ms;
+}
+.motion-stagger > *:nth-child(3) {
+  animation-delay: 120ms;
+}
+.motion-stagger > *:nth-child(4) {
+  animation-delay: 180ms;
+}
+.motion-stagger > *:nth-child(5) {
+  animation-delay: 240ms;
+}
+.motion-stagger > *:nth-child(6) {
+  animation-delay: 300ms;
+}
+
+/* Page transition template (enter-only). */
+.page-enter {
+  animation: motion-enter 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Exam timer: amber under 5 minutes, cherry and softly pulsing under 1 minute. */
+@keyframes timer-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.045);
+    opacity: 0.82;
+  }
+}
+
+.timer-critical {
+  animation: timer-pulse 1s ease-in-out infinite;
+}
+
+/* Mark-for-review flag flip. */
+@keyframes flag-flip {
+  0% {
+    transform: rotateY(0deg);
+  }
+  50% {
+    transform: rotateY(90deg);
+  }
+  100% {
+    transform: rotateY(180deg);
+  }
+}
+
+.flag-flip {
+  animation: flag-flip 260ms ease-out;
+}
+
+/* Palette cell pop when an answer is recorded. */
+@keyframes palette-answer-pop {
+  0% {
+    transform: scale(0.86);
+  }
+  60% {
+    transform: scale(1.08);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.palette-pop {
+  animation: palette-answer-pop 220ms ease-out;
+}
+
+/* Results: pass/fail stamp, subtle wrong-answer shake, confetti-lite. */
+@keyframes stamp-in {
+  0% {
+    opacity: 0;
+    transform: scale(1.6) rotate(-6deg);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(0.94) rotate(-2deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+.stamp-in {
+  animation: stamp-in 440ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes shake-once {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-3px);
+  }
+  40% {
+    transform: translateX(3px);
+  }
+  60% {
+    transform: translateX(-2px);
+  }
+  80% {
+    transform: translateX(2px);
+  }
+}
+
+.shake-once {
+  animation: shake-once 360ms ease-in-out both;
+}
+
+@keyframes confetti-fall {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -8px, 0) rotate(0deg);
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--dx, 0px), 92px, 0) rotate(var(--rot, 240deg));
+  }
+}
+
+.confetti-piece {
+  position: absolute;
+  width: 6px;
+  height: 10px;
+  border-radius: 2px;
+  animation: confetti-fall 950ms ease-out both;
+}
+
+/* AI explanation typing caret. */
+@keyframes typing-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
+}
+
+.typing-cursor::after {
+  content: "▍";
+  margin-left: 1px;
+  color: var(--color-moss-deep);
+  animation: typing-blink 900ms step-end infinite;
+}
+
+/* Admin: tab pill slides, table rows fade in softly. */
+.admin-pill {
+  transition:
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    width 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes row-fade {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.admin-row {
+  animation: row-fade 260ms ease-out backwards;
+}
+
+.admin-row:nth-child(2) {
+  animation-delay: 30ms;
+}
+.admin-row:nth-child(3) {
+  animation-delay: 60ms;
+}
+.admin-row:nth-child(4) {
+  animation-delay: 90ms;
+}
+.admin-row:nth-child(5) {
+  animation-delay: 120ms;
+}
+
+/* Toast-like slide-in used for inline notices. */
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.toast-in {
+  animation: toast-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 /* Respect users who prefer less motion. */
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -228,6 +546,23 @@ body {
   .motion-reveal {
     opacity: 1;
     transform: none;
+  }
+
+  .motion-stagger > *,
+  .page-enter,
+  .stamp-in,
+  .shake-once,
+  .confetti-piece,
+  .timer-critical,
+  .logo-pulse,
+  .flag-flip,
+  .palette-pop,
+  .typing-cursor::after {
+    animation: none !important;
+  }
+
+  .confetti-piece {
+    display: none !important;
   }
 }
 
