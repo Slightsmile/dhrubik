@@ -4,6 +4,7 @@ import { Inter, Noto_Sans_Bengali } from "next/font/google";
 import { AuthProvider } from "@/lib/auth";
 import { LangProvider } from "@/lib/i18n";
 import { DocumentTitle } from "@/components/DocumentTitle";
+import { LogoLoader } from "@/components/LogoLoader";
 import "./globals.css";
 
 const inter = Inter({
@@ -75,6 +76,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <Suspense fallback={null}>
               <DocumentTitle />
             </Suspense>
+            <LogoLoader variant="overlay" />
             {children}
           </AuthProvider>
         </LangProvider>

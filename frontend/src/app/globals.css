@@ -281,6 +281,99 @@ html.lang-swap body {
   animation: star-pulse 4.5s ease-in-out infinite;
 }
 
+/* ── Logo loader ─────────────────────────────────────────────────────────────
+   The mark wipes in diagonally from the bottom-left corner to the top-right,
+   then a soft sheen crosses the logo in the same direction while loading. */
+@property --logo-reveal {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+
+@keyframes logo-wipe {
+  from {
+    --logo-reveal: 0%;
+  }
+  to {
+    --logo-reveal: 112%;
+  }
+}
+
+@keyframes logo-sheen {
+  0% {
+    background-position: 0% 100%;
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  82% {
+    opacity: 1;
+  }
+  100% {
+    background-position: 100% 0%;
+    opacity: 0;
+  }
+}
+
+.logo-loader {
+  position: relative;
+  display: inline-flex;
+}
+
+.logo-loader-md .logo-loader-mark {
+  height: 3rem;
+  width: auto;
+}
+
+.logo-loader-lg .logo-loader-mark {
+  height: 3.25rem;
+  width: auto;
+}
+
+.logo-loader-mark {
+  display: block;
+  --logo-reveal: 0%;
+  -webkit-mask-image: linear-gradient(45deg, #000 calc(var(--logo-reveal) - 10%), transparent calc(var(--logo-reveal) + 10%));
+  mask-image: linear-gradient(45deg, #000 calc(var(--logo-reveal) - 10%), transparent calc(var(--logo-reveal) + 10%));
+  animation: logo-wipe 850ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.logo-loader-sheen {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(45deg, transparent 36%, rgba(255, 255, 255, 0.85) 50%, transparent 64%);
+  background-size: 300% 300%;
+  background-position: 0% 100%;
+  -webkit-mask-image: var(--logo-asset);
+  mask-image: var(--logo-asset);
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  animation: logo-sheen 1.5s ease-in-out 600ms infinite;
+}
+
+.logo-preloader {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-paper);
+  transition: opacity 380ms cubic-bezier(0.22, 1, 0.36, 1), visibility 380ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.logo-preloader.is-leaving {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
 /* Section eyebrows: a short rule grows out before the label on reveal. */
 .eyebrow {
   display: inline-flex;
@@ -757,6 +850,8 @@ html.lang-swap body {
   .confetti-piece,
   .timer-critical,
   .logo-pulse,
+  .logo-loader-mark,
+  .logo-loader-sheen,
   .flag-flip,
   .palette-pop,
   .typing-cursor::after,
@@ -766,6 +861,11 @@ html.lang-swap body {
   .constellation::after,
   .live-dot::after {
     animation: none !important;
+  }
+
+  /* No wipe or splash for motion-sensitive users — the page is immediately usable. */
+  .logo-preloader {
+    display: none !important;
   }
 
   .confetti-piece {

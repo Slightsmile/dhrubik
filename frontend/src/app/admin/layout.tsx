@@ -3,8 +3,9 @@
 import { LogOut } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { useRequireUser } from "@/lib/useRequireUser";
-import { Badge, PageLoader, buttonClasses } from "@/components/ui";
+import { Badge, buttonClasses } from "@/components/ui";
 import { Logo } from "@/components/Logo";
+import { LogoLoader } from "@/components/LogoLoader";
 import { useLang } from "@/lib/i18n";
 
 export const ADMIN_TABS = [
@@ -24,7 +25,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const { logout } = useAuth();
   const { lang } = useLang();
 
-  if (!ready) return <PageLoader />;
+  if (!ready) return <LogoLoader label="Loading the admin dashboard…" />;
 
   return (
     <div className="min-h-dvh">
