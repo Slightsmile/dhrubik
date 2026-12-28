@@ -4,6 +4,7 @@ import { currentUser, requireAuth } from "../middleware/auth";
 import { validate, validated } from "../middleware/validate";
 import { abandonExam, beginExam, getExamConfigs, getExamSession, listAttempts, saveAnswer, startExam } from "../services/exam";
 import { getResult, submitExam } from "../services/results";
+import { getPlanState } from "../services/subscription";
 
 const router = Router();
 
@@ -57,7 +58,11 @@ router.post("/:attemptId/submit", validate({ params: attemptIdSchema }), async (
 
 router.get("/:attemptId/result", validate({ params: attemptIdSchema }), async (_req, res) => {
   const { params } = validated<unknown, { attemptId: string }>(res);
-  res.json(await getResult(currentUser(res).id, params.attemptId));
+  const me = currentUser(res);
+  // Basic results for the Free plan; the full breakdown and answer review are Pro.
+  const plan = await getPlanState(me.id);
+  const includeReview = me.role === "ADMIN" || plan.isActivePro;
+  res.json(await getResult(me.id, params.attemptId, { includeReview }));
 });
 
 export default router;

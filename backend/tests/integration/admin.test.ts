@@ -28,7 +28,7 @@ describe("admin API", () => {
     for (const r of [
       await api("get", "/api/admin/stats", pro.token),
       await api("get", "/api/admin/users", pro.token),
-      await api("put", "/api/admin/exam-configs/FULL_MOCK", pro.token, { questionCount: 1, durationMinutes: 1, marksCorrect: 1, marksWrong: 0, passPercentage: 1, freeDailyLimit: 1 }),
+      await api("put", "/api/admin/exam-configs/FULL_MOCK", pro.token, { questionCount: 1, durationMinutes: 1, marksCorrect: 1, marksWrong: 0, passPercentage: 1, freeDailyLimit: 1, freeAccess: false }),
     ]) {
       expect(r.status).toBe(403);
       expect(r.body.code).toBe("FORBIDDEN");
@@ -129,6 +129,7 @@ describe("admin API", () => {
       marksWrong: 0.5, // positive wrong-answer marks make no sense
       passPercentage: 40,
       freeDailyLimit: 1,
+      freeAccess: false,
     });
     expect(badConfig.status).toBe(400);
 
@@ -139,6 +140,7 @@ describe("admin API", () => {
       marksWrong: 0,
       passPercentage: 40,
       freeDailyLimit: 1,
+      freeAccess: true,
     });
     expect(badMode.status).toBe(400);
   });
@@ -204,6 +206,7 @@ describe("admin API", () => {
       marksWrong: -0.25,
       passPercentage: 50,
       freeDailyLimit: 3,
+      freeAccess: true,
     });
     expect(changed.status).toBe(200);
     expect(changed.body.config).toMatchObject({ questionCount: 25, durationMinutes: 15, marksWrong: -0.25, passPercentage: 50, freeDailyLimit: 3 });
@@ -226,6 +229,7 @@ describe("admin API", () => {
       marksWrong: original.marksWrong,
       passPercentage: original.passPercentage,
       freeDailyLimit: original.freeDailyLimit,
+      freeAccess: original.freeAccess,
     });
   });
 

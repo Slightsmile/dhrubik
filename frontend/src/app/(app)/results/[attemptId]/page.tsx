@@ -4,7 +4,7 @@ import { Suspense, useCallback, useState } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useParams } from "next/navigation";
-import { ArrowRight, Check, Copy, Download, MessageCircle, RotateCcw, Share2, Trophy } from "lucide-react";
+import { ArrowRight, Check, Copy, Download, Lock, MessageCircle, RotateCcw, Share2, Trophy } from "lucide-react";
 import { api, formatDate, MODE_LABEL } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import type { AttemptResult, BreakdownRow, ExamConfigs } from "@/lib/types";
@@ -101,14 +101,16 @@ function ResultView({ attemptId }: { attemptId: string }) {
   }
   if (!data) return null;
 
-  const { attempt, marking, breakdown, answers } = data;
+  const { attempt, marking, breakdown, answers, reviewLocked } = data;
   const maxScore = attempt.totalQuestions * marking.marksCorrect;
-  const counts = {
-    all: answers.length,
-    wrong: answers.filter((a) => a.selectedOption !== null && !a.isCorrect).length,
-    skipped: answers.filter((a) => a.selectedOption === null).length,
-    correct: answers.filter((a) => a.isCorrect).length,
-  };
+  const counts = reviewLocked
+    ? { all: attempt.totalQuestions, wrong: attempt.incorrectCount, skipped: attempt.unansweredCount, correct: attempt.correctCount }
+    : {
+        all: answers.length,
+        wrong: answers.filter((a) => a.selectedOption !== null && !a.isCorrect).length,
+        skipped: answers.filter((a) => a.selectedOption === null).length,
+        correct: answers.filter((a) => a.isCorrect).length,
+      };
   const visible = answers.filter((a) => {
     if (filter === "wrong") return a.selectedOption !== null && !a.isCorrect;
     if (filter === "skipped") return a.selectedOption === null;
@@ -122,7 +124,7 @@ function ResultView({ attemptId }: { attemptId: string }) {
     .sort((x, y) => x.accuracy - y.accuracy || y.total - x.total)
     .slice(0, 8);
 
-  const capBlocked = !isPro && configs?.configs.every((c) => c.usedToday >= c.freeDailyLimit);
+  const capBlocked = !isPro && configs?.configs.filter((c) => c.freeAccess).every((c) => c.usedToday >= c.freeDailyLimit);
   const resetsAt = configs
     ? new Date(configs.resetsAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Dhaka" })
     : "";
@@ -226,6 +228,23 @@ function ResultView({ attemptId }: { attemptId: string }) {
         </div>
       </Card>
 
+      {reviewLocked ? (
+        <Card className="flex flex-col items-start gap-3 border-moss/25 bg-moss-soft p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+          <div>
+            <p className="flex items-center gap-2 font-semibold">
+              <Lock className="size-4" aria-hidden />
+              Basic results
+            </p>
+            <p className="mt-1 text-sm text-ink-soft">
+              Subject and topic breakdown plus the full answer review with explanations are part of Pro.
+            </p>
+          </div>
+          <Link href="/upgrade" className={buttonClasses("primary", "md", "shrink-0 whitespace-nowrap")}>
+            Unlock with Pro <ArrowRight className="size-4" aria-hidden />
+          </Link>
+        </Card>
+      ) : (
+        <>
       {/* Subject-wise accuracy */}
       <section>
         <h2 className="text-xl font-semibold tracking-tight">Accuracy by subject</h2>
@@ -299,6 +318,8 @@ function ResultView({ attemptId }: { attemptId: string }) {
           )}
         </Card>
       </section>
+        </>
+      )}
 
       <div className="no-print grid gap-3 sm:grid-cols-2">
         {capBlocked ? (

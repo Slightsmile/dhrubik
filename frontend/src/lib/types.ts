@@ -81,6 +81,8 @@ export interface ExamConfigView {
   marksWrong: number;
   passPercentage: number;
   freeDailyLimit: number;
+  /** False for Pro-only modes; the Free plan cannot start them. */
+  freeAccess: boolean;
   availableQuestions: number;
   usedToday: number;
   inProgressId: string | null;
@@ -132,6 +134,8 @@ export interface ReviewAnswer {
 export interface AttemptResult {
   attempt: AttemptSummary;
   marking: { marksCorrect: number; marksWrong: number; passPercentage: number };
+  /** True when the caller gets the basic scorecard only (Free plan). */
+  reviewLocked: boolean;
   breakdown: { subjects: BreakdownRow[]; topics: BreakdownRow[] };
   answers: ReviewAnswer[];
 }

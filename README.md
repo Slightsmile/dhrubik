@@ -29,12 +29,12 @@ Built for the MARKORA SOLUTIONS technical assessment. Bangla and English content
 
 | Area | What you get |
 | --- | --- |
-| **Exams** | Full Mock (100 Q / 60 min) and Quick Commute Run (50 Q / 30 min); randomised question draw; server-authoritative `endsAt`; auto-save of every answer; mark-for-review; Question Status Palette; confirmation before submit; automatic submit at `00:00` |
+| **Exams** | Full Mock (100 Q / 60 min, **Pro only**) and Quick Commute Run (50 Q / 30 min, Free daily allowance); randomised question draw; server-authoritative `endsAt`; auto-save of every answer; mark-for-review; Question Status Palette; confirmation before submit; automatic submit at `00:00`; which modes the Free plan can start is an admin toggle (`freeAccess`) |
 | **Marking** | `+1` correct, `−0.5` wrong, `0` unanswered; pass at 40% — all editable by the Admin |
-| **Results** | Score card with pass/fail badge, outcome donut, subject-wise accuracy chart, weakest topics, full answer review with Bangla/English explanations |
+| **Results** | Score card, pass/fail badge and outcome donut for everyone; subject-wise accuracy, weakest topics and the full answer review with Bangla/English explanations for Pro |
 | **Mistake Vault** (Pro) | Every wrong or skipped question is kept; focused retries; a question graduates to *mastered* once answered correctly |
 | **AI coach** (Pro) | "Explain simply" per question and a weakness report + 7-day plan — with a deterministic offline fallback so it always works |
-| **Subscriptions** | Free plan with a daily exam limit; Pro (৳199 / 30 days) activated via bKash/Nagad or card (launch offer: no payment taken while the gateway is connected) |
+| **Subscriptions** | Free plan: one Quick Run per day + basic results; Pro (৳199 / 30 days) unlocks the Full Mock, unlimited runs, full results and the Pro tools — activated via bKash/Nagad or card (launch offer: no payment taken while the gateway is connected) |
 | **Admin** | CRUD for questions, subjects and topics; read-only users, subscriptions and results; exam settings |
 | **Landing page** | Public page at `/` — hero with a preview of the exam screen, exam rules, modes, features, how it works, Free vs Pro plans |
 | **Branding** | Dhrubik logo as vector art (SVG) in every header; the mark alone is the favicon and app icon, in light and dark variants |
@@ -49,7 +49,7 @@ Built for the MARKORA SOLUTIONS technical assessment. Bangla and English content
 | `/login`, `/register` | public | Email and password with show/hide, forgot-password help, batch select and consent links. Both land on `/dashboard` after success. Demo accounts live in this README only |
 | `/dashboard` | signed in | Exam mode cards, continue an open exam, recent attempts |
 | `/exam/[attemptId]` | owner | The exam engine: timer, palette, auto-save, submit |
-| `/results`, `/results/[attemptId]` | signed in | Attempt history and the score card with charts and answer review |
+| `/results`, `/results/[attemptId]` | signed in | Attempt history; Free gets the basic scorecard, Pro gets charts and full answer review |
 | `/mistake-vault`, `/ai` | Pro | Vault retries; explanations and the weakness report |
 | `/upgrade`, `/profile` | signed in | Pro activation (launch offer, ৳199 / 30 days); name, target batch, exam date, language, notifications, password change and account deletion |
 | `/admin` | admin | Admin dashboard |
@@ -265,6 +265,7 @@ erDiagram
         float marksWrong "-0.5"
         float passPercentage "40"
         int freeDailyLimit "1"
+        bool freeAccess "false for FULL_MOCK, true for QUICK_RUN"
     }
     ExamAttempt {
         string id PK
@@ -335,7 +336,7 @@ Base URL: `http://localhost:4000/api` (or `/api` through the frontend). Every re
 
 | Method | Path | Auth | Body | Notes |
 | --- | --- | --- | --- | --- |
-| GET | `/subscription/status` | 🔒 | — | Plan, per-mode `freeDailyLimit`, `usedToday`, `resetsAt` |
+| GET | `/subscription/status` | 🔒 | — | Plan, per-mode `freeDailyLimit`, `freeAccess`, `usedToday`, `resetsAt` |
 | POST | `/subscription/checkout` | 🔒 | `{ paymentMethod: "SIMULATED_BKASH" \| "SIMULATED_SSLCOMMERZ" }` | `201 { message, subscription }`. Activates Pro for 30 days (extends an active subscription), records a unique `paymentRef`. Also pushes a confirmation to the user's devices |
 
 ### Notifications (web push)
@@ -358,13 +359,13 @@ Base URL: `http://localhost:4000/api` (or `/api` through the frontend). Every re
 
 | Method | Path | Auth | Body / Query | Notes |
 | --- | --- | --- | --- | --- |
-| GET | `/exams/configs` | 🔒 | — | Exam mode cards for the dashboard: counts, marking, `usedToday`, `inProgressId` |
+| GET | `/exams/configs` | 🔒 | — | Exam mode cards for the dashboard: counts, marking, `freeAccess`, `usedToday`, `inProgressId` |
 | GET | `/exams` | 🔒 | — | `{ attempts }` latest 20. Expired in-progress attempts are auto-submitted first |
-| POST | `/exams/start` | 🔒 | `{ mode: "FULL_MOCK" \| "QUICK_RUN" }` | `201 { attempt, redirect }`. `403 DAILY_LIMIT_REACHED` on the Free plan; `409 ATTEMPT_IN_PROGRESS` if one is already open |
+| POST | `/exams/start` | 🔒 | `{ mode: "FULL_MOCK" \| "QUICK_RUN" }` | `201 { attempt, redirect }`. `403 PRO_ONLY_MODE` if the mode has `freeAccess: false` and the caller is on the Free plan; `403 DAILY_LIMIT_REACHED` on the Free daily cap; `409 ATTEMPT_IN_PROGRESS` if one is already open |
 | GET | `/exams/:attemptId` | 🔒 | — | `{ attempt (with serverTime), config, questions[] }`. **No `correctAnswer` / `explanation`.** An expired attempt is auto-submitted and returned as `SUBMITTED` with `questions: []` |
 | PATCH | `/exams/:attemptId/answer` | 🔒 | `{ questionId, selectedOption?, isMarkedForReview? }` | Saves in real time. `409 EXAM_SUBMITTED` / `403 EXAM_EXPIRED` once closed |
 | POST | `/exams/:attemptId/submit` | 🔒 | — | `200 { attempt, redirect }`. Idempotent; safe under concurrent calls |
-| GET | `/exams/:attemptId/result` | 🔒 | — | `{ attempt, marking, breakdown: { subjects, topics }, answers[] }` with the answer key and explanations. `409 EXAM_IN_PROGRESS` while open. Auto-submits an expired attempt |
+| GET | `/exams/:attemptId/result` | 🔒 | — | `{ attempt, marking, reviewLocked, breakdown: { subjects, topics }, answers[] }`. Free callers get `reviewLocked: true` with empty `breakdown` and `answers` (basic scorecard only); Pro/admin get the full review with the answer key and explanations. `409 EXAM_IN_PROGRESS` while open. Auto-submits an expired attempt |
 
 ### Mistake Vault ⭐
 
@@ -397,7 +398,7 @@ Base URL: `http://localhost:4000/api` (or `/api` through the frontend). Every re
 | GET | `/admin/subscriptions` | `?search=&page=&pageSize=` — read-only |
 | GET | `/admin/results` | `?search=&page=&pageSize=` — read-only, submitted attempts |
 | GET | `/admin/exam-configs` | Both config rows |
-| PUT | `/admin/exam-configs/:mode` | `{ questionCount, durationMinutes, marksCorrect, marksWrong, passPercentage, freeDailyLimit }` — `marksWrong` cannot be positive |
+| PUT | `/admin/exam-configs/:mode` | `{ questionCount, durationMinutes, marksCorrect, marksWrong, passPercentage, freeDailyLimit, freeAccess }` — `marksWrong` cannot be positive; `freeAccess: false` makes that mode Pro-only |
 
 ---
 
@@ -421,15 +422,19 @@ passed      = percentage ≥ passPercentage                            (default 
 
 | | Free | Pro |
 | --- | --- | --- |
-| Full Mock | `freeDailyLimit` per day (default 1) | Unlimited |
+| Full Mock | — (Pro-only mode) | Unlimited |
 | Quick Run | `freeDailyLimit` per day (default 1) | Unlimited |
+| Results | Basic scorecard: score, percentage, pass/fail, correct/incorrect/unanswered counts | Full subject/topic breakdown and per-question answer review with explanations |
 | Mistake Vault | — | ✓ |
 | AI coach | — | ✓ |
 
+- **Mode access is data-driven.** `ExamConfig.freeAccess` decides whether the Free plan may start a mode. The seed (and the migration) set `FULL_MOCK.freeAccess = false` and `QUICK_RUN.freeAccess = true`, and an Admin can flip it per mode from **Admin → Exam settings** without a redeploy. `POST /exams/start` returns `403 PRO_ONLY_MODE` when Free tries a locked mode; Pro and Admin ignore the flag.
+- **Basic results for Free.** `GET /exams/:attemptId/result` marks the payload `reviewLocked: true` and returns empty `breakdown` and `answers` for Free callers; the scorecard fields live on the attempt itself, so Free still sees score, percentage, pass/fail and counts. Pro and Admin get `reviewLocked: false` with the full review.
 - “Per day” follows the **Bangladesh calendar day (BST, UTC+6)**.
 - Pro lasts 30 days from checkout (or from the current expiry if renewed early). A subscription past its expiry is lazily flipped to `EXPIRED` the next time the plan is read.
 - Checkout is a **launch offer** — Pro activates instantly for 30 days, no real money moves and no payment details are collected until the gateway is connected.
 - Admins pass `requirePro` too, so they can preview every feature.
+- Seeded `@dhrubik.test` demo accounts are exempt from the Free daily cap (and from the Pro-only mode lock) so the three submission logins stay usable in a live review.
 
 ### Mistake Vault retry logic
 
@@ -453,13 +458,32 @@ Vault retries are excluded from the analysis (they are practice on questions alr
 
 ---
 
+## Assumptions and design decisions
+
+Reasonable interpretations made where the brief left room; each is easy to change and documented so the evaluator can judge the reasoning.
+
+| Area | Decision | Why |
+| --- | --- | --- |
+| **100-question Full Mock** | The 50 official dataset rows are imported as-is, plus 50 clearly flagged placeholder MCQs (`isPlaceholder = true`, `PH-001…PH-050`, explanations ending in “(Placeholder sample question.)”). | The brief allowed seeding placeholders or handling the 50-question pool; seeding 50 sample questions makes the 100-question Full Mock work out of the box. Admin can replace or deactivate them. |
+| **Free vs Pro split** | Free = one **Quick Run** per day + **basic results** (scorecard only). Pro = **Full Mock**, unlimited runs, full breakdown + answer review, Mistake Vault, AI coach. `ExamConfig.freeAccess` makes the mode lock configurable per mode from Admin. | Follows the brief (“Free: limited daily practice and basic results; Pro: full mock tests, unlimited Quick Commute Runs, Mistake Vault retry, AI”). The data-driven toggle lets the evaluator flip it live without a redeploy. |
+| **Demo account exemptions** | Seeded `@dhrubik.test` accounts bypass the Free daily cap and the Pro-only mode lock for Free/Admin logins; Admin also passes `requirePro`. | Keeps the three submission credentials usable in a live review no matter which mode the evaluator opens first. Regular `@…` signups follow the normal rules. |
+| **Payment** | Simulated checkout: `POST /subscription/checkout` with `SIMULATED_BKASH` or `SIMULATED_SSLCOMMERZ` activates Pro for 30 days and records `startDate`, `expiryDate` and a unique `paymentRef`. No real money or card details. | The brief explicitly allows a clean simulated checkout with recorded start/expiry dates. The handler is shaped so a real SSLCommerz/bKash webhook can replace it later. |
+| **AI provider & fallback** | Google Gemini (`@google/genai`) behind the Express backend, with a deterministic fallback built from the user's real history. If `GEMINI_API_KEY` is empty or the call fails, the response says `source: "fallback"` and the UI shows “Offline summary”. | Brief allows Gemini/OpenAI/Anthropic or a reliable fallback; the fallback guarantees the feature works with no key (and is what the live instance currently runs). Keys never leave the backend. |
+| **Timing** | `endsAt` is fixed server-side at exam start and the clock starts when the student leaves the instructions screen (`begunAt`). The client derives remaining time from `endsAt − serverTime`, never from the device clock. | Refreshing the page or changing a device clock cannot extend an exam. A 3-second grace window allows an answer PATCH that races the deadline; past it, answers and results are refused. |
+| **Free daily limit** | Counted per **mode** per Bangladesh calendar day (BST, UTC+6), against `ExamConfig.freeDailyLimit`. | Matches “limited daily practice” and the Bangladesh timezone of the audience; limited independently per mode so one mode does not consume another’s allowance. |
+| **Mistake Vault** | Wrong **and** skipped questions enter the vault as `ACTIVE`; a correct retry marks `MASTERED`; a later wrong answer re-activates it. Retries use +1 / 0 marking and 45 seconds per question (minimum 5 minutes). | “Retry until mastered” with practice-friendly marking; excludes vault retries from weakness analysis since they are questions already seen. |
+| **Admin & security** | JWT in an `HttpOnly` cookie with `SameSite=Lax` (first-party via the Next.js `/api` rewrite), bcrypt cost 10, Zod validation on every input, `helmet`, CORS allow-list, ownership checks returning 404, and active-exam payloads that never contain the answer key. | Standard, testable defence-in-depth; integration tests assert the answer-key and ownership guarantees. |
+| **Live instance** | Deployed at <https://dhrubik.vercel.app> (frontend) and <https://dhrubik-api.onrender.com> (API), database on Neon. The API currently runs without a Gemini key, so AI features use the fallback. | Free-tier hosting is accepted by the brief; setting `GEMINI_API_KEY` in Render turns on live AI without a frontend redeploy. |
+
+---
+
 ## Test credentials
 
 Created by `npm run db:seed`. The password for all three is **`Password123!`** (override with `SEED_PASSWORD` when seeding).
 
 | Role | Email | Password | Plan |
 | --- | --- | --- | --- |
-| Free user | `free@dhrubik.test` | `Password123!` | Free — 1 Full Mock and 1 Quick Run per day |
+| Free user | `free@dhrubik.test` | `Password123!` | Free — Quick Run with a daily limit; this demo account is exempt from the limit and the mode lock so it can open any mode during evaluation |
 | Pro user | `pro@dhrubik.test` | `Password123!` | Pro (active 30 days) |
 | Admin | `admin@dhrubik.test` | `Password123!` | Admin — full access to `/admin` |
 
@@ -470,7 +494,7 @@ Created by `npm run db:seed`. The password for all three is **`Password123!`** (
 ```bash
 cd backend
 npm run test:unit          # 53 unit tests — no database needed
-npm run test               # 79 tests: unit + integration against PostgreSQL
+npm run test               # 80 tests: 53 unit + 27 integration against PostgreSQL
 npm run typecheck          # tsc --noEmit
 ```
 
@@ -481,11 +505,11 @@ npm run typecheck          # tsc --noEmit
 | `tests/unit/csv.test.ts` | BOM, CSV/TSV detection, quoted commas, Bangla round-trip, the real 50-row dataset |
 | `tests/unit/ai.test.ts` | Deterministic fallbacks for explanations and weakness reports |
 | `tests/unit/subscription.test.ts` | BST day boundary, JWT duration parsing |
-| `tests/integration/exam.flow.test.ts` | Auth, answer-key leak checks, real-time answers, auto-submit on expiry, concurrent submits, Free daily limit, Pro gating, vault `ACTIVE → MASTERED`, ownership |
-| `tests/integration/admin.test.ts` | Admin access control, question CRUD with Bangla, validation, in-use deletes, ExamConfig editing |
+| `tests/integration/exam.flow.test.ts` | Auth, answer-key leak checks, real-time answers, auto-submit on expiry, concurrent submits, Full Mock Pro-only lock (`PRO_ONLY_MODE`), Free daily limit, basic vs full result (`reviewLocked`), Pro gating, vault `ACTIVE → MASTERED`, ownership |
+| `tests/integration/admin.test.ts` | Admin access control, question CRUD with Bangla, validation, in-use deletes, ExamConfig editing (including `freeAccess`) |
 | `tests/integration/notifications.test.ts` | Device registration and removal, ownership, validation, a test push to a non-existent device is reported as failed |
 
-The integration suite needs a migrated, seeded database at `DATABASE_URL` (it tells you exactly what to run if it cannot find one). It creates its own uniquely named users and removes them afterwards.
+The integration suite needs a migrated, seeded database at `DATABASE_URL` (it tells you exactly what to run if it cannot find one). It creates its own uniquely named users and removes them afterwards. The suite runs files sequentially in a single worker (`vitest.config.ts`) so a hosted database such as Neon does not run out of connections; against a local PostgreSQL it finishes in a few seconds.
 
 ---
 
@@ -547,25 +571,58 @@ Things that are easy to get wrong:
 
 ## Deployment
 
-### Backend — Render / Railway / Ubuntu VPS
+Both halves build cleanly from a fresh clone (`npm run build` in `backend/` and `frontend/`), and the repository ships the platform configs, so a deploy is a connect-and-fill-in-the-blanks job.
+
+### Live
+
+| Part | URL |
+| --- | --- |
+| Frontend | <https://dhrubik.vercel.app> |
+| Backend (direct) | <https://dhrubik-api.onrender.com> |
+| Backend (through the Vercel proxy) | <https://dhrubik.vercel.app/api> |
+| Health check | <https://dhrubik-api.onrender.com/api/health> |
+
+The demo accounts in [Test credentials](#test-credentials) are seeded on this instance, and the live database holds the **50 official MCQs + 50 placeholders** (100 active questions).
+
+> The live backend runs **without a Gemini API key**, so `GET /api/health` reports `"aiEnabled": false` and every AI feature serves the deterministic fallback (labelled “Offline summary” in the UI). Add `GEMINI_API_KEY` in the Render dashboard to switch it to live model output — no code change or redeploy of the frontend is needed.
+
+### Backend — Render (blueprint included)
+
+`render.yaml` at the repo root describes the service. Render → **New → Blueprint** → pick the repo, then fill the variables marked `sync: false` in the dashboard.
 
 | Setting | Value |
 | --- | --- |
-| Build | `npm ci && npm run build && npx prisma migrate deploy` |
+| Root directory | `backend` |
+| Build | `npm ci && npx prisma generate && npm run build && npx prisma migrate deploy` |
 | Start | `npm start` (runs `node dist/index.js`) |
+| Health check | `/api/health` |
 | Environment | `DATABASE_URL`, `JWT_SECRET`, `FRONTEND_URL`, `NODE_ENV=production`, `PORT` (platform-provided), optional `GEMINI_API_KEY`, `GEMINI_MODEL`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (see [Installable app & notifications](#installable-app--notifications)) |
 
-Seed once after the first deploy: `npm run db:seed`. The app trusts one proxy hop (`trust proxy = 1`) so rate limiting sees real client IPs.
+Seed once after the first deploy (Render shell): `npm run db:seed`. The app trusts one proxy hop (`trust proxy = 1`) so rate limiting sees real client IPs.
+
+> Railway or a plain Ubuntu VPS works the same way: run the same build command, start with `npm start`, and expose `PORT`.
 
 ### Frontend — Vercel
+
+`frontend/vercel.json` pins the framework, build command and the Singapore region. Import the repo with **Root Directory = `frontend`**.
 
 | Setting | Value |
 | --- | --- |
 | Root directory | `frontend` |
-| Build / output | `npm run build` / `.next` (defaults) |
-| Environment | `API_PROXY_TARGET` = the backend URL (e.g. `https://your-api.onrender.com`) |
+| Build / output | `npm run build` / `.next` (from `vercel.json` and defaults) |
+| Environment | `API_PROXY_TARGET` = the deployed backend origin (e.g. `https://dhrubik-api.onrender.com`) |
 
-No CORS changes are needed for the browser: it only talks to the Vercel origin. Set the backend's `FRONTEND_URL` to the Vercel URL for direct API calls.
+No CORS changes are needed for the browser: it only talks to the Vercel origin, which proxies `/api/*`. Set the backend's `FRONTEND_URL` to the Vercel URL for direct API calls.
+
+### Order of operations
+
+1. Create the Neon Postgres database and copy its pooled connection string.
+2. Deploy the backend, set `DATABASE_URL` + `JWT_SECRET` (`openssl rand -hex 32`), and let the migration run.
+3. Run `npm run db:seed` once in the backend shell — this imports `MARKORA_BCS_50_MCQ_Dataset.csv` and creates the three demo accounts.
+4. Deploy the frontend, set `API_PROXY_TARGET` to the backend URL.
+5. Set the backend's `FRONTEND_URL` to the Vercel URL and redeploy so CORS and cookie origins line up.
+6. Smoke-test `/api/health`, then log in as `free@dhrubik.test` / `pro@dhrubik.test` / `admin@dhrubik.test`.
+
 
 ---
 

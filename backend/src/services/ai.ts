@@ -246,10 +246,15 @@ type Area = UserStats["topics"][number];
 
 const attemptedOf = (a: Area) => a.correct + a.incorrect;
 
-/** Areas with enough evidence (3+ answers), weakest first. Ties break on more attempts, then name. */
+/**
+ * Attempted areas, weakest first. Ties break on more attempts, then name.
+ * Every topic the student has actually answered is eligible, so a topic they
+ * got 0 of 2 on still surfaces; ranking the weakest three by accuracy keeps
+ * high-accuracy topics out of the weakness list and available as strengths.
+ */
 function weakestFirst(areas: Area[]): Area[] {
   return areas
-    .filter((a) => attemptedOf(a) >= 3)
+    .filter((a) => attemptedOf(a) > 0)
     .sort((x, y) => x.accuracy - y.accuracy || attemptedOf(y) - attemptedOf(x) || x.name.localeCompare(y.name));
 }
 

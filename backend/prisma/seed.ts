@@ -205,13 +205,14 @@ async function seedQuestions() {
 
 async function seedExamConfigs() {
   const configs = [
-    { mode: ExamMode.FULL_MOCK, questionCount: 100, durationMinutes: 60 },
-    { mode: ExamMode.QUICK_RUN, questionCount: 50, durationMinutes: 30 },
+    // The Full Mock is a Pro feature; Quick Run stays in the Free daily allowance.
+    { mode: ExamMode.FULL_MOCK, questionCount: 100, durationMinutes: 60, freeAccess: false },
+    { mode: ExamMode.QUICK_RUN, questionCount: 50, durationMinutes: 30, freeAccess: true },
   ];
-  for (const { mode, questionCount, durationMinutes } of configs) {
+  for (const { mode, questionCount, durationMinutes, freeAccess } of configs) {
     await prisma.examConfig.upsert({
       where: { mode },
-      update: {},
+      update: { freeAccess },
       create: {
         mode,
         questionCount,
@@ -220,10 +221,11 @@ async function seedExamConfigs() {
         marksWrong: -0.5,
         passPercentage: 40,
         freeDailyLimit: 1,
+        freeAccess,
       },
     });
   }
-  console.log("  ✓ Exam configs: FULL_MOCK (100Q / 60m), QUICK_RUN (50Q / 30m)");
+  console.log("  ✓ Exam configs: FULL_MOCK (100Q / 60m, Pro only), QUICK_RUN (50Q / 30m, Free allowed)");
 }
 
 async function seedUsers() {

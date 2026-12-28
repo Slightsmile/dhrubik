@@ -30,8 +30,13 @@ export function ConfigsPanel() {
         )}
         <code className="font-mono">freeDailyLimit</code>
         {t(
-          " হলো ফ্রি ব্যবহারকারী প্রতিদিন প্রতি মোডে কতটি পরীক্ষা শুরু করতে পারবে।",
-          " is how many exams a Free user may start per day in each mode.",
+          " হলো ফ্রি ব্যবহারকারী প্রতিদিন প্রতি মোডে কতটি পরীক্ষা শুরু করতে পারবে; ",
+          " is how many exams a Free user may start per day in each mode; ",
+        )}
+        <code className="font-mono">freeAccess</code>
+        {t(
+          " বন্ধ করলে সেই মোড শুধু Pro ব্যবহারকারীদের জন্য হবে।",
+          " off makes that mode Pro-only.",
         )}
       </p>
       {data.configs.map((c) => (
@@ -40,6 +45,8 @@ export function ConfigsPanel() {
     </section>
   );
 }
+
+type NumericField = "questionCount" | "durationMinutes" | "marksCorrect" | "marksWrong" | "passPercentage" | "freeDailyLimit";
 
 function ConfigForm({ config, onSaved }: { config: ExamConfigRecord; onSaved: () => void }) {
   const t = useT();
@@ -50,15 +57,16 @@ function ConfigForm({ config, onSaved }: { config: ExamConfigRecord; onSaved: ()
     marksWrong: config.marksWrong,
     passPercentage: config.passPercentage,
     freeDailyLimit: config.freeDailyLimit,
+    freeAccess: config.freeAccess,
   });
   const [saved, setSaved] = useState(false);
   const { busy, error, run } = useSubmit();
 
   const dirty = (Object.keys(form) as (keyof typeof form)[]).some((k) => form[k] !== config[k]);
-  const set = (key: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => setForm((f) => ({ ...f, [key]: e.target.valueAsNumber }));
+  const set = (key: NumericField) => (e: React.ChangeEvent<HTMLInputElement>) => setForm((f) => ({ ...f, [key]: e.target.valueAsNumber }));
   const err = (field: keyof typeof form) => fieldError(error, field);
 
-  const fields: { key: keyof typeof form; label: string; hint: string }[] = [
+  const fields: { key: NumericField; label: string; hint: string }[] = [
     { key: "questionCount", label: t("প্রশ্ন", "Questions"), hint: t("কতটি MCQ নির্বাচন করা হবে", "How many MCQs are drawn") },
     { key: "durationMinutes", label: t("সময় (মিনিট)", "Duration (minutes)"), hint: t("সার্ভার-সাইড ঘড়ি", "Server-side clock") },
     { key: "marksCorrect", label: t("সঠিক উত্তরের নম্বর", "Marks per correct answer"), hint: t("যেমন ১", "e.g. 1") },
@@ -97,6 +105,25 @@ function ConfigForm({ config, onSaved }: { config: ExamConfigRecord; onSaved: ()
               />
             </Field>
           ))}
+        </div>
+        <div className="rounded-xl border border-line bg-paper/60 p-3">
+          <label className="flex cursor-pointer items-start gap-3">
+            <input
+              type="checkbox"
+              checked={form.freeAccess}
+              onChange={(e) => setForm((f) => ({ ...f, freeAccess: e.target.checked }))}
+              className="mt-0.5 size-4 accent-moss"
+            />
+            <span>
+              <span className="block text-sm font-medium">{t("ফ্রি প্ল্যানের জন্য খোলা", "Open to the Free plan")}</span>
+              <span className="block text-xs text-muted">
+                {t(
+                  "বন্ধ থাকলে ফ্রি ব্যবহারকারীরা এই মোড শুরু করতে পারবে না — শুধু Pro।",
+                  "When off, Free users cannot start this mode — Pro only.",
+                )}
+              </span>
+            </span>
+          </label>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <Button type="submit" loading={busy} disabled={!dirty && !saved}>

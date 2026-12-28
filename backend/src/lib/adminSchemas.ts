@@ -76,6 +76,7 @@ export const adminExamConfigSchema = z.object({
   marksWrong: z.number().min(-100).max(0, "Wrong-answer marks cannot be positive"),
   passPercentage: z.number().min(0).max(100),
   freeDailyLimit: z.number().int().min(0).max(100),
+  freeAccess: z.boolean(),
 });
 
 export const adminModeParamSchema = z.object({ mode: z.enum(CONFIG_MODES) });

@@ -48,7 +48,7 @@ describe("exam lifecycle over HTTP", () => {
   });
 
   it("starts an exam whose questions never include the answer key", async () => {
-    const u = await signUp("leak");
+    const u = await signUp("leak", { pro: true });
     const started = await api("post", "/api/exams/start", u.token, { mode: "FULL_MOCK" });
     expect(started.status).toBe(201);
     expect(started.body.attempt).toMatchObject({ mode: "FULL_MOCK", status: "IN_PROGRESS", totalQuestions: 100 });
@@ -81,8 +81,9 @@ describe("exam lifecycle over HTTP", () => {
     const flagged = await api("patch", `/api/exams/${id}/answer`, u.token, { questionId: q[0].id, isMarkedForReview: true });
     expect(flagged.body.answer).toMatchObject({ selectedOption: "A", isMarkedForReview: true });
 
-    // Inside the 3s grace window answers are still accepted.
-    const justExpired = new Date(Date.now() - SUBMIT_GRACE_MS + 1000);
+    // Just past the deadline but well inside the 3s grace window. The margin
+    // tolerates network latency to a hosted database.
+    const justExpired = new Date(Date.now() - 200);
     await prisma.examAttempt.update({ where: { id }, data: { endsAt: justExpired } });
     const inGrace = await api("patch", `/api/exams/${id}/answer`, u.token, { questionId: q[1].id, selectedOption: "B" });
     expect(inGrace.status).toBe(200);
@@ -114,12 +115,26 @@ describe("exam lifecycle over HTTP", () => {
     expect(row).toMatchObject({ status: "SUBMITTED", score: 4, correctCount: 4, incorrectCount: 0, unansweredCount: 46 });
     expect(row.submittedAt).not.toBeNull();
 
-    // The result is now readable, and a further submit is a no-op.
+    // The result is now readable: the Free plan gets the basic scorecard only.
     const result = await api("get", `/api/exams/${id}/result`, u.token);
     expect(result.status).toBe(200);
-    expect(result.body.answers).toHaveLength(50);
+    expect(result.body.reviewLocked).toBe(true);
+    expect(result.body.answers).toEqual([]);
+    expect(result.body.breakdown).toEqual({ subjects: [], topics: [] });
+    expect(result.body.attempt).toMatchObject({ score: 4, correctCount: 4, incorrectCount: 0, unansweredCount: 46 });
     const again = await api("post", `/api/exams/${id}/submit`, u.token);
     expect(again.body.attempt.score).toBe(4);
+  });
+
+  it("gives Free the basic result and Pro the full review with explanations", async () => {
+    const pro = await signUp("reviewpro", { pro: true });
+    const { body } = await api("post", "/api/exams/start", pro.token, { mode: "QUICK_RUN" });
+    await api("post", `/api/exams/${body.attempt.id}/submit`, pro.token);
+    const proResult = await api("get", `/api/exams/${body.attempt.id}/result`, pro.token);
+    expect(proResult.status).toBe(200);
+    expect(proResult.body.reviewLocked).toBe(false);
+    expect(proResult.body.answers).toHaveLength(50);
+    expect(proResult.body.breakdown.subjects.length).toBeGreaterThan(0);
   });
 
   it("scores +1 / −0.5 / 0 on submit, feeds the vault, and is idempotent under concurrency", async () => {
@@ -160,20 +175,22 @@ describe("exam lifecycle over HTTP", () => {
     expect(late.body.code).toBe("EXAM_SUBMITTED");
   });
 
-  it("applies the Free daily limit and lifts it after checkout", async () => {
+  it("keeps the Full Mock Pro-only and limits the Free plan to one Quick Run per day", async () => {
     const u = await signUp("freelimit");
-    const first = await api("post", "/api/exams/start", u.token, { mode: "FULL_MOCK" });
+
+    // A mode flagged freeAccess: false cannot be started on the Free plan at all.
+    const proOnly = await api("post", "/api/exams/start", u.token, { mode: "FULL_MOCK" });
+    expect(proOnly.status).toBe(403);
+    expect(proOnly.body.code).toBe("PRO_ONLY_MODE");
+
+    const first = await api("post", "/api/exams/start", u.token, { mode: "QUICK_RUN" });
     expect(first.status).toBe(201);
     await api("post", `/api/exams/${first.body.attempt.id}/submit`, u.token);
 
-    const blocked = await api("post", "/api/exams/start", u.token, { mode: "FULL_MOCK" });
+    const blocked = await api("post", "/api/exams/start", u.token, { mode: "QUICK_RUN" });
     expect(blocked.status).toBe(403);
     expect(blocked.body.code).toBe("DAILY_LIMIT_REACHED");
     expect(blocked.body.details).toMatchObject({ usedToday: 1, limit: 1 });
-
-    // A different mode still has its own allowance.
-    const other = await api("post", "/api/exams/start", u.token, { mode: "QUICK_RUN" });
-    expect(other.status).toBe(201);
 
     await api("post", "/api/subscription/checkout", u.token, { paymentMethod: "SIMULATED_SSLCOMMERZ" });
     const asPro = await api("post", "/api/exams/start", u.token, { mode: "FULL_MOCK" });
@@ -196,6 +213,14 @@ describe("exam lifecycle over HTTP", () => {
 
     const pro = await signUp("gatepro", { pro: true });
     expect((await api("get", "/api/mistake-vault", pro.token)).status).toBe(200);
+
+    // With no history the coach gates the plan; one submitted exam unlocks the 7-day plan.
+    const fresh = await api("get", "/api/ai/weakness-analysis", pro.token);
+    expect(fresh.status).toBe(200);
+    expect(fresh.body.data.studyPlan).toEqual([]);
+
+    const { body } = await api("post", "/api/exams/start", pro.token, { mode: "QUICK_RUN" });
+    await api("post", `/api/exams/${body.attempt.id}/submit`, pro.token);
     const analysis = await api("get", "/api/ai/weakness-analysis", pro.token);
     expect(analysis.status).toBe(200);
     expect(analysis.body.data.studyPlan).toHaveLength(7);

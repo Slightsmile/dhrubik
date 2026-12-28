@@ -41,6 +41,7 @@ router.get("/status", requireAuth, async (_req, res) => {
     limits: {
       isActivePro: plan.isActivePro,
       freeDailyLimit: Object.fromEntries(configs.map((c) => [c.mode, c.freeDailyLimit])),
+      freeAccess: Object.fromEntries(configs.map((c) => [c.mode, c.freeAccess])),
       usedToday,
       resetsAt: new Date(startOfDayInDhaka().getTime() + 24 * 60 * 60 * 1000),
     },

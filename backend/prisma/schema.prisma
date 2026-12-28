@@ -140,6 +140,8 @@ model ExamConfig {
   marksWrong      Float    @default(-0.5)
   passPercentage  Float    @default(40)
   freeDailyLimit  Int      @default(1)
+  /// Whether the Free plan may start this mode at all. Pro ignores it.
+  freeAccess      Boolean  @default(true)
   updatedAt       DateTime @updatedAt
 
   @@map("exam_configs")

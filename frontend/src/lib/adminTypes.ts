@@ -99,5 +99,6 @@ export interface ExamConfigRecord {
   marksWrong: number;
   passPercentage: number;
   freeDailyLimit: number;
+  freeAccess: boolean;
   updatedAt: string;
 }

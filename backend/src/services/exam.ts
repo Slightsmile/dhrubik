@@ -39,6 +39,8 @@ export interface ExamConfigView {
   marksWrong: number;
   passPercentage: number;
   freeDailyLimit: number;
+  /** False for Pro-only modes: the Free plan cannot start these at all. */
+  freeAccess: boolean;
   availableQuestions: number;
 }
 
@@ -68,6 +70,7 @@ export async function getExamConfigs(userId: string) {
         marksWrong: c.marksWrong,
         passPercentage: c.passPercentage,
         freeDailyLimit: c.freeDailyLimit,
+        freeAccess: c.freeAccess,
         availableQuestions: activeCount,
       };
       const live = inProgress.find((a) => a.mode === c.mode && !isAttemptExpired(a));
@@ -91,6 +94,15 @@ export async function startExam(userId: string, mode: ConfigMode): Promise<Attem
   // Seeded demo accounts are exempt from the free daily cap so they stay usable.
   const isDemoAccount = me?.email.endsWith("@dhrubik.test") ?? false;
   if (!plan.isActivePro && !isDemoAccount) {
+    // A mode flagged freeAccess: false (e.g. the Full Mock) is Pro-only.
+    if (!config.freeAccess) {
+      throw new ApiError(
+        403,
+        `${MODE_LABEL[mode]} is a Pro feature. Upgrade to unlock it and every other mode.`,
+        { mode, freeAccess: false },
+        "PRO_ONLY_MODE",
+      );
+    }
     const usedToday = (await countTodayAttempts(userId))[mode];
     if (usedToday >= config.freeDailyLimit) {
       throw new ApiError(

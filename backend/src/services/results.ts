@@ -30,6 +30,8 @@ export interface ReviewAnswer {
 export interface AttemptResult {
   attempt: AttemptSummary;
   marking: MarkingScheme;
+  /** True when the caller gets only the basic scorecard (Free plan). */
+  reviewLocked: boolean;
   breakdown: { subjects: ReturnType<typeof buildBreakdown>["subjects"]; topics: ReturnType<typeof buildBreakdown>["topics"] };
   answers: ReviewAnswer[];
 }
@@ -57,12 +59,44 @@ function toReviewAnswer(a: AnswerWithQuestion): ReviewAnswer {
   };
 }
 
-async function recordMistake(tx: Prisma.TransactionClient, userId: string, questionId: string, outcome: "wrong" | "skipped") {
-  await tx.mistakeVault.upsert({
-    where: { userId_questionId: { userId, questionId } },
-    // A mastered question answered wrong again goes back to ACTIVE.
-    update: { wrongCount: outcome === "wrong" ? { increment: 1 } : undefined, status: "ACTIVE", lastAttemptedAt: new Date() },
-    create: { userId, questionId, wrongCount: outcome === "wrong" ? 1 : 0, status: "ACTIVE", lastAttemptedAt: new Date() },
+/**
+ * Writes every wrong/skipped question into the Mistake Vault in a constant
+ * number of batched queries. Doing one upsert per answer made a 100-question
+ * submit ~100 sequential network round-trips inside the transaction, which on
+ * a remote database (Neon) could exceed Prisma's default 5s interactive
+ * transaction timeout and fail with P2028.
+ */
+async function recordMistakes(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  wrongIds: string[],
+  skippedIds: string[],
+  now: Date,
+) {
+  if (wrongIds.length + skippedIds.length === 0) return;
+
+  // Update existing rows first: wrong answers bump wrongCount, skipped leave it alone.
+  // A mastered question answered wrong again goes back to ACTIVE.
+  if (wrongIds.length) {
+    await tx.mistakeVault.updateMany({
+      where: { userId, questionId: { in: wrongIds } },
+      data: { wrongCount: { increment: 1 }, status: "ACTIVE", lastAttemptedAt: now },
+    });
+  }
+  if (skippedIds.length) {
+    await tx.mistakeVault.updateMany({
+      where: { userId, questionId: { in: skippedIds } },
+      data: { status: "ACTIVE", lastAttemptedAt: now },
+    });
+  }
+
+  // Then insert the missing rows; duplicates are ignored so the increments above stand.
+  await tx.mistakeVault.createMany({
+    data: [
+      ...wrongIds.map((questionId) => ({ userId, questionId, wrongCount: 1, status: "ACTIVE" as const, lastAttemptedAt: now })),
+      ...skippedIds.map((questionId) => ({ userId, questionId, wrongCount: 0, status: "ACTIVE" as const, lastAttemptedAt: now })),
+    ],
+    skipDuplicates: true,
   });
 }
 
@@ -132,8 +166,7 @@ export async function submitExam(userId: string, attemptId: string): Promise<Att
         });
       }
     }
-    for (const id of ids.wrong) await recordMistake(tx, userId, id, "wrong");
-    for (const id of ids.skipped) await recordMistake(tx, userId, id, "skipped");
+    await recordMistakes(tx, userId, ids.wrong, ids.skipped, now);
 
     return toAttemptSummary({
       ...attempt,
@@ -147,11 +180,15 @@ export async function submitExam(userId: string, attemptId: string): Promise<Att
       percentage: result.percentage,
       passed: result.passed,
     });
-  });
+  }, { maxWait: 10_000, timeout: 20_000 });
 }
 
-/** Full result for the results page. Auto-submits an expired attempt first. */
-export async function getResult(userId: string, attemptId: string): Promise<AttemptResult> {
+/** Result for the results page. Auto-submits an expired attempt first. */
+export async function getResult(
+  userId: string,
+  attemptId: string,
+  options: { includeReview?: boolean } = {},
+): Promise<AttemptResult> {
   const attempt = await getOwnedAttempt(userId, attemptId);
   if (attempt.status === "IN_PROGRESS") {
     if (isAttemptOpen(attempt)) throw new ApiError(409, "This exam is still in progress", { attemptId }, "EXAM_IN_PROGRESS");
@@ -159,20 +196,26 @@ export async function getResult(userId: string, attemptId: string): Promise<Atte
   }
   const marked = await getOwnedAttempt(userId, attemptId);
   const marking = await markingSchemeFor(prisma, marked.mode);
+  const includeReview = options.includeReview !== false;
   return {
     attempt: toAttemptSummary(marked),
     marking,
-    breakdown: buildBreakdown(
-      marked.answers.map((a) => ({
-        selected: a.selectedOption,
-        correct: a.question.correctAnswer,
-        subjectId: a.question.subjectId,
-        subject: a.question.subject.name,
-        topicId: a.question.topicId,
-        topic: a.question.topic.name,
-      })),
-      marking,
-    ),
-    answers: marked.answers.map(toReviewAnswer),
+    reviewLocked: !includeReview,
+    // The Free plan gets the basic scorecard only: no subject/topic breakdown
+    // and no per-question answer review with explanations.
+    breakdown: includeReview
+      ? buildBreakdown(
+          marked.answers.map((a) => ({
+            selected: a.selectedOption,
+            correct: a.question.correctAnswer,
+            subjectId: a.question.subjectId,
+            subject: a.question.subject.name,
+            topicId: a.question.topicId,
+            topic: a.question.topic.name,
+          })),
+          marking,
+        )
+      : { subjects: [], topics: [] },
+    answers: includeReview ? marked.answers.map(toReviewAnswer) : [],
   };
 }

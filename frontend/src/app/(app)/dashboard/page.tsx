@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, CheckCircle2, Crown, Flame, Play, Sparkles, Target, TrendingDown, Vault } from "lucide-react";
+import { ArrowRight, CheckCircle2, Crown, Flame, Lock, Play, Sparkles, Target, TrendingDown, Vault } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { api, ApiError, formatDate, shortName } from "@/lib/api";
 import type { AttemptResult, AttemptSummary, ConfigMode, ExamConfigs } from "@/lib/types";
@@ -339,7 +339,8 @@ export default function DashboardPage() {
       <section className="motion-stagger grid gap-4 md:grid-cols-2" aria-label={t("পরীক্ষার মোড", "Exam modes")}>
         {configs?.configs.map((cfg) => {
           const resume = cfg.inProgressId;
-          const blocked = !isPro && cfg.usedToday >= cfg.freeDailyLimit && !resume;
+          const locked = !isPro && !cfg.freeAccess;
+          const blocked = locked || (!isPro && cfg.usedToday >= cfg.freeDailyLimit && !resume);
           const low = cfg.availableQuestions < cfg.questionCount;
           const highlighted = preselected === cfg.mode;
           return (
@@ -349,6 +350,12 @@ export default function DashboardPage() {
                   {cfg.mode === "FULL_MOCK" ? t("পূর্ণ দৈর্ঘ্য", "Full length") : t("ছোট সেশন", "Short session")}
                 </Badge>
                 <div className="flex items-center gap-1.5">
+                  {locked && (
+                    <Badge tone="amber">
+                      <Lock className="mr-1 inline size-3" aria-hidden />
+                      Pro
+                    </Badge>
+                  )}
                   {highlighted && <Badge tone="moss">{t("নির্বাচিত", "Selected")}</Badge>}
                   {resume && <Badge tone="amber">{t("চলমান", "In progress")}</Badge>}
                 </div>
@@ -372,7 +379,17 @@ export default function DashboardPage() {
                 </div>
               </dl>
               <div className="mt-5 flex flex-1 flex-col gap-2">
-                {!isPro && !resume && (
+                {locked && (
+                  <div className="rounded-xl border border-moss/25 bg-moss-soft p-3 text-sm text-ink-soft">
+                    <p>
+                      {t(
+                        `Pro সদস্যদের জন্য — ${cfg.questionCount}টি প্রশ্ন, ${cfg.durationMinutes} মিনিট, নেগেটিভ মার্কিং।`,
+                        `Included with Pro — ${cfg.questionCount} questions, ${cfg.durationMinutes} minutes, negative marking.`,
+                      )}
+                    </p>
+                  </div>
+                )}
+                {!isPro && !resume && !locked && (
                   <div className="rounded-xl bg-paper p-3 text-sm text-ink-soft">
                     <p>
                       {t(
@@ -396,10 +413,17 @@ export default function DashboardPage() {
                     {t(`মাত্র ${cfg.availableQuestions}টি প্রশ্ন সক্রিয় — এই পরীক্ষাটি ছোট হবে।`, `Only ${cfg.availableQuestions} questions are active — this run will be shorter.`)}
                   </p>
                 )}
-                <Button size="lg" className="w-full" loading={starting === cfg.mode} disabled={blocked} onClick={() => void start(cfg.mode)}>
-                  {resume ? t("পরীক্ষা চালিয়ে যান", "Resume exam") : t("শুরু করুন", "Start")}
-                  {!resume && starting !== cfg.mode && <ArrowRight className="size-4" aria-hidden />}
-                </Button>
+                {locked ? (
+                  <Link href="/upgrade" className={buttonClasses("primary", "lg", "w-full")}>
+                    {t("Pro দিয়ে আনলক করুন", "Unlock with Pro")}
+                    <ArrowRight className="size-4" aria-hidden />
+                  </Link>
+                ) : (
+                  <Button size="lg" className="w-full" loading={starting === cfg.mode} disabled={blocked} onClick={() => void start(cfg.mode)}>
+                    {resume ? t("পরীক্ষা চালিয়ে যান", "Resume exam") : t("শুরু করুন", "Start")}
+                    {!resume && starting !== cfg.mode && <ArrowRight className="size-4" aria-hidden />}
+                  </Button>
+                )}
                 {starting === cfg.mode && (
                   <p role="status" aria-live="polite" className="text-center text-xs text-muted">
                     {[
