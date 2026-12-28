@@ -29,7 +29,7 @@ import { useAuth } from "@/lib/auth";
 import { api } from "@/lib/api";
 import { useLang, LangToggle } from "@/lib/i18n";
 import { PRO_DURATION_DAYS, PRO_PRICE_LABEL, PRO_REFUND_DAYS, SUPPORT_EMAIL } from "@/lib/pricing";
-import { buttonClasses } from "@/components/ui";
+import { buttonClasses, Magnetic, ScrollProgress } from "@/components/ui";
 import { Logo } from "@/components/Logo";
 import { useInstallPrompt } from "@/lib/useInstallPrompt";
 
@@ -1104,8 +1104,11 @@ export default function Home() {
           : row,
       );
 
+  const heroWords = c.heroTitle.split(" ");
+
   return (
     <div className="flex min-h-dvh flex-col">
+      <ScrollProgress />
       {/* Sticky header */}
       <header
         className={`sticky top-0 z-30 border-b border-line/70 bg-paper/85 backdrop-blur transition-shadow duration-200 supports-[backdrop-filter]:bg-paper/70 ${
@@ -1134,7 +1137,7 @@ export default function Home() {
                   }}
                   href={href}
                   aria-current={active ? "true" : undefined}
-                  className={`rounded-full px-3 py-2 text-sm font-medium transition-colors ${
+                  className={`nav-underline rounded-full px-3 py-2 text-sm font-medium transition-colors ${
                     active ? "text-ink" : "text-ink-soft hover:text-ink"
                   }`}
                 >
@@ -1163,13 +1166,22 @@ export default function Home() {
               aria-label={c.menu}
               aria-expanded={menuOpen}
             >
-              {menuOpen ? <X className="size-5" aria-hidden /> : <Menu className="size-5" aria-hidden />}
+              <span className="relative block size-5">
+                <Menu
+                  className={`absolute inset-0 size-5 transition-[opacity,transform] duration-200 ${menuOpen ? "scale-50 rotate-90 opacity-0" : "scale-100 rotate-0 opacity-100"}`}
+                  aria-hidden
+                />
+                <X
+                  className={`absolute inset-0 size-5 transition-[opacity,transform] duration-200 ${menuOpen ? "scale-100 rotate-0 opacity-100" : "scale-50 -rotate-90 opacity-0"}`}
+                  aria-hidden
+                />
+              </span>
             </button>
           </div>
         </div>
         {menuOpen && (
-          <div className="border-t border-line bg-paper px-4 py-4 lg:hidden">
-            <nav aria-label="Mobile landing" className="flex flex-col gap-1">
+          <div className="menu-in border-t border-line bg-paper px-4 py-4 lg:hidden">
+            <nav aria-label="Mobile landing" className="motion-stagger flex flex-col gap-1">
               {c.nav.map(([label, href]) => (
                 <a
                   key={href}
@@ -1181,7 +1193,7 @@ export default function Home() {
                 </a>
               ))}
             </nav>
-            <div className="mt-3 flex flex-col gap-2 border-t border-line pt-3">
+            <div className="motion-stagger mt-3 flex flex-col gap-2 border-t border-line pt-3">
               <Link href="/login" onClick={() => setMenuOpen(false)} className={buttonClasses("secondary", "md", "w-full")}>
                 {c.login}
               </Link>
@@ -1201,12 +1213,21 @@ export default function Home() {
             <span aria-hidden className="mx-2 font-normal">·</span>
             <span className="font-normal">{c.heroTag}</span>
           </p>
-          <h1 className="motion-enter mt-2 text-[2rem] leading-[1.1] font-bold tracking-[-0.035em] sm:text-5xl sm:leading-[1.05] md:text-6xl" style={{ animationDelay: "60ms" }}>{c.heroTitle}</h1>
-          <p className="motion-enter mt-5 max-w-xl text-base leading-relaxed text-ink-soft sm:mt-6 sm:text-lg" style={{ animationDelay: "120ms" }}>{c.heroSub}</p>
-          <div className="motion-enter mt-8 flex flex-col gap-3 sm:flex-row" style={{ animationDelay: "180ms" }}>
-            <Link href="/register" className={buttonClasses("primary", "lg", "cta-shine")}>
-              {c.heroCta} <ArrowRight className="size-4" aria-hidden />
-            </Link>
+          <h1 className="mt-2 text-[2rem] leading-[1.1] font-bold tracking-[-0.035em] sm:text-5xl sm:leading-[1.05] md:text-6xl">
+            {heroWords.map((word, i) => (
+              <span key={`${lang}-${i}`} className="hero-word" style={{ animationDelay: `${70 + i * 55}ms` }}>
+                {word}
+                {i < heroWords.length - 1 ? "\u00a0" : ""}
+              </span>
+            ))}
+          </h1>
+          <p className="motion-enter mt-5 max-w-xl text-base leading-relaxed text-ink-soft sm:mt-6 sm:text-lg" style={{ animationDelay: "220ms" }}>{c.heroSub}</p>
+          <div className="motion-enter mt-8 flex flex-col gap-3 sm:flex-row" style={{ animationDelay: "300ms" }}>
+            <Magnetic className="self-start sm:self-auto">
+              <Link href="/register" className={buttonClasses("primary", "lg", "cta-shine")}>
+                {c.heroCta} <ArrowRight className="size-4" aria-hidden />
+              </Link>
+            </Magnetic>
             <a href="#how" className={buttonClasses("secondary", "lg")}>
               {c.heroSecondary}
             </a>
@@ -1272,7 +1293,7 @@ export default function Home() {
                 <Link
                   key={m.name}
                   href={m.href}
-                  className="group motion-card flex flex-col rounded-card border border-line bg-surface p-6 transition-[border-color,box-shadow,transform] hover:-translate-y-0.5 hover:border-ink hover:shadow-[0_18px_40px_-24px_rgba(13,18,16,0.35)]"
+                  className="group motion-card stagger-item flex flex-col rounded-card border border-line bg-surface p-6 transition-[border-color,box-shadow,transform] hover:border-ink hover:shadow-[0_18px_40px_-24px_rgba(13,18,16,0.35)]"
                 >
                   <div className="flex items-center justify-between">
                     <span className="flex size-11 items-center justify-center rounded-full bg-moss-soft text-moss-deep">
@@ -1330,7 +1351,7 @@ export default function Home() {
               const icons = [Timer, Brain, TrendingDown, Smartphone] as const;
               const Icon = icons[i];
               return (
-                <div key={f.title} className="border-t border-white/15 py-6 md:px-6 md:py-2 first:md:pl-0 last:md:pr-0">
+                <div key={f.title} className="stagger-item border-t border-white/15 py-6 md:px-6 md:py-2 first:md:pl-0 last:md:pr-0">
                   <Icon className="size-6" aria-hidden />
                   <h3 className="mt-4 text-xl font-semibold tracking-tight">{f.title}</h3>
                   <p className="mt-3 text-[15px] leading-relaxed text-white/75">{f.body}</p>
@@ -1343,7 +1364,7 @@ export default function Home() {
             <p className="eyebrow text-sm font-semibold text-[#7fd1a6]">{c.previewTag}</p>
             <div className="mt-5 grid gap-4 md:grid-cols-3">
               {c.previewCards.map((p, i) => (
-                <div key={p.title} className="rounded-[1.75rem] border border-white/10 bg-white/5 p-3 pb-4">
+                <div key={p.title} className="stagger-item rounded-[1.75rem] border border-white/10 bg-white/5 p-3 pb-4">
                   <div className="px-3 pb-3 pt-1">
                     <p className="text-sm font-semibold">{p.title}</p>
                     <p className="text-xs text-white/60">
@@ -1400,12 +1421,21 @@ export default function Home() {
         <div className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 md:py-24">
           <p className="eyebrow text-sm font-semibold text-moss-deep">{c.howTag}</p>
           <h2 className="mt-2 max-w-3xl text-3xl font-bold tracking-tight md:text-5xl">{c.howTitle}</h2>
-          <ol className="mt-10 grid gap-8 md:grid-cols-3">
+          <div className="relative mt-10">
+            <svg
+              aria-hidden
+              viewBox="0 0 600 2"
+              preserveAspectRatio="none"
+              className="how-line pointer-events-none absolute top-[22px] left-[16.6%] hidden h-[2px] w-[66.8%] md:block"
+            >
+              <path d="M0 1 H600" fill="none" stroke="var(--color-line-strong)" strokeWidth="1" />
+            </svg>
+          <ol className="grid gap-8 md:grid-cols-3">
             {c.steps.map(([title, body], i) => {
               const icons = [Sparkles, Timer, Flag] as const;
               const Icon = icons[i];
               return (
-                <li key={title} className="flex gap-4 md:flex-col md:gap-3">
+                <li key={title} className="stagger-item flex gap-4 md:flex-col md:gap-3">
                   <div className="flex items-center gap-3">
                     <span className="tnum flex size-11 shrink-0 items-center justify-center rounded-full border border-line-strong text-sm font-semibold">
                       {i + 1}
@@ -1420,6 +1450,7 @@ export default function Home() {
               );
             })}
           </ol>
+          </div>
         </div>
       </section>
 
@@ -1436,7 +1467,7 @@ export default function Home() {
               return (
                 <div
                   key={p.name}
-                  className={`flex flex-col rounded-card border p-6 md:p-8 ${featured ? "pro-card border-ink bg-ink text-white" : "border-line bg-surface"}`}
+                  className={`stagger-item flex flex-col rounded-card border p-6 md:p-8 ${featured ? "pro-card border-ink bg-ink text-white" : "border-line bg-surface"}`}
                 >
                   <div className="flex flex-wrap items-baseline justify-between gap-3">
                     <h3 className="text-2xl font-bold tracking-tight">{p.name}</h3>
@@ -1630,9 +1661,11 @@ export default function Home() {
             <h2 className="text-3xl font-bold tracking-tight md:text-4xl">{c.finalTitle}</h2>
             <p className="mt-3 text-white/75">{c.finalSub}</p>
           </div>
-          <Link href="/register" className={buttonClasses("secondary", "lg", "cta-shine shrink-0 border-white/30 bg-white text-ink hover:border-white")}>
-            {c.finalCta} <ArrowRight className="size-4" aria-hidden />
-          </Link>
+          <Magnetic className="shrink-0">
+            <Link href="/register" className={buttonClasses("secondary", "lg", "cta-shine border-white/30 bg-white text-ink hover:border-white")}>
+              {c.finalCta} <ArrowRight className="size-4" aria-hidden />
+            </Link>
+          </Magnetic>
         </div>
       </section>
 

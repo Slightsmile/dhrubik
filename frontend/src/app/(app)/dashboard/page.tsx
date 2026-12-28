@@ -202,6 +202,7 @@ export default function DashboardPage() {
         <Card className="flex flex-col gap-4 border-amber/30 bg-amber-soft p-5 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="flex items-center gap-2 font-semibold text-amber">
+              <span className="live-dot" aria-hidden />
               <Play className="size-4" aria-hidden /> Continue where you left off
             </p>
             <p className="mt-1 text-sm text-amber">

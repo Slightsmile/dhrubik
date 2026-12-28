@@ -6,7 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { ChevronDown, Crown, Home, LogOut, Shield, Sparkles, Trophy, UserRound, Vault } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { useLang } from "@/lib/i18n";
-import { Badge, Button, Modal, Skeleton } from "@/components/ui";
+import { Badge, Button, Modal, ScrollProgress, Skeleton } from "@/components/ui";
 import { Logo } from "@/components/Logo";
 
 const NAV = [
@@ -138,6 +138,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex min-h-dvh flex-col">
+      <ScrollProgress />
       <header className="no-print sticky top-0 z-30 border-b border-line bg-paper/90 backdrop-blur">
         <div className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between gap-3 px-4">
           <Link href="/dashboard" className="flex shrink-0 items-center gap-2" aria-label="Dashboard">
@@ -167,7 +168,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               {menuOpen && (
                 <div
                   role="menu"
-                  className="absolute right-0 mt-2 w-60 overflow-hidden rounded-card border border-line bg-surface shadow-[0_18px_40px_-20px_rgba(13,18,16,0.35)]"
+                  className="menu-in absolute right-0 mt-2 w-60 overflow-hidden rounded-card border border-line bg-surface shadow-[0_18px_40px_-20px_rgba(13,18,16,0.35)]"
                 >
                   <div className="border-b border-line px-4 py-3">
                     <p className="truncate text-sm font-semibold">{user?.name}</p>

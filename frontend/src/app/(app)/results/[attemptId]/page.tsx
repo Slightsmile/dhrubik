@@ -358,7 +358,12 @@ function ResultView({ attemptId }: { attemptId: string }) {
               <Share2 className="size-4" aria-hidden /> Share
             </Button>
             <Button variant="secondary" className="flex-1" onClick={() => void copyShare()}>
-              {copied ? <Check className="size-4 text-moss-deep" aria-hidden /> : <Copy className="size-4" aria-hidden />} {copied ? "Copied" : "Copy text"}
+              {copied ? (
+                <Check key="copied" className="icon-pop-in size-4 text-moss-deep" aria-hidden />
+              ) : (
+                <Copy key="copy" className="icon-pop-in size-4" aria-hidden />
+              )}{" "}
+              {copied ? "Copied" : "Copy text"}
             </Button>
           </div>
         </div>

@@ -531,6 +531,204 @@ html.lang-swap body {
   animation: toast-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/* ── v2.1 motion upgrade ───────────────────────────────────────────────────── */
+
+/* Hover underline for nav links (active item still uses the sliding pill). */
+.nav-underline {
+  position: relative;
+}
+
+.nav-underline::after {
+  content: "";
+  position: absolute;
+  right: 12px;
+  bottom: 2px;
+  left: 12px;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.35;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .nav-underline:hover::after {
+    transform: scaleX(1);
+  }
+}
+
+/* Hero headline: words rise into place one after another. */
+@keyframes hero-word-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.hero-word {
+  display: inline-block;
+  animation: hero-word-in 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Children of a revealed section: staggered rise when the parent enters view. */
+.stagger-item {
+  opacity: 0;
+  transform: translateY(14px);
+  transition:
+    opacity 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.motion-reveal.is-visible .stagger-item {
+  opacity: 1;
+  transform: none;
+}
+
+.motion-reveal.is-visible .stagger-item:nth-child(2) {
+  transition-delay: 70ms;
+}
+.motion-reveal.is-visible .stagger-item:nth-child(3) {
+  transition-delay: 140ms;
+}
+.motion-reveal.is-visible .stagger-item:nth-child(4) {
+  transition-delay: 210ms;
+}
+.motion-reveal.is-visible .stagger-item:nth-child(5) {
+  transition-delay: 280ms;
+}
+.motion-reveal.is-visible .stagger-item:nth-child(6) {
+  transition-delay: 350ms;
+}
+
+/* Account / filter dropdowns. */
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.menu-in {
+  transform-origin: top right;
+  animation: menu-in 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Icon morph between two states (menu ↔ close, eye ↔ eye-off, copy ↔ check). */
+@keyframes icon-pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6) rotate(-35deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.icon-pop-in {
+  animation: icon-pop-in 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* "How it works" connector line draws across on reveal. */
+.how-line path {
+  stroke-dasharray: 600;
+  stroke-dashoffset: 600;
+  transition: stroke-dashoffset 1200ms cubic-bezier(0.22, 1, 0.36, 1) 180ms;
+}
+
+.motion-reveal.is-visible .how-line path {
+  stroke-dashoffset: 0;
+}
+
+/* Live status dot with a soft expanding ring. */
+@keyframes live-ring {
+  0% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  80%,
+  100% {
+    opacity: 0;
+    transform: scale(2.4);
+  }
+}
+
+.live-dot {
+  position: relative;
+  display: inline-flex;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 9999px;
+  background: var(--color-moss);
+}
+
+.live-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: var(--color-moss);
+  animation: live-ring 1.8s ease-out infinite;
+}
+
+/* Final CTA: drifting, twinkling star layer over the constellation grid. */
+@keyframes star-twinkle {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    opacity: 0.85;
+    transform: translate3d(-10px, -6px, 0);
+  }
+}
+
+.constellation::after {
+  content: "";
+  position: absolute;
+  inset: -24px;
+  background-image:
+    radial-gradient(rgba(255, 255, 255, 0.8) 1px, transparent 1.5px),
+    radial-gradient(rgba(127, 209, 166, 0.9) 1px, transparent 1.5px);
+  background-position:
+    12% 22%,
+    68% 64%;
+  background-size:
+    140px 120px,
+    190px 160px;
+  animation: star-twinkle 7s ease-in-out infinite;
+}
+
+/* Thin page scroll progress line. */
+.scroll-progress {
+  position: fixed;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 60;
+  height: 2px;
+  background: var(--color-moss);
+  transform-origin: left center;
+  pointer-events: none;
+  will-change: transform;
+}
+
+/* Clear, calm keyboard focus states. */
+:where(a, button, summary, input, select, textarea):focus-visible {
+  outline: 2px solid var(--color-moss);
+  outline-offset: 2px;
+}
+
 /* Respect users who prefer less motion. */
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -557,12 +755,33 @@ html.lang-swap body {
   .logo-pulse,
   .flag-flip,
   .palette-pop,
-  .typing-cursor::after {
+  .typing-cursor::after,
+  .hero-word,
+  .menu-in,
+  .icon-pop-in,
+  .constellation::after,
+  .live-dot::after {
     animation: none !important;
   }
 
   .confetti-piece {
     display: none !important;
+  }
+
+  .hero-word,
+  .stagger-item {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .how-line path {
+    stroke-dashoffset: 0;
+    transition: none;
+  }
+
+  .scroll-progress {
+    display: none;
   }
 }
 

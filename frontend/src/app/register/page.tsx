@@ -158,7 +158,11 @@ export default function RegisterPage() {
               aria-label={showPassword ? c.confirmHide : c.confirmShow}
               className="absolute inset-y-0 right-1 flex w-11 items-center justify-center rounded-xl text-muted hover:text-ink"
             >
-              {showPassword ? <EyeOff className="size-5" aria-hidden /> : <Eye className="size-5" aria-hidden />}
+              {showPassword ? (
+                <EyeOff key="off" className="icon-pop-in size-5" aria-hidden />
+              ) : (
+                <Eye key="on" className="icon-pop-in size-5" aria-hidden />
+              )}
             </button>
           </div>
           <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs">
@@ -167,7 +171,7 @@ export default function RegisterPage() {
               [hasVariety, c.rules[1]],
             ].map(([ok, label]) => (
               <li key={String(label)} className={`flex items-center gap-1.5 ${ok ? "text-moss-deep" : "text-muted"}`}>
-                <Check className={`size-3.5 ${ok ? "opacity-100" : "opacity-40"}`} aria-hidden /> {label}
+                <Check className={`size-3.5 transition-[opacity,transform] duration-200 ${ok ? "scale-110 opacity-100" : "scale-95 opacity-40"}`} aria-hidden /> {label}
               </li>
             ))}
           </ul>
@@ -182,7 +186,7 @@ export default function RegisterPage() {
             ))}
           </select>
         </Field>
-        {formError && <p className="rounded-xl bg-cherry-soft px-4 py-3 text-sm font-medium text-cherry">{formError}</p>}
+        {formError && <p className="shake-once rounded-xl bg-cherry-soft px-4 py-3 text-sm font-medium text-cherry">{formError}</p>}
         <Button type="submit" size="lg" loading={loading} className="mt-2 w-full">
           {c.submit}
         </Button>

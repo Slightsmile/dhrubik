@@ -100,6 +100,63 @@ export function Spinner({ className = "size-6" }: { className?: string }) {
   return <LoaderCircle className={`animate-spin text-muted ${className}`} aria-label="Loading" />;
 }
 
+/** Thin progress line at the top of the viewport, scaled by scroll position. */
+export function ScrollProgress() {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const el = ref.current;
+      if (!el) return;
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      const progress = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+      el.style.transform = `scaleX(${progress})`;
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, []);
+  return <div ref={ref} aria-hidden className="scroll-progress" style={{ transform: "scaleX(0)" }} />;
+}
+
+/** Gently pulls an element toward the cursor on fine-pointer devices. */
+export function Magnetic({ children, strength = 5, className = "" }: { children: React.ReactNode; strength?: number; className?: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  function onMove(e: React.MouseEvent<HTMLSpanElement>) {
+    const el = ref.current;
+    if (!el) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    const rect = el.getBoundingClientRect();
+    const nx = (e.clientX - rect.left) / rect.width - 0.5;
+    const ny = (e.clientY - rect.top) / rect.height - 0.5;
+    const x = Math.max(-strength, Math.min(strength, nx * strength * 2));
+    const y = Math.max(-strength, Math.min(strength, ny * strength * 2));
+    el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+  }
+  function onLeave() {
+    if (ref.current) ref.current.style.transform = "";
+  }
+  return (
+    <span
+      ref={ref}
+      onMouseMove={onMove}
+      onMouseLeave={onLeave}
+      className={cn("inline-flex transition-transform duration-200 ease-out will-change-transform", className)}
+    >
+      {children}
+    </span>
+  );
+}
+
 /** Shimmering placeholder block used while real page content streams in. */
 export function Skeleton({ className = "" }: { className?: string }) {
   return <div aria-hidden className={cn("skeleton-shimmer rounded-xl", className)} />;
