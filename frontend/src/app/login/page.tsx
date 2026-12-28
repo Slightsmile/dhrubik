@@ -49,7 +49,7 @@ function fieldErrors(err: unknown): Record<string, string> {
 }
 
 export default function LoginPage() {
-  const { status, refresh } = useAuth();
+  const { status, user, refresh } = useAuth();
   const router = useRouter();
   const { lang } = useLang();
   const c = COPY[lang];
@@ -60,10 +60,10 @@ export default function LoginPage() {
   const [formError, setFormError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  // Already signed in? Straight to the dashboard.
+  // Already signed in? Admins go straight to the admin panel, students to their dashboard.
   useEffect(() => {
-    if (status === "authed") router.replace("/dashboard");
-  }, [status, router]);
+    if (status === "authed") router.replace(user?.role === "ADMIN" ? "/admin" : "/dashboard");
+  }, [status, user, router]);
 
   // Always start with empty fields when the login screen opens after logout.
   useEffect(() => {
@@ -81,9 +81,9 @@ export default function LoginPage() {
     setLoading(true);
     try {
       await api.post("/auth/login", { email: email.trim(), password });
-      await refresh();
-      // Login always lands on the dashboard.
-      router.replace("/dashboard");
+      const me = await refresh();
+      // Admins land on the admin panel; students on their dashboard.
+      router.replace(me?.user.role === "ADMIN" ? "/admin" : "/dashboard");
     } catch (err) {
       setErrors(fieldErrors(err));
       if (err instanceof ApiError && err.status === 401) setFormError(c.invalid);

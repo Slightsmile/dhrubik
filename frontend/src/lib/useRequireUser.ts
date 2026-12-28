@@ -22,10 +22,12 @@ export function useRequireUser(options: { adminOnly?: boolean } = {}) {
       return;
     }
     if (adminOnly && user && user.role !== "ADMIN") router.replace("/dashboard");
+    // Admins go straight to the admin panel; the student app is not theirs.
+    if (!adminOnly && user && user.role === "ADMIN") router.replace("/admin");
   }, [status, user, adminOnly, router]);
 
   return {
-    ready: status === "authed" && !!user && (!adminOnly || user.role === "ADMIN"),
+    ready: status === "authed" && !!user && (adminOnly ? user.role === "ADMIN" : user.role !== "ADMIN"),
     user,
   };
 }

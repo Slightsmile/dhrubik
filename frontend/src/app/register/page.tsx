@@ -65,7 +65,7 @@ const COPY = {
 } as const;
 
 export default function RegisterPage() {
-  const { status, refresh } = useAuth();
+  const { status, user, refresh } = useAuth();
   const router = useRouter();
   const { lang } = useLang();
   const c = COPY[lang];
@@ -77,8 +77,8 @@ export default function RegisterPage() {
   const [mode, setMode] = useState<string | null>(null);
 
   useEffect(() => {
-    if (status === "authed") router.replace("/dashboard");
-  }, [status, router]);
+    if (status === "authed") router.replace(user?.role === "ADMIN" ? "/admin" : "/dashboard");
+  }, [status, user?.role, router]);
 
   // Read the preselected mode without useSearchParams (keeps the page static).
   useEffect(() => {
@@ -107,8 +107,8 @@ export default function RegisterPage() {
         password: form.password,
         ...(form.targetBcsBatch ? { targetBcsBatch: form.targetBcsBatch } : {}),
       });
-      await refresh();
-      router.replace(mode ? `/dashboard?mode=${mode}` : "/dashboard");
+      const me = await refresh();
+      router.replace(me?.user.role === "ADMIN" ? "/admin" : mode ? `/dashboard?mode=${mode}` : "/dashboard");
     } catch (err) {
       if (err instanceof ApiError && Array.isArray(err.details)) {
         setErrors(Object.fromEntries((err.details as { field: string; message: string }[]).map((d) => [d.field, d.message])));

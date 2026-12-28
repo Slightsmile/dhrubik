@@ -220,17 +220,6 @@ const COPY = {
     mockWrong: "ভুল উত্তর · −০.৫",
     mockTryAgain: "আবার চেষ্টা করুন",
     mockCta: "ফ্রি অ্যাকাউন্টে আরও প্রশ্ন দিন",
-    dailyTag: "আজকের প্রশ্ন",
-    dailyTitle: "প্রতিদিন এক প্রশ্ন, প্রতিদিন এক ধাপ।",
-    dailyQ: "‘বিদ্রোহী’ কবিতার কবি কে?",
-    dailyOptions: ["মাইকেল মধুসূদন দত্ত", "সুকান্ত ভট্টাচার্য", "ফররুখ আহমদ", "কাজী নজরুল ইসলাম"],
-    dailyShow: "উত্তর দেখুন",
-    dailyHide: "উত্তর লুকান",
-    dailyAnswer: "সঠিক উত্তর: D · কাজী নজরুল ইসলাম",
-    dailyExplanation: "কবিতাটি ‘অগ্নিবীণা’ কাব্যের অন্তর্ভুক্ত।",
-    streakTitle: "স্ট্রিক গড়ুন",
-    streakBody: "প্রতিদিনের প্রশ্নের উত্তর দিয়ে স্ট্রিক রাখুন। সাইন আপ করলে আপনার স্ট্রিক ও অগ্রগতি ড্যাশবোর্ডে সেভ থাকবে।",
-    streakCta: "স্ট্রিক শুরু করুন",
     vsTag: "তুলনা",
     vsTitle: "একই প্রস্তুতি, অন্য হাতিয়ার।",
     vsSub: "সৎ তুলনা — যেখানে অন্য হাতিয়ার এগিয়ে, সেটাও বলা আছে।",
@@ -426,17 +415,6 @@ const COPY = {
     mockWrong: "Wrong answer · −0.5",
     mockTryAgain: "Try again",
     mockCta: "Create a free account for more questions",
-    dailyTag: "Today's question",
-    dailyTitle: "One question a day, one step a day.",
-    dailyQ: "Who wrote the poem ‘Bidrohi’?",
-    dailyOptions: ["Michael Madhusudan Dutt", "Sukanta Bhattacharya", "Farrukh Ahmed", "Kazi Nazrul Islam"],
-    dailyShow: "Show answer",
-    dailyHide: "Hide answer",
-    dailyAnswer: "Correct answer: D · Kazi Nazrul Islam",
-    dailyExplanation: "The poem is part of the collection ‘Agnibeena’.",
-    streakTitle: "Build a streak",
-    streakBody: "Answer today's question to keep a streak going. Create an account and your streak and progress are saved on your dashboard.",
-    streakCta: "Start your streak",
     vsTag: "Comparison",
     vsTitle: "Same preparation, different tools.",
     vsSub: "An honest comparison — where another tool does better, we say so.",
@@ -707,172 +685,6 @@ function CountUp({ value, lang, prefix = "", suffix = "" }: { value: number; lan
   );
 }
 
-type DailyItem = { q: string; options: [string, string, string, string]; answer: number; explanation: string };
-
-const DAILY_BANK: { bn: DailyItem; en: DailyItem }[] = [
-  {
-    bn: {
-      q: "‘বিদ্রোহী’ কবিতার কবি কে?",
-      options: ["মাইকেল মধুসূদন দত্ত", "সুকান্ত ভট্টাচার্য", "ফররুখ আহমদ", "কাজী নজরুল ইসলাম"],
-      answer: 3,
-      explanation: "‘বিদ্রোহী’ কবিতাটি কাজী নজরুল ইসলামের ‘অগ্নিবীণা’ কাব্যের অন্তর্ভুক্ত।",
-    },
-    en: {
-      q: "Who wrote the poem ‘Bidrohi’?",
-      options: ["Michael Madhusudan Dutt", "Sukanta Bhattacharya", "Farrukh Ahmed", "Kazi Nazrul Islam"],
-      answer: 3,
-      explanation: "‘Bidrohi’ is part of Kazi Nazrul Islam's collection ‘Agnibeena’.",
-    },
-  },
-  {
-    bn: {
-      q: "‘গীতাঞ্জলি’ কাব্যগ্রন্থের রচয়িতা কে?",
-      options: ["জসীমউদ্‌দীন", "কাজী নজরুল ইসলাম", "রবীন্দ্রনাথ ঠাকুর", "জীবনানন্দ দাশ"],
-      answer: 2,
-      explanation: "রবীন্দ্রনাথ ঠাকুর ‘গীতাঞ্জলি’ রচনা করেন এবং ১৯১৩ সালে নোবেল পুরস্কার পান।",
-    },
-    en: {
-      q: "Who wrote the poetry collection ‘Gitanjali’?",
-      options: ["Jasimuddin", "Kazi Nazrul Islam", "Rabindranath Tagore", "Jibanananda Das"],
-      answer: 2,
-      explanation: "Rabindranath Tagore wrote ‘Gitanjali’ and won the Nobel Prize in 1913.",
-    },
-  },
-  {
-    bn: {
-      q: "ঐতিহাসিক ছয় দফা কবে ঘোষিত হয়?",
-      options: ["১৯৪৮ সালের ১১ মার্চ", "১৯৫২ সালের ২১ ফেব্রুয়ারি", "১৯৬৬ সালের ৭ জুন", "১৯৭১ সালের ২৬ মার্চ"],
-      answer: 2,
-      explanation: "শেখ মুজিবুর রহমান ১৯৬৬ সালের ৭ জুন ছয় দফা দাবি ঘোষণা করেন।",
-    },
-    en: {
-      q: "When was the historic Six-Point Demand announced?",
-      options: ["11 March 1948", "21 February 1952", "7 June 1966", "26 March 1971"],
-      answer: 2,
-      explanation: "Sheikh Mujibur Rahman announced the Six-Point Demand on 7 June 1966.",
-    },
-  },
-  {
-    bn: {
-      q: "‘সংবাদ’ শব্দের সন্ধি বিচ্ছেদ কোনটি?",
-      options: ["সং + বাদ", "সम् + বাদ", "সংবাদ + অ", "স + নবাদ"],
-      answer: 0,
-      explanation: "‘সংবাদ’ = সং + বাদ (ব্যঞ্জনসন্ধি)।",
-    },
-    en: {
-      q: "What is the correct breakdown (sandhi) of the word ‘Sangbad’?",
-      options: ["Song + bad", "Som + bad", "Sangbad + a", "So + nobad"],
-      answer: 0,
-      explanation: "‘Sangbad’ breaks down as ‘Song + bad’ (consonant sandhi).",
-    },
-  },
-  {
-    bn: {
-      q: "বাংলাদেশের সংবিধান কবে কার্যকর হয়?",
-      options: ["১৯৭২ সালের ৪ নভেম্বর", "১৯৭২ সালের ১৬ ডিসেম্বর", "১৯৭১ সালের ২৬ মার্চ", "১৯৭৩ সালের ৭ মার্চ"],
-      answer: 1,
-      explanation: "সংবিধান ১৯৭২ সালের ৪ নভেম্বর গৃহীত হয় এবং ১৬ ডিসেম্বর কার্যকর হয়।",
-    },
-    en: {
-      q: "When did the Constitution of Bangladesh come into effect?",
-      options: ["4 November 1972", "16 December 1972", "26 March 1971", "7 March 1973"],
-      answer: 1,
-      explanation: "It was adopted on 4 November 1972 and came into effect on 16 December 1972.",
-    },
-  },
-];
-
-function DailyQuestion({ copy, lang }: { copy: (typeof COPY)["bn"] | (typeof COPY)["en"]; lang: "bn" | "en" }) {
-  const [open, setOpen] = useState(false);
-  const [selected, setSelected] = useState<number | null>(null);
-  const [item, setItem] = useState<DailyItem>(DAILY_BANK[0][lang]);
-  useEffect(() => {
-    const index = Math.floor(Date.now() / 86_400_000) % DAILY_BANK.length;
-    const id = window.setTimeout(() => {
-      setItem(DAILY_BANK[index][lang]);
-      setSelected(null);
-      setOpen(false);
-    }, 0);
-    return () => window.clearTimeout(id);
-  }, [lang]);
-  const revealed = open || selected !== null;
-  const shareUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent("https://dhrubik.app")}&quote=${encodeURIComponent(`${item.q} — Dhrubik`)}`;
-  return (
-    <section aria-label={copy.dailyTag} data-reveal className="border-b border-line bg-paper">
-      <div className="mx-auto grid w-full max-w-7xl gap-4 px-4 py-10 sm:px-6 md:grid-cols-[1.5fr_1fr] md:py-12">
-        <div className="rounded-card border border-line bg-surface p-5 md:p-6">
-          <p className="eyebrow text-sm font-semibold text-moss-deep">{copy.dailyTag}</p>
-          <h2 className="mt-1 text-xl font-semibold tracking-tight md:text-2xl">{copy.dailyTitle}</h2>
-          <p className="bn mt-4 text-lg font-semibold">{item.q}</p>
-          <ul className="mt-3 grid gap-2 sm:grid-cols-2">
-            {item.options.map((option, i) => {
-              const chosen = selected === i;
-              const revealCorrect = revealed && i === item.answer;
-              const revealWrong = chosen && i !== item.answer;
-              return (
-                <li key={option}>
-                  <button
-                    type="button"
-                    onClick={() => setSelected(i)}
-                    aria-pressed={chosen}
-                    className={`flex min-h-11 w-full items-center gap-2.5 rounded-xl border px-3 text-left text-sm transition-[border-color,background-color,transform] duration-150 active:scale-[0.99] ${
-                      revealCorrect
-                        ? "border-moss bg-moss-soft"
-                        : revealWrong
-                          ? "border-cherry bg-cherry-soft"
-                          : "border-line-strong hover:border-ink"
-                    }`}
-                  >
-                    <span className="tnum font-semibold text-muted">{["A", "B", "C", "D"][i]}</span>
-                    <span className="flex-1">{option}</span>
-                    {revealCorrect && <Check className="size-4 shrink-0 text-moss-deep" aria-hidden />}
-                    {revealWrong && <X className="size-4 shrink-0 text-cherry" aria-hidden />}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-          <div className="mt-4 flex flex-wrap items-center gap-4">
-            <button
-              type="button"
-              onClick={() => setOpen((v) => !v)}
-              aria-expanded={revealed}
-              className="text-sm font-semibold text-moss-deep underline underline-offset-4"
-            >
-              {revealed ? copy.dailyHide : copy.dailyShow}
-            </button>
-            <a
-              href={shareUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-soft underline underline-offset-4 hover:text-ink"
-            >
-              {lang === "bn" ? "ফেসবুকে শেয়ার করুন" : "Share on Facebook"}
-            </a>
-          </div>
-          {revealed && (
-            <div role="region" aria-label={copy.dailyAnswer} className="toast-in mt-3 rounded-xl border border-moss/30 bg-moss-soft/60 p-3 text-sm">
-              <p className="font-semibold text-moss-deep">
-                {lang === "bn"
-                  ? `সঠিক উত্তর: ${["A", "B", "C", "D"][item.answer]} · ${item.options[item.answer]}`
-                  : `Correct answer: ${["A", "B", "C", "D"][item.answer]} · ${item.options[item.answer]}`}
-              </p>
-              <p className="mt-1 text-ink-soft">{item.explanation}</p>
-            </div>
-          )}
-        </div>
-        <div className="flex flex-col justify-center rounded-card border border-line bg-ink p-5 text-white md:p-6">
-          <h3 className="text-xl font-semibold tracking-tight">{copy.streakTitle}</h3>
-          <p className="mt-2 text-[15px] leading-relaxed text-white/75">{copy.streakBody}</p>
-          <Link href="/register" className={buttonClasses("secondary", "md", "mt-5 self-start border-white/30 bg-white text-ink hover:border-white")}>
-            {copy.streakCta} <ArrowRight className="size-4" aria-hidden />
-          </Link>
-        </div>
-      </div>
-    </section>
-  );
-}
-
 function InstallSection({ copy, lang }: { copy: (typeof COPY)["bn"] | (typeof COPY)["en"]; lang: "bn" | "en" }) {
   const { state, promptInstall } = useInstallPrompt();
   const [busy, setBusy] = useState(false);
@@ -931,7 +743,11 @@ function FaqAccordion({ faqs }: { faqs: readonly (readonly [string, string])[] }
               className="group flex min-h-16 w-full cursor-pointer items-center justify-between gap-5 px-5 py-4 text-left text-base font-semibold leading-snug sm:px-6 sm:text-[17px]"
             >
               <span className={open ? "text-ink" : ""}>{q}</span>
-              <span className={`flex size-8 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-muted transition-colors ${open ? "border-ink bg-ink text-white" : "group-hover:border-line-strong"}`}>
+              <span
+                className={`flex size-8 shrink-0 items-center justify-center rounded-full border transition-colors ${
+                  open ? "border-ink bg-ink text-white" : "border-line bg-surface text-muted group-hover:border-line-strong"
+                }`}
+              >
                 <ChevronDown className={`size-4 transition-transform duration-300 ${open ? "rotate-180" : ""}`} aria-hidden />
               </span>
             </button>
@@ -968,7 +784,7 @@ function useActiveSection(ids: readonly string[]) {
 }
 
 export default function Home() {
-  const { status } = useAuth();
+  const { status, user } = useAuth();
   const router = useRouter();
   const { lang } = useLang();
   const c = COPY[lang];
@@ -1031,8 +847,8 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    if (status === "authed") router.replace("/dashboard");
-  }, [status, router]);
+    if (status === "authed") router.replace(user?.role === "ADMIN" ? "/admin" : "/dashboard");
+  }, [status, user, router]);
 
   useEffect(() => {
     let cancelled = false;
@@ -1278,7 +1094,6 @@ export default function Home() {
         </div>
       </section>
 
-      <DailyQuestion copy={c} lang={lang} />
 
       {/* Modes */}
       <section id="modes" data-reveal className="scroll-mt-20">
@@ -1421,26 +1236,22 @@ export default function Home() {
         <div className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 md:py-24">
           <p className="eyebrow text-sm font-semibold text-moss-deep">{c.howTag}</p>
           <h2 className="mt-2 max-w-3xl text-3xl font-bold tracking-tight md:text-5xl">{c.howTitle}</h2>
-          <div className="relative mt-10">
-            <svg
-              aria-hidden
-              viewBox="0 0 600 2"
-              preserveAspectRatio="none"
-              className="how-line pointer-events-none absolute top-[22px] left-[16.6%] hidden h-[2px] w-[66.8%] md:block"
-            >
-              <path d="M0 1 H600" fill="none" stroke="var(--color-line-strong)" strokeWidth="1" />
-            </svg>
-          <ol className="grid gap-8 md:grid-cols-3">
+          <ol className="mt-10 grid gap-8 md:grid-cols-3 md:gap-6">
             {c.steps.map(([title, body], i) => {
               const icons = [Sparkles, Timer, Flag] as const;
               const Icon = icons[i];
               return (
-                <li key={title} className="stagger-item flex gap-4 md:flex-col md:gap-3">
+                <li key={title} className="stagger-item relative flex gap-4 md:flex-col md:gap-4">
+                  {i < c.steps.length - 1 && (
+                    <span aria-hidden className="how-connector absolute top-[22px] left-14 hidden h-px -right-6 bg-line-strong md:block" />
+                  )}
                   <div className="flex items-center gap-3">
-                    <span className="tnum flex size-11 shrink-0 items-center justify-center rounded-full border border-line-strong text-sm font-semibold">
+                    <span className="tnum relative z-10 flex size-11 shrink-0 items-center justify-center rounded-full border border-line-strong bg-surface text-sm font-semibold text-ink">
                       {i + 1}
                     </span>
-                    <Icon className="size-5 text-moss-deep md:ml-auto" aria-hidden />
+                    <span className="relative z-10 flex size-10 shrink-0 items-center justify-center rounded-full bg-moss-soft text-moss-deep">
+                      <Icon className="size-5" aria-hidden />
+                    </span>
                   </div>
                   <div>
                     <h3 className="text-xl font-semibold tracking-tight">{title}</h3>
@@ -1450,7 +1261,6 @@ export default function Home() {
               );
             })}
           </ol>
-          </div>
         </div>
       </section>
 
