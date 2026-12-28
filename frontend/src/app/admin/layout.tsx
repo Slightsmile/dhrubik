@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import { ArrowLeft, LogOut } from "lucide-react";
+import { LogOut } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { useRequireUser } from "@/lib/useRequireUser";
 import { Badge, PageLoader, buttonClasses } from "@/components/ui";
@@ -32,9 +31,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       <header className="border-b border-line bg-surface">
         <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-2 px-4 sm:gap-3">
           <div className="flex min-w-0 items-center gap-1.5 sm:gap-3">
-            <Link href="/dashboard" className="flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-paper" aria-label={lang === "bn" ? "অ্যাপে ফিরুন" : "Back to the app"}>
-              <ArrowLeft className="size-5" aria-hidden />
-            </Link>
             <Logo className="h-6 shrink-0 sm:h-7" />
             <Badge tone="moss" className="shrink-0">Admin</Badge>
           </div>

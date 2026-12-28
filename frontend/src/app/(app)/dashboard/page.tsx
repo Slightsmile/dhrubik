@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, CheckCircle2, Crown, Flame, Play, Sparkles, Target, TrendingDown, Vault } from "lucide-react";
 import { useAuth } from "@/lib/auth";
-import { api, ApiError, formatDate, MODE_LABEL, shortName } from "@/lib/api";
+import { api, ApiError, formatDate, shortName } from "@/lib/api";
 import type { AttemptResult, AttemptSummary, ConfigMode, ExamConfigs } from "@/lib/types";
 import { PRO_PRICE_LABEL } from "@/lib/pricing";
 import { Badge, Button, Card, PageLoader, buttonClasses } from "@/components/ui";
@@ -43,7 +43,7 @@ function currentStreak(attempts: AttemptSummary[]): number {
   return streak;
 }
 
-function Sparkline({ values }: { values: number[] }) {
+function Sparkline({ values, lang }: { values: number[]; lang: "bn" | "en" }) {
   if (values.length === 0) return null;
   const w = 180;
   const h = 44;
@@ -57,7 +57,12 @@ function Sparkline({ values }: { values: number[] }) {
   });
   const passLine = h - pad - (40 / max) * (h - pad * 2);
   return (
-    <svg viewBox={`0 0 ${w} ${h}`} className="h-12 w-full overflow-visible" role="img" aria-label={`Score trend: ${values.map((v) => `${v.toFixed(0)}%`).join(", ")}`}>
+    <svg
+      viewBox={`0 0 ${w} ${h}`}
+      className="h-12 w-full overflow-visible"
+      role="img"
+      aria-label={`${lang === "bn" ? "স্কোরের ধারা" : "Score trend"}: ${values.map((v) => `${v.toFixed(0)}%`).join(", ")}`}
+    >
       <line x1={pad} y1={passLine} x2={w - pad} y2={passLine} stroke="var(--color-line-strong)" strokeDasharray="3 3" strokeWidth="1" />
       {values.length > 1 ? (
         <polyline fill="none" stroke="var(--color-moss)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" points={points.join(" ")} />
@@ -76,9 +81,32 @@ interface DashboardData {
   lastResult: AttemptResult | null;
 }
 
+const BN_MODE: Record<string, string> = {
+  FULL_MOCK: "Full Mock",
+  QUICK_RUN: "Quick Run",
+  MISTAKE_VAULT: "Mistake Vault রিট্রাই",
+};
+
+const BN_SUBJECT: Record<string, string> = {
+  "Bangla Language & Literature": "বাংলা",
+  "English Language & Literature": "English",
+  "Geography, Environment & Disaster": "ভূগোল",
+  "International Affairs": "আন্তর্জাতিক",
+  "Bangladesh Affairs": "বাংলাদেশ",
+  "General Science": "সাধারণ বিজ্ঞান",
+  "Computer & ICT": "কম্পিউটার",
+  "Mathematical Reasoning": "গণিত",
+  "Mental Ability": "মানসিক দক্ষতা",
+  "Ethics & Good Governance": "নৈতিকতা",
+};
+
 export default function DashboardPage() {
   const { user, plan, isPro } = useAuth();
   const { lang } = useLang();
+  const bn = lang === "bn";
+  const t = (b: string, e: string) => (bn ? b : e);
+  const modeName = (mode: AttemptSummary["mode"]) => (bn ? (BN_MODE[mode] ?? mode) : mode);
+  const subjectName = (name: string) => (bn ? (BN_SUBJECT[name] ?? shortName(name)) : shortName(name));
   const router = useRouter();
   const [starting, setStarting] = useState<ConfigMode | null>(null);
   const [startStep, setStartStep] = useState(0);
@@ -149,13 +177,13 @@ export default function DashboardPage() {
         void reload();
         return;
       }
-      setNotice({ mode, text: err instanceof Error ? err.message : "Something went wrong" });
+      setNotice({ mode, text: err instanceof Error ? err.message : t("কিছু একটা সমস্যা হয়েছে", "Something went wrong") });
     } finally {
       setStarting(null);
     }
   }
 
-  if (loading) return <PageLoader label="Loading your dashboard…" />;
+  if (loading) return <PageLoader label={t("আপনার ড্যাশবোর্ড লোড হচ্ছে…", "Loading your dashboard…")} />;
 
   const configs = data?.configs;
   const attempts = data?.attempts ?? [];
@@ -174,9 +202,14 @@ export default function DashboardPage() {
   return (
     <div className="motion-enter flex flex-col gap-8">
       <header>
-        <h1 className="text-3xl font-bold tracking-[-0.03em] md:text-4xl">Ready when you are{user ? `, ${user.name}` : ""}.</h1>
+        <h1 className="text-3xl font-bold tracking-[-0.03em] md:text-4xl">
+          {t("আপনি প্রস্তুত হলেই শুরু করুন", "Ready when you are")}
+          {user ? `, ${user.name}` : ""}.
+        </h1>
         <p className="mt-1 text-ink-soft">
-          {user?.targetBcsBatch ? `Preparing for the ${user.targetBcsBatch}.` : "Set your target batch on your profile to tailor your plan."}
+          {user?.targetBcsBatch
+            ? t(`${user.targetBcsBatch} পরীক্ষার প্রস্তুতি নিচ্ছেন।`, `Preparing for the ${user.targetBcsBatch}.`)
+            : t("আপনার প্ল্যান সাজাতে প্রোফাইল থেকে টার্গেট ব্যাচ সেট করুন।", "Set your target batch on your profile to tailor your plan.")}
         </p>
       </header>
 
@@ -203,73 +236,80 @@ export default function DashboardPage() {
           <div>
             <p className="flex items-center gap-2 font-semibold text-amber">
               <span className="live-dot" aria-hidden />
-              <Play className="size-4" aria-hidden /> Continue where you left off
+              <Play className="size-4" aria-hidden /> {t("যেখানে ছেড়েছিলেন সেখান থেকেই শুরু করুন", "Continue where you left off")}
             </p>
             <p className="mt-1 text-sm text-amber">
-              {MODE_LABEL[resumeAttempt.mode]} started {formatDate(resumeAttempt.startedAt)} · the clock is still running.
+              {t(
+                `${modeName(resumeAttempt.mode)} শুরু হয়েছে ${formatDate(resumeAttempt.startedAt)} · ঘড়ি এখনো চলছে।`,
+                `${modeName(resumeAttempt.mode)} started ${formatDate(resumeAttempt.startedAt)} · the clock is still running.`,
+              )}
             </p>
           </div>
           <Link href={`/exam/${resumeAttempt.id}`} className={buttonClasses("primary", "md", "shrink-0")}>
-            Resume exam <ArrowRight className="size-4" aria-hidden />
+            {t("পরীক্ষা চালিয়ে যান", "Resume exam")} <ArrowRight className="size-4" aria-hidden />
           </Link>
         </Card>
       )}
 
       {/* Today at a glance */}
-      <section className="motion-stagger grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-label="Today at a glance">
+      <section className="motion-stagger grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-label={t("আজকের এক ঝলক", "Today at a glance")}>
         <Card className="motion-card p-4">
           <p className="flex items-center gap-2 text-xs font-semibold tracking-wide text-muted uppercase">
             <span className="logo-pulse flex">
               <Flame className="size-4 text-amber" aria-hidden />
             </span>{" "}
-            Streak
+            {t("স্ট্রিক", "Streak")}
           </p>
           <p className="tnum mt-2 text-3xl font-bold tracking-tight">{streak}</p>
-          <p className="text-sm text-muted">{streak === 1 ? "day in a row" : "days in a row"}</p>
+          <p className="text-sm text-muted">{t(`${streak} দিন একটানা`, `${streak === 1 ? "day" : "days"} in a row`)}</p>
         </Card>
         <Card className="motion-card p-4">
           <p className="flex items-center gap-2 text-xs font-semibold tracking-wide text-muted uppercase">
-            <Target className="size-4 text-moss-deep" aria-hidden /> Today&apos;s plan
+            <Target className="size-4 text-moss-deep" aria-hidden /> {t("আজকের পরিকল্পনা", "Today's plan")}
           </p>
           {usedModes.length > 0 ? (
             <ul className="mt-2 flex flex-col gap-1 text-sm">
               {usedModes.map((c) => (
                 <li key={c.mode} className="flex items-center justify-between gap-2">
-                  <span>{MODE_LABEL[c.mode]}</span>
+                  <span>{modeName(c.mode)}</span>
                   <span className="tnum text-muted">
-                    {isPro ? `${c.usedToday} started` : `${Math.min(c.usedToday, c.freeDailyLimit)}/${c.freeDailyLimit}`}
+                    {isPro
+                      ? t(`${c.usedToday}টি শুরু`, `${c.usedToday} started`)
+                      : `${Math.min(c.usedToday, c.freeDailyLimit)}/${c.freeDailyLimit}`}
                   </span>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="mt-2 text-sm text-ink-soft">Nothing started yet — one Full Mock or Quick Run is waiting.</p>
+            <p className="mt-2 text-sm text-ink-soft">{t("এখনো কিছু শুরু হয়নি — একটি Full Mock অথবা Quick Run অপেক্ষা করছে।", "Nothing started yet — one Full Mock or Quick Run is waiting.")}</p>
           )}
         </Card>
         <Card className="motion-card p-4">
           <p className="flex items-center gap-2 text-xs font-semibold tracking-wide text-muted uppercase">
-            <TrendingDown className="size-4 text-cherry" aria-hidden /> Weakest subject
+            <TrendingDown className="size-4 text-cherry" aria-hidden /> {t("সবচেয়ে দুর্বল বিষয়", "Weakest subject")}
           </p>
           {weakest ? (
             <>
-              <p className="mt-2 truncate font-semibold">{shortName(weakest.name)}</p>
-              <p className="tnum text-sm text-cherry">{weakest.accuracy.toFixed(0)}% accuracy</p>
+              <p className="mt-2 truncate font-semibold">{subjectName(weakest.name)}</p>
+              <p className="tnum text-sm text-cherry">{t(`${weakest.accuracy.toFixed(0)}% নির্ভুলতা`, `${weakest.accuracy.toFixed(0)}% accuracy`)}</p>
             </>
           ) : (
-            <p className="mt-2 text-sm text-muted">Sit a mock to see your weakest subject here.</p>
+            <p className="mt-2 text-sm text-muted">{t("একটি মক দিলে এখানে আপনার দুর্বল বিষয় দেখা যাবে।", "Sit a mock to see your weakest subject here.")}</p>
           )}
         </Card>
         <Card className="motion-card p-4">
           <p className="flex items-center gap-2 text-xs font-semibold tracking-wide text-muted uppercase">
-            <CheckCircle2 className="size-4 text-moss-deep" aria-hidden /> Score trend
+            <CheckCircle2 className="size-4 text-moss-deep" aria-hidden /> {t("স্কোরের ধারা", "Score trend")}
           </p>
           {trend.length > 0 ? (
             <>
-              <Sparkline values={trend} />
-              <p className="tnum text-xs text-muted">last {trend.length} · latest {trend[trend.length - 1].toFixed(0)}%</p>
+              <Sparkline values={trend} lang={lang} />
+              <p className="tnum text-xs text-muted">
+                {t(`শেষ ${trend.length}টি · সর্বশেষ ${trend[trend.length - 1].toFixed(0)}%`, `last ${trend.length} · latest ${trend[trend.length - 1].toFixed(0)}%`)}
+              </p>
             </>
           ) : (
-            <p className="mt-2 text-sm text-muted">Your score trend appears after your first mock.</p>
+            <p className="mt-2 text-sm text-muted">{t("প্রথম মক দেওয়ার পর আপনার স্কোরের ধারা এখানে দেখা যাবে।", "Your score trend appears after your first mock.")}</p>
           )}
         </Card>
       </section>
@@ -280,7 +320,7 @@ export default function DashboardPage() {
         <Card className="p-5 text-sm text-cherry">
           {error.message}{" "}
           <button type="button" className="underline" onClick={() => void reload()}>
-            Retry
+            {t("আবার চেষ্টা করুন", "Retry")}
           </button>
         </Card>
       )}
@@ -290,13 +330,13 @@ export default function DashboardPage() {
           <p className="text-sm font-medium text-amber">{notice.text}</p>
           {!isPro && (
             <Link href="/upgrade" className={buttonClasses("secondary", "sm", "shrink-0 bg-surface whitespace-nowrap")}>
-              Upgrade to Pro · {PRO_PRICE_LABEL}
+              {t(`Pro নিন · ${PRO_PRICE_LABEL}`, `Upgrade to Pro · ${PRO_PRICE_LABEL}`)}
             </Link>
           )}
         </Card>
       )}
 
-      <section className="motion-stagger grid gap-4 md:grid-cols-2" aria-label="Exam modes">
+      <section className="motion-stagger grid gap-4 md:grid-cols-2" aria-label={t("পরীক্ষার মোড", "Exam modes")}>
         {configs?.configs.map((cfg) => {
           const resume = cfg.inProgressId;
           const blocked = !isPro && cfg.usedToday >= cfg.freeDailyLimit && !resume;
@@ -306,28 +346,28 @@ export default function DashboardPage() {
             <Card key={cfg.mode} className={`flex flex-col p-5 md:p-6 ${highlighted ? "border-moss ring-2 ring-moss/20" : ""}`}>
               <div className="flex items-center justify-between gap-2">
                 <Badge tone={cfg.mode === "FULL_MOCK" ? "moss" : "neutral"}>
-                  {cfg.mode === "FULL_MOCK" ? "Full length" : "Short session"}
+                  {cfg.mode === "FULL_MOCK" ? t("পূর্ণ দৈর্ঘ্য", "Full length") : t("ছোট সেশন", "Short session")}
                 </Badge>
                 <div className="flex items-center gap-1.5">
-                  {highlighted && <Badge tone="moss">Selected</Badge>}
-                  {resume && <Badge tone="amber">In progress</Badge>}
+                  {highlighted && <Badge tone="moss">{t("নির্বাচিত", "Selected")}</Badge>}
+                  {resume && <Badge tone="amber">{t("চলমান", "In progress")}</Badge>}
                 </div>
               </div>
-              <h2 className="mt-4 text-2xl font-semibold tracking-tight">{MODE_LABEL[cfg.mode]}</h2>
+              <h2 className="mt-4 text-2xl font-semibold tracking-tight">{modeName(cfg.mode)}</h2>
               <p className="mt-2 text-ink-soft">
-                {cfg.questionCount} questions · {cfg.durationMinutes} minutes
+                {t(`${cfg.questionCount}টি প্রশ্ন · ${cfg.durationMinutes} মিনিট`, `${cfg.questionCount} questions · ${cfg.durationMinutes} minutes`)}
               </p>
               <dl className="mt-4 grid grid-cols-3 gap-2 border-t border-line pt-4 text-sm">
                 <div>
-                  <dt className="text-muted">Correct</dt>
+                  <dt className="text-muted">{t("সঠিক", "Correct")}</dt>
                   <dd className="font-semibold text-moss">+{cfg.marksCorrect}</dd>
                 </div>
                 <div>
-                  <dt className="text-muted">Wrong</dt>
+                  <dt className="text-muted">{t("ভুল", "Wrong")}</dt>
                   <dd className="font-semibold text-cherry">{cfg.marksWrong}</dd>
                 </div>
                 <div>
-                  <dt className="text-muted">Pass mark</dt>
+                  <dt className="text-muted">{t("পাস মার্ক", "Pass mark")}</dt>
                   <dd className="font-semibold">{cfg.passPercentage}%</dd>
                 </div>
               </dl>
@@ -335,28 +375,38 @@ export default function DashboardPage() {
                 {!isPro && !resume && (
                   <div className="rounded-xl bg-paper p-3 text-sm text-ink-soft">
                     <p>
-                      Free plan: {Math.min(cfg.usedToday, cfg.freeDailyLimit)} of {cfg.freeDailyLimit} used today · resets in{" "}
-                      {configs ? timeUntil(configs.resetsAt) : "—"} ({configs ? resetTime(configs.resetsAt) : "—"} BST).
+                      {t(
+                        `ফ্রি প্ল্যান: আজ ${Math.min(cfg.usedToday, cfg.freeDailyLimit)}/${cfg.freeDailyLimit} ব্যবহার হয়েছে · রিসেট ${configs ? timeUntil(configs.resetsAt) : "—"} পরে (${configs ? resetTime(configs.resetsAt) : "—"} BST)।`,
+                        `Free plan: ${Math.min(cfg.usedToday, cfg.freeDailyLimit)} of ${cfg.freeDailyLimit} used today · resets in ${configs ? timeUntil(configs.resetsAt) : "—"} (${configs ? resetTime(configs.resetsAt) : "—"} BST).`,
+                      )}
                     </p>
                     {blocked && (
                       <p className="mt-1.5 text-muted">
-                        You&apos;ve used today&apos;s free {MODE_LABEL[cfg.mode]}. Come back after the reset, or{" "}
+                        {t(`আজকের ফ্রি ${modeName(cfg.mode)} ব্যবহার হয়ে গেছে। রিসেটের পর আবার আসুন, অথবা `, `You've used today's free ${modeName(cfg.mode)}. Come back after the reset, or `)}
                         <Link href="/upgrade" className="font-semibold text-moss-deep underline underline-offset-4">
-                          go unlimited with Pro
+                          {t("Pro নিয়ে আনলিমিটেড করুন", "go unlimited with Pro")}
                         </Link>
-                        .
+                        ।
                       </p>
                     )}
                   </div>
                 )}
-                {low && <p className="text-sm text-amber">Only {cfg.availableQuestions} questions are active — this run will be shorter.</p>}
+                {low && (
+                  <p className="text-sm text-amber">
+                    {t(`মাত্র ${cfg.availableQuestions}টি প্রশ্ন সক্রিয় — এই পরীক্ষাটি ছোট হবে।`, `Only ${cfg.availableQuestions} questions are active — this run will be shorter.`)}
+                  </p>
+                )}
                 <Button size="lg" className="w-full" loading={starting === cfg.mode} disabled={blocked} onClick={() => void start(cfg.mode)}>
-                  {resume ? "Resume exam" : "Start"}
+                  {resume ? t("পরীক্ষা চালিয়ে যান", "Resume exam") : t("শুরু করুন", "Start")}
                   {!resume && starting !== cfg.mode && <ArrowRight className="size-4" aria-hidden />}
                 </Button>
                 {starting === cfg.mode && (
                   <p role="status" aria-live="polite" className="text-center text-xs text-muted">
-                    {["Reserving your attempt…", "Shuffling the question bank…", "Syncing the server clock…"][startStep]}
+                    {[
+                      t("আপনার অ্যাটেম্পট সংরক্ষিত হচ্ছে…", "Reserving your attempt…"),
+                      t("প্রশ্ন ব্যাংক মেশানো হচ্ছে…", "Shuffling the question bank…"),
+                      t("সার্ভার ঘড়ি সিঙ্ক হচ্ছে…", "Syncing the server clock…"),
+                    ][startStep]}
                   </p>
                 )}
               </div>
@@ -365,11 +415,11 @@ export default function DashboardPage() {
         })}
       </section>
 
-      <section className="grid gap-4 md:grid-cols-2" aria-label="Pro tools">
+      <section className="grid gap-4 md:grid-cols-2" aria-label={t("Pro টুলস", "Pro tools")}>
         <Link href="/mistake-vault" className="group rounded-card border border-line bg-surface p-5 transition-colors hover:border-ink">
           <Vault className="size-5 text-ink" aria-hidden />
           <h3 className="mt-3 text-lg font-semibold tracking-tight">Mistake Vault</h3>
-          <p className="mt-1 text-sm text-ink-soft">Retry the questions you got wrong until they&apos;re mastered.</p>
+          <p className="mt-1 text-sm text-ink-soft">{t("ভুল করা প্রশ্নগুলো আয়ত্ত না হওয়া পর্যন্ত আবার চেষ্টা করুন।", "Retry the questions you got wrong until they're mastered.")}</p>
           {!isPro && (
             <p className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-moss">
               <Crown className="size-4" aria-hidden /> Pro
@@ -378,8 +428,8 @@ export default function DashboardPage() {
         </Link>
         <Link href="/ai" className="group rounded-card border border-line bg-surface p-5 transition-colors hover:border-ink">
           <Sparkles className="size-5 text-ink" aria-hidden />
-          <h3 className="mt-3 text-lg font-semibold tracking-tight">Study coach</h3>
-          <p className="mt-1 text-sm text-ink-soft">A weakness report and a 7-day study plan from your attempts.</p>
+          <h3 className="mt-3 text-lg font-semibold tracking-tight">{t("স্টাডি কোচ", "Study coach")}</h3>
+          <p className="mt-1 text-sm text-ink-soft">{t("আপনার পরীক্ষার ফলাফল থেকে দুর্বলতার রিপোর্ট ও ৭ দিনের স্টাডি প্ল্যান।", "A weakness report and a 7-day study plan from your attempts.")}</p>
           {!isPro && (
             <p className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-moss">
               <Crown className="size-4" aria-hidden /> Pro
@@ -388,15 +438,15 @@ export default function DashboardPage() {
         </Link>
       </section>
 
-      <section aria-label="Recent attempts">
+      <section aria-label={t("সাম্প্রতিক পরীক্ষা", "Recent attempts")}>
         <div className="flex items-baseline justify-between">
-          <h2 className="text-xl font-semibold tracking-tight">Recent attempts</h2>
+          <h2 className="text-xl font-semibold tracking-tight">{t("সাম্প্রতিক পরীক্ষা", "Recent attempts")}</h2>
           <Link href="/results" className="text-sm font-medium text-muted underline underline-offset-4">
-            All results
+            {t("সব ফলাফল", "All results")}
           </Link>
         </div>
         {history.length === 0 && active.length === 0 ? (
-          <Card className="mt-3 p-6 text-center text-sm text-muted">No exams yet. Your first attempt is one tap away.</Card>
+          <Card className="mt-3 p-6 text-center text-sm text-muted">{t("এখনো কোনো পরীক্ষা দেননি। প্রথম পরীক্ষা এক ট্যাপ দূরে।", "No exams yet. Your first attempt is one tap away.")}</Card>
         ) : (
           <ul className="mt-3 divide-y divide-line rounded-card border border-line bg-surface">
             {[...active, ...history].map((a) => {
@@ -405,11 +455,11 @@ export default function DashboardPage() {
                 <li key={a.id}>
                   <Link href={target} className="flex min-h-14 items-center justify-between gap-3 px-4 py-3 hover:bg-paper">
                     <div>
-                      <p className="font-medium">{MODE_LABEL[a.mode]}</p>
+                      <p className="font-medium">{modeName(a.mode)}</p>
                       <p className="text-sm text-muted">{formatDate(a.startedAt)}</p>
                     </div>
                     {a.status === "IN_PROGRESS" ? (
-                      <Badge tone="amber">Resume</Badge>
+                      <Badge tone="amber">{t("চালিয়ে যান", "Resume")}</Badge>
                     ) : (
                       <span className={`tnum font-semibold ${a.passed ? "text-moss" : "text-cherry"}`}>
                         {a.score.toFixed(1)} · {a.percentage.toFixed(1)}%
@@ -426,13 +476,16 @@ export default function DashboardPage() {
       {plan && !isPro && (
         <Card className="flex flex-col gap-4 border-ink bg-ink p-6 text-white sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <p className="text-lg font-semibold tracking-tight">Unlimited exams, Mistake Vault and study coach</p>
+            <p className="text-lg font-semibold tracking-tight">{t("আনলিমিটেড পরীক্ষা, Mistake Vault ও স্টাডি কোচ", "Unlimited exams, Mistake Vault and study coach")}</p>
             <p className="mt-1 text-sm text-white/70">
-              Pro for 30 days · {PRO_PRICE_LABEL} · bKash, Nagad or card. Launch offer: activate without a card while the gateway is being connected.
+              {t(
+                `৩০ দিনের Pro · ${PRO_PRICE_LABEL} · bKash, Nagad অথবা কার্ড। লঞ্চ অফার: গেটওয়ে চালু না হওয়া পর্যন্ত কার্ড ছাড়াই চালু করুন।`,
+                `Pro for 30 days · ${PRO_PRICE_LABEL} · bKash, Nagad or card. Launch offer: activate without a card while the gateway is being connected.`,
+              )}
             </p>
           </div>
           <Link href="/upgrade" className={buttonClasses("secondary", "lg", "shrink-0 border-white/30 bg-white text-ink hover:border-white")}>
-            Upgrade
+            {t("Pro নিন", "Upgrade")}
           </Link>
         </Card>
       )}
