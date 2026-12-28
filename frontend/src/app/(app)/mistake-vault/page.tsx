@@ -181,7 +181,7 @@ function VaultContent() {
                 </span>
               </div>
               <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-white/15">
-                <div className="h-full rounded-full bg-[#7fd1a6] transition-[width] duration-500" style={{ width: `${masteryPct}%` }} />
+                <div className="h-full rounded-full bg-[#8fb4ff] transition-[width] duration-500" style={{ width: `${masteryPct}%` }} />
               </div>
             </div>
           )}

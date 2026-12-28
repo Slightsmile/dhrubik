@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useLang } from "@/lib/i18n";
 import { PRO_DURATION_DAYS, PRO_PRICE_BDT, PRO_REFUND_DAYS, SUPPORT_EMAIL } from "@/lib/pricing";
 
 function LanguageBlock({ lang, label, children }: { lang: "bn" | "en"; label: string; children: React.ReactNode }) {
@@ -13,9 +14,9 @@ function LanguageBlock({ lang, label, children }: { lang: "bn" | "en"; label: st
 }
 
 export function PrivacyContent() {
-  return (
-    <div className="flex flex-col gap-8">
-      <LanguageBlock lang="bn" label="বাংলা">
+  const { lang } = useLang();
+  return lang === "bn" ? (
+    <LanguageBlock lang="bn" label="বাংলা">
         <section>
           <h2>আমরা কী তথ্য রাখি</h2>
           <p>অ্যাকাউন্ট খুলতে আপনার নাম, ইমেইল ও টার্গেট বিসিএস ব্যাচ নেওয়া হয়। পাসওয়ার্ড হ্যাশ করে সংরক্ষণ করা হয় — কেউ আপনার আসল পাসওয়ার্ড দেখতে পারে না। পরীক্ষার উত্তর, স্কোর, Mistake Vault ও স্টাডি প্ল্যান আপনার অ্যাকাউন্টের সঙ্গে যুক্ত থাকে।</p>
@@ -44,8 +45,9 @@ export function PrivacyContent() {
           <h2>আপনার অধিকার</h2>
           <p>প্রোফাইল থেকে যেকোনো সময় নাম, ব্যাচ ও পরীক্ষার তারিখ পরিবর্তন করতে পারবেন, পাসওয়ার্ড বদলাতে পারবেন এবং অ্যাকাউন্ট মুছে ফেলতে পারবেন। অ্যাকাউন্ট মুছে ফেললে সংশ্লিষ্ট পরীক্ষা, ভল্ট ও সাবস্ক্রিপশনও মুছে যায়।</p>
         </section>
-      </LanguageBlock>
-      <LanguageBlock lang="en" label="English">
+    </LanguageBlock>
+  ) : (
+    <LanguageBlock lang="en" label="English">
         <section>
           <h2>What we store</h2>
           <p>To create an account we take your name, email and target BCS batch. Passwords are stored hashed — nobody can see your actual password. Exam answers, scores, your Mistake Vault and study plans stay tied to your account.</p>
@@ -74,15 +76,14 @@ export function PrivacyContent() {
           <h2>Your rights</h2>
           <p>From your profile you can change your name, batch and exam date at any time, change your password and delete your account. Deleting your account also deletes the related exams, vault items and subscription.</p>
         </section>
-      </LanguageBlock>
-    </div>
+    </LanguageBlock>
   );
 }
 
 export function TermsContent() {
-  return (
-    <div className="flex flex-col gap-8">
-      <LanguageBlock lang="bn" label="বাংলা">
+  const { lang } = useLang();
+  return lang === "bn" ? (
+    <LanguageBlock lang="bn" label="বাংলা">
         <section>
           <h2>সেবা কী</h2>
           <p>Dhrubik বিসিএস প্রিলিমিনারি প্রার্থীদের জন্য অনলাইন মক পরীক্ষা, কুইক রান, Mistake Vault ও ফলাফলভিত্তিক স্টাডি প্ল্যানের একটি প্রস্তুতি প্ল্যাটফর্ম। মক পরীক্ষাগুলো অনুশীলনের জন্য — এগুলো সরকারি বিসিএস পরীক্ষা নয়।</p>
@@ -115,8 +116,9 @@ export function TermsContent() {
           <h2>পরিবর্তন</h2>
           <p>শর্তাবলী হালনাগাদ হলে এই পাতায় তারিখসহ জানানো হবে। গুরুত্বপূর্ণ পরিবর্তনে ব্যবহারকারীদের জানানো হবে।</p>
         </section>
-      </LanguageBlock>
-      <LanguageBlock lang="en" label="English">
+    </LanguageBlock>
+  ) : (
+    <LanguageBlock lang="en" label="English">
         <section>
           <h2>What the service is</h2>
           <p>Dhrubik is a preparation platform for BCS Preliminary candidates with online mock exams, Quick Run, Mistake Vault and results-based study plans. The mocks are for practice — they are not the official BCS examination.</p>
@@ -149,15 +151,14 @@ export function TermsContent() {
           <h2>Changes</h2>
           <p>When these terms are updated, the date on this page changes. Users will be informed about important changes.</p>
         </section>
-      </LanguageBlock>
-    </div>
+    </LanguageBlock>
   );
 }
 
 export function RefundContent() {
-  return (
-    <div className="flex flex-col gap-8">
-      <LanguageBlock lang="bn" label="বাংলা">
+  const { lang } = useLang();
+  return lang === "bn" ? (
+    <LanguageBlock lang="bn" label="বাংলা">
         <section>
           <h2>Pro মূল্য ও মেয়াদ</h2>
           <p>
@@ -180,8 +181,9 @@ export function RefundContent() {
           <h2>কীভাবে যোগাযোগ করবেন</h2>
           <p>রিফান্ড বা বিলিং সংক্রান্ত যেকোনো প্রশ্নে আমাদের ইমেইল করুন। আমরা সাধারণত ২ কর্মদিবসের মধ্যে উত্তর দিই।</p>
         </section>
-      </LanguageBlock>
-      <LanguageBlock lang="en" label="English">
+    </LanguageBlock>
+  ) : (
+    <LanguageBlock lang="en" label="English">
         <section>
           <h2>Pro price and duration</h2>
           <p>
@@ -204,15 +206,14 @@ export function RefundContent() {
           <h2>How to contact us</h2>
           <p>Email us with any refund or billing question. We usually reply within two working days.</p>
         </section>
-      </LanguageBlock>
-    </div>
+    </LanguageBlock>
   );
 }
 
 export function ContactContent() {
-  return (
-    <div className="flex flex-col gap-8">
-      <LanguageBlock lang="bn" label="বাংলা">
+  const { lang } = useLang();
+  return lang === "bn" ? (
+    <LanguageBlock lang="bn" label="বাংলা">
         <section>
           <h2>সাপোর্টে যোগাযোগ করুন</h2>
           <p>
@@ -239,8 +240,9 @@ export function ContactContent() {
             <Link href="/refund" className="font-semibold text-ink underline underline-offset-4">রিফান্ড নীতি</Link>-তে।
           </p>
         </section>
-      </LanguageBlock>
-      <LanguageBlock lang="en" label="English">
+    </LanguageBlock>
+  ) : (
+    <LanguageBlock lang="en" label="English">
         <section>
           <h2>Contact support</h2>
           <p>
@@ -267,7 +269,6 @@ export function ContactContent() {
             <Link href="/refund" className="font-semibold text-ink underline underline-offset-4">Refund Policy</Link>.
           </p>
         </section>
-      </LanguageBlock>
-    </div>
+    </LanguageBlock>
   );
 }

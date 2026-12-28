@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Bell, Check, Globe2, KeyRound, Trash2 } from "lucide-react";
+import { Bell, Check, Globe2, KeyRound, LogOut, Trash2 } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { api, ApiError, formatDate } from "@/lib/api";
 import { useLang, LangToggle } from "@/lib/i18n";
@@ -45,6 +45,10 @@ export default function ProfilePage() {
   const [deletePassword, setDeletePassword] = useState("");
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
+
+  // Logout
+  const [logoutOpen, setLogoutOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
 
   const notifications = useNotifications();
 
@@ -107,6 +111,17 @@ export default function ProfilePage() {
       setDeleteError(err instanceof Error ? err.message : "Could not delete the account");
     } finally {
       setDeleting(false);
+    }
+  }
+
+  async function confirmLogout() {
+    setLoggingOut(true);
+    try {
+      await logout();
+      setLogoutOpen(false);
+      router.replace("/login");
+    } finally {
+      setLoggingOut(false);
     }
   }
 
@@ -295,6 +310,29 @@ export default function ProfilePage() {
           Delete my account
         </Button>
       </Card>
+
+      {/* Logout */}
+      <div className="flex justify-center pt-2">
+        <Button variant="secondary" size="lg" onClick={() => setLogoutOpen(true)}>
+          <LogOut className="size-4" aria-hidden /> {lang === "bn" ? "লগ আউট করুন" : "Log out"}
+        </Button>
+      </div>
+
+      <Modal open={logoutOpen} onClose={() => setLogoutOpen(false)} title={lang === "bn" ? "লগ আউট করবেন?" : "Log out?"}>
+        <p className="text-ink-soft">
+          {lang === "bn"
+            ? "আপনার পরীক্ষা ও ফলাফল সুরক্ষিত থাকবে। আবার লগ ইন করলে ঠিক জায়গা থেকেই শুরু করতে পারবেন।"
+            : "Your exams and results stay saved. Log back in to pick up where you left off."}
+        </p>
+        <div className="mt-6 flex gap-3">
+          <Button variant="secondary" className="flex-1" data-autofocus onClick={() => setLogoutOpen(false)}>
+            {lang === "bn" ? "থাকুন" : "Stay"}
+          </Button>
+          <Button variant="danger" className="flex-1" loading={loggingOut} onClick={() => void confirmLogout()}>
+            {lang === "bn" ? "লগ আউট" : "Log out"}
+          </Button>
+        </div>
+      </Modal>
 
       <Modal open={deleteOpen} onClose={() => setDeleteOpen(false)} title="Delete your account?">
         <p className="text-sm text-ink-soft">

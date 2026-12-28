@@ -5,7 +5,7 @@ import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, Pie, PieChart, Res
 import { shortName } from "@/lib/api";
 import type { BreakdownRow } from "@/lib/types";
 
-export const MOSS = "#0f7b4d";
+export const MOSS = "#1855f5";
 export const AMBER = "#a3640f";
 export const CHERRY = "#c0122f";
 export const LINE = "#e1e4de";

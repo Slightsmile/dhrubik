@@ -1039,8 +1039,8 @@ export default function Home() {
           </h1>
           <p className="motion-enter mt-5 max-w-xl text-base leading-relaxed text-ink-soft sm:mt-6 sm:text-lg" style={{ animationDelay: "220ms" }}>{c.heroSub}</p>
           <div className="motion-enter mt-8 flex flex-col gap-3 sm:flex-row" style={{ animationDelay: "300ms" }}>
-            <Magnetic className="self-start sm:self-auto">
-              <Link href="/register" className={buttonClasses("primary", "lg", "cta-shine")}>
+            <Magnetic className="w-full sm:w-auto">
+              <Link href="/register" className={buttonClasses("primary", "lg", "cta-shine w-full sm:w-auto")}>
                 {c.heroCta} <ArrowRight className="size-4" aria-hidden />
               </Link>
             </Magnetic>
@@ -1159,7 +1159,7 @@ export default function Home() {
       {/* Features */}
       <section id="features" data-reveal className="scroll-mt-20 bg-ink text-white">
         <div className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 md:py-24">
-          <p className="eyebrow text-sm font-semibold text-[#7fd1a6]">{c.featuresTag}</p>
+          <p className="eyebrow text-sm font-semibold text-[#8fb4ff]">{c.featuresTag}</p>
           <h2 className="mt-2 max-w-3xl text-3xl font-bold tracking-tight md:text-5xl">{c.featuresTitle}</h2>
           <div className="mt-10 grid gap-px md:grid-cols-2 lg:grid-cols-4">
             {features.map((f, i) => {
@@ -1176,7 +1176,7 @@ export default function Home() {
           </div>
 
           <div className="mt-14">
-            <p className="eyebrow text-sm font-semibold text-[#7fd1a6]">{c.previewTag}</p>
+            <p className="eyebrow text-sm font-semibold text-[#8fb4ff]">{c.previewTag}</p>
             <div className="mt-5 grid gap-4 md:grid-cols-3">
               {c.previewCards.map((p, i) => (
                 <div key={p.title} className="stagger-item rounded-[1.75rem] border border-white/10 bg-white/5 p-3 pb-4">
@@ -1243,18 +1243,16 @@ export default function Home() {
               return (
                 <li key={title} className="stagger-item relative flex gap-4 md:flex-col md:gap-4">
                   {i < c.steps.length - 1 && (
-                    <span aria-hidden className="how-connector absolute top-[22px] left-14 hidden h-px -right-6 bg-line-strong md:block" />
+                    <span aria-hidden className="how-connector absolute top-[22px] left-11 hidden h-px -right-6 bg-line-strong md:block" />
                   )}
-                  <div className="flex items-center gap-3">
-                    <span className="tnum relative z-10 flex size-11 shrink-0 items-center justify-center rounded-full border border-line-strong bg-surface text-sm font-semibold text-ink">
-                      {i + 1}
-                    </span>
-                    <span className="relative z-10 flex size-10 shrink-0 items-center justify-center rounded-full bg-moss-soft text-moss-deep">
-                      <Icon className="size-5" aria-hidden />
-                    </span>
-                  </div>
+                  <span className="tnum relative z-10 flex size-11 shrink-0 items-center justify-center rounded-full border border-line-strong bg-surface text-sm font-semibold text-ink">
+                    {i + 1}
+                  </span>
                   <div>
-                    <h3 className="text-xl font-semibold tracking-tight">{title}</h3>
+                    <div className="flex items-center gap-2.5">
+                      <Icon className="size-5 shrink-0 text-moss-deep" aria-hidden />
+                      <h3 className="text-xl font-semibold tracking-tight">{title}</h3>
+                    </div>
                     <p className="mt-2 text-[15px] leading-relaxed text-ink-soft">{body}</p>
                   </div>
                 </li>
@@ -1291,7 +1289,7 @@ export default function Home() {
                   <ul className="mt-6 flex flex-col gap-3">
                     {p.items.map((item) => (
                       <li key={item} className="flex items-start gap-3 text-[15px]">
-                        <Check className={`mt-0.5 size-4 shrink-0 ${featured ? "text-[#7fd1a6]" : "text-moss-deep"}`} aria-hidden />
+                        <Check className={`mt-0.5 size-4 shrink-0 ${featured ? "text-[#8fb4ff]" : "text-moss-deep"}`} aria-hidden />
                         <span className={featured ? "text-white/90" : ""}>{item}</span>
                       </li>
                     ))}
@@ -1471,8 +1469,8 @@ export default function Home() {
             <h2 className="text-3xl font-bold tracking-tight md:text-4xl">{c.finalTitle}</h2>
             <p className="mt-3 text-white/75">{c.finalSub}</p>
           </div>
-          <Magnetic className="shrink-0">
-            <Link href="/register" className={buttonClasses("secondary", "lg", "cta-shine border-white/30 bg-white text-ink hover:border-white")}>
+          <Magnetic className="w-full shrink-0 md:w-auto">
+            <Link href="/register" className={buttonClasses("secondary", "lg", "cta-shine w-full border-white/30 bg-white text-ink hover:border-white md:w-auto")}>
               {c.finalCta} <ArrowRight className="size-4" aria-hidden />
             </Link>
           </Magnetic>

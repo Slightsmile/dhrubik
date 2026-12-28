@@ -25,7 +25,7 @@ const OutcomeDonut = dynamic(() => import("@/components/charts").then((m) => m.O
 
 /** A tiny one-shot confetti burst when a Mistake Vault retry graduates questions. */
 function ConfettiLite() {
-  const colors = ["#0f7b4d", "#7fd1a6", "#a3640f", "#c0122f", "#0d1210"];
+  const colors = ["#1855f5", "#8fb4ff", "#a3640f", "#c0122f", "#0d1210"];
   return (
     <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 z-10 h-24 overflow-hidden">
       {Array.from({ length: 14 }, (_, i) => (
