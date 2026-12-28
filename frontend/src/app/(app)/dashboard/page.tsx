@@ -79,8 +79,19 @@ export default function DashboardPage() {
   const { user, plan, isPro } = useAuth();
   const router = useRouter();
   const [starting, setStarting] = useState<ConfigMode | null>(null);
+  const [startStep, setStartStep] = useState(0);
   const [notice, setNotice] = useState<{ mode: ConfigMode; text: string } | null>(null);
   const [preselected, setPreselected] = useState<ConfigMode | null>(null);
+
+  // Starting an attempt can take several seconds; tell the student what is happening.
+  useEffect(() => {
+    if (!starting) {
+      setStartStep(0);
+      return;
+    }
+    const id = setInterval(() => setStartStep((s) => Math.min(s + 1, 2)), 1800);
+    return () => clearInterval(id);
+  }, [starting]);
 
   useEffect(() => {
     const id = setTimeout(() => {
@@ -139,8 +150,9 @@ export default function DashboardPage() {
   const history = submitted.slice(0, 5);
   const streak = currentStreak(attempts);
   const trend = [...submitted].reverse().slice(-10).map((a) => a.percentage);
+  // One or two answers is not enough evidence to call a subject weak.
   const weakest = data?.lastResult?.breakdown.subjects
-    .filter((s) => s.correct + s.incorrect > 0)
+    .filter((s) => s.correct + s.incorrect >= 3)
     .sort((a, b) => a.accuracy - b.accuracy)[0];
   const resumeAttempt = active[0];
   const usedModes = configs?.configs.filter((c) => c.usedToday > 0) ?? [];
@@ -304,8 +316,13 @@ export default function DashboardPage() {
                 {low && <p className="text-sm text-amber">Only {cfg.availableQuestions} questions are active — this run will be shorter.</p>}
                 <Button size="lg" className="w-full" loading={starting === cfg.mode} disabled={blocked} onClick={() => void start(cfg.mode)}>
                   {resume ? "Resume exam" : "Start"}
-                  {!resume && <ArrowRight className="size-4" aria-hidden />}
+                  {!resume && starting !== cfg.mode && <ArrowRight className="size-4" aria-hidden />}
                 </Button>
+                {starting === cfg.mode && (
+                  <p role="status" aria-live="polite" className="text-center text-xs text-muted">
+                    {["Reserving your attempt…", "Shuffling the question bank…", "Syncing the server clock…"][startStep]}
+                  </p>
+                )}
               </div>
             </Card>
           );

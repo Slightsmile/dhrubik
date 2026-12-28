@@ -19,16 +19,27 @@ function shortDate(iso: string) {
   return new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 }
 
+/** One point per day: repeated attempts on the same date are averaged so the x-axis has no duplicate labels. */
+function dailyTrend(attempts: AttemptSummary[]) {
+  const days = new Map<string, { label: string; sum: number; count: number }>();
+  for (const a of [...attempts].reverse()) {
+    const date = new Date(a.submittedAt ?? a.startedAt);
+    const key = `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+    const entry = days.get(key) ?? { label: shortDate(date.toISOString()), sum: 0, count: 0 };
+    entry.sum += a.percentage;
+    entry.count += 1;
+    days.set(key, entry);
+  }
+  return [...days.values()].slice(-12).map((d) => ({ label: d.label, percentage: Math.round((d.sum / d.count) * 10) / 10 }));
+}
+
 export default function ResultsPage() {
   const router = useRouter();
   const source = useCallback(() => api.get<{ attempts: AttemptSummary[] }>("/exams"), []);
   const { data, error, loading, reload } = useFetch(source);
   const attempts = data?.attempts ?? [];
   const submitted = attempts.filter((a) => a.status === "SUBMITTED");
-  const trendPoints = [...submitted]
-    .reverse()
-    .slice(-12)
-    .map((a) => ({ label: shortDate(a.submittedAt ?? a.startedAt), percentage: a.percentage }));
+  const trendPoints = dailyTrend(submitted);
   const best = submitted.length > 0 ? Math.max(...submitted.map((a) => a.percentage)) : 0;
   const average = submitted.length > 0 ? submitted.reduce((n, a) => n + a.percentage, 0) / submitted.length : 0;
 

@@ -11,6 +11,7 @@
  *   3. Seeds the default ExamConfig rows.
  *   4. Seeds 3 test accounts: Free user, Pro user, Admin.
  */
+import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { PrismaClient, AnswerOption, ExamMode, PaymentMethod, Role } from "@prisma/client";
 import bcrypt from "bcrypt";
@@ -18,7 +19,14 @@ import { loadDataset } from "../src/lib/csv";
 
 const prisma = new PrismaClient();
 
-const DEFAULT_DATASET_PATH = resolve(process.cwd(), "../MARKORA_BCS_50_MCQ_Dataset.csv");
+// Run from the backend folder, the repo root, or a deployed checkout: use the first CSV that exists.
+const DATASET_CANDIDATES = [
+  resolve(process.cwd(), "../MARKORA_BCS_50_MCQ_Dataset.csv"),
+  resolve(process.cwd(), "MARKORA_BCS_50_MCQ_Dataset.csv"),
+  resolve(__dirname, "../../MARKORA_BCS_50_MCQ_Dataset.csv"),
+  resolve(__dirname, "../../../MARKORA_BCS_50_MCQ_Dataset.csv"),
+];
+const DEFAULT_DATASET_PATH = DATASET_CANDIDATES.find((p) => existsSync(p)) ?? DATASET_CANDIDATES[0];
 const DATASET_PATH = process.env.DATASET_PATH || DEFAULT_DATASET_PATH;
 const SEED_PASSWORD = process.env.SEED_PASSWORD || "Password123!";
 

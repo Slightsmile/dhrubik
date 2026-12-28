@@ -567,6 +567,9 @@ function ExamRunner({ attemptId }: { attemptId: string }) {
             <dd className="tnum text-lg font-semibold text-amber">{marked}</dd>
           </div>
         </dl>
+        <p className={`mt-3 text-center text-xs ${urgent ? "font-semibold text-cherry" : "text-muted"}`}>
+          সময় বাকি: <span className="tnum font-semibold">{mmss(remainingMs)}</span>
+        </p>
         {(leaveError || submitError) && <p className="mt-3 text-sm text-cherry">{leaveError || submitError}</p>}
         <div className="mt-6 flex flex-col gap-2.5">
           <Button
@@ -579,7 +582,7 @@ function ExamRunner({ attemptId }: { attemptId: string }) {
           >
             Submit now
           </Button>
-          <Button variant="secondary" onClick={() => setLeaveOpen(false)}>
+          <Button variant="secondary" data-autofocus onClick={() => setLeaveOpen(false)}>
             Keep going
           </Button>
           <Button variant="danger" loading={discarding} onClick={() => void discardAttempt()}>

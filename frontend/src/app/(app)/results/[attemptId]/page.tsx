@@ -91,9 +91,9 @@ function ResultView({ attemptId }: { attemptId: string }) {
     return true;
   });
   const hasAttempted = breakdown.subjects.some((s) => s.correct + s.incorrect > 0);
-  // Weakest attempted topics only — untouched topics are not weaknesses.
+  // Weakest topics need at least 3 answers — untouched or barely-tried topics are not weaknesses.
   const weakestTopics = breakdown.topics
-    .filter((t) => t.correct + t.incorrect > 0)
+    .filter((t) => t.correct + t.incorrect >= 3)
     .sort((x, y) => x.accuracy - y.accuracy || y.total - x.total)
     .slice(0, 8);
 

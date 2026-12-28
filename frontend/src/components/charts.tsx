@@ -119,7 +119,7 @@ export function ScoreTrendChart({ points }: { points: { label: string; percentag
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={points} margin={{ top: 8, right: 18, bottom: 0, left: -12 }}>
           <CartesianGrid stroke={LINE} strokeDasharray="3 3" vertical={false} />
-          <XAxis dataKey="label" tick={{ fontSize: 11 }} tickLine={false} axisLine={{ stroke: LINE }} />
+          <XAxis dataKey="label" tick={{ fontSize: 11 }} tickLine={false} axisLine={{ stroke: LINE }} interval="preserveStartEnd" minTickGap={16} />
           <YAxis domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} tick={{ fontSize: 11 }} tickLine={false} axisLine={false} />
           <Tooltip contentStyle={tooltipStyle} formatter={(value) => [`${Number(value).toFixed(1)}%`, "Score"]} />
           <Line type="monotone" dataKey="percentage" stroke={MOSS} strokeWidth={2.5} dot={{ r: 3, fill: MOSS }} activeDot={{ r: 5 }} isAnimationActive={animate} animationDuration={650} />

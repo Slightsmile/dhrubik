@@ -246,10 +246,10 @@ type Area = UserStats["topics"][number];
 
 const attemptedOf = (a: Area) => a.correct + a.incorrect;
 
-/** Areas with real evidence, weakest first. Ties break on more attempts, then name. */
+/** Areas with enough evidence (3+ answers), weakest first. Ties break on more attempts, then name. */
 function weakestFirst(areas: Area[]): Area[] {
   return areas
-    .filter((a) => attemptedOf(a) > 0)
+    .filter((a) => attemptedOf(a) >= 3)
     .sort((x, y) => x.accuracy - y.accuracy || attemptedOf(y) - attemptedOf(x) || x.name.localeCompare(y.name));
 }
 
