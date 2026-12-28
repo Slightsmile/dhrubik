@@ -1,13 +1,21 @@
 "use client";
 
-import { useLang } from "@/lib/i18n";
-import { PRO_DURATION_DAYS, PRO_PRICE_BDT, PRO_REFUND_DAYS } from "@/lib/pricing";
+import Link from "next/link";
+import { PRO_DURATION_DAYS, PRO_PRICE_BDT, PRO_REFUND_DAYS, SUPPORT_EMAIL } from "@/lib/pricing";
+
+function LanguageBlock({ lang, label, children }: { lang: "bn" | "en"; label: string; children: React.ReactNode }) {
+  return (
+    <div lang={lang} className={`flex flex-col gap-5 ${lang === "en" ? "border-t border-line pt-8" : ""}`}>
+      <p className="text-xs font-semibold tracking-[0.16em] text-muted uppercase">{label}</p>
+      {children}
+    </div>
+  );
+}
 
 export function PrivacyContent() {
-  const { lang } = useLang();
-  if (lang === "bn") {
-    return (
-      <>
+  return (
+    <div className="flex flex-col gap-8">
+      <LanguageBlock lang="bn" label="বাংলা">
         <section>
           <h2>আমরা কী তথ্য রাখি</h2>
           <p>অ্যাকাউন্ট খুলতে আপনার নাম, ইমেইল ও টার্গেট বিসিএস ব্যাচ নেওয়া হয়। পাসওয়ার্ড হ্যাশ করে সংরক্ষণ করা হয় — কেউ আপনার আসল পাসওয়ার্ড দেখতে পারে না। পরীক্ষার উত্তর, স্কোর, Mistake Vault ও স্টাডি প্ল্যান আপনার অ্যাকাউন্টের সঙ্গে যুক্ত থাকে।</p>
@@ -36,48 +44,45 @@ export function PrivacyContent() {
           <h2>আপনার অধিকার</h2>
           <p>প্রোফাইল থেকে যেকোনো সময় নাম, ব্যাচ ও পরীক্ষার তারিখ পরিবর্তন করতে পারবেন, পাসওয়ার্ড বদলাতে পারবেন এবং অ্যাকাউন্ট মুছে ফেলতে পারবেন। অ্যাকাউন্ট মুছে ফেললে সংশ্লিষ্ট পরীক্ষা, ভল্ট ও সাবস্ক্রিপশনও মুছে যায়।</p>
         </section>
-      </>
-    );
-  }
-  return (
-    <>
-      <section>
-        <h2>What we store</h2>
-        <p>To create an account we take your name, email and target BCS batch. Passwords are stored hashed — nobody can see your actual password. Exam answers, scores, your Mistake Vault and study plans stay tied to your account.</p>
-      </section>
-      <section>
-        <h2>What we use it for</h2>
-        <ul>
-          <li>Running mock exams, showing results and building weakness analysis.</li>
-          <li>Sending notifications to your device (if you allow it).</li>
-          <li>Keeping the service secure and enforcing limits (such as the daily free limit).</li>
-        </ul>
-      </section>
-      <section>
-        <h2>Who can see it</h2>
-        <p>Your answers and results are visible only to your account. Admins can see limited information to manage the question bank and platform, but never your password. We do not sell your data.</p>
-      </section>
-      <section>
-        <h2>Third parties</h2>
-        <p>Reliable services may be used for hosting, database, push notifications and (when enabled) AI explanations. Only the data needed for the task is sent to them.</p>
-      </section>
-      <section>
-        <h2>Cookies and local storage</h2>
-        <p>An HttpOnly cookie keeps your login session. Your language choice and plan progress may be stored in your browser.</p>
-      </section>
-      <section>
-        <h2>Your rights</h2>
-        <p>From your profile you can change your name, batch and exam date at any time, change your password and delete your account. Deleting your account also deletes the related exams, vault items and subscription.</p>
-      </section>
-    </>
+      </LanguageBlock>
+      <LanguageBlock lang="en" label="English">
+        <section>
+          <h2>What we store</h2>
+          <p>To create an account we take your name, email and target BCS batch. Passwords are stored hashed — nobody can see your actual password. Exam answers, scores, your Mistake Vault and study plans stay tied to your account.</p>
+        </section>
+        <section>
+          <h2>What we use it for</h2>
+          <ul>
+            <li>Running mock exams, showing results and building weakness analysis.</li>
+            <li>Sending notifications to your device (if you allow it).</li>
+            <li>Keeping the service secure and enforcing limits (such as the daily free limit).</li>
+          </ul>
+        </section>
+        <section>
+          <h2>Who can see it</h2>
+          <p>Your answers and results are visible only to your account. Admins can see limited information to manage the question bank and platform, but never your password. We do not sell your data.</p>
+        </section>
+        <section>
+          <h2>Third parties</h2>
+          <p>Reliable services may be used for hosting, database, push notifications and (when enabled) AI explanations. Only the data needed for the task is sent to them.</p>
+        </section>
+        <section>
+          <h2>Cookies and local storage</h2>
+          <p>An HttpOnly cookie keeps your login session. Your language choice and plan progress may be stored in your browser.</p>
+        </section>
+        <section>
+          <h2>Your rights</h2>
+          <p>From your profile you can change your name, batch and exam date at any time, change your password and delete your account. Deleting your account also deletes the related exams, vault items and subscription.</p>
+        </section>
+      </LanguageBlock>
+    </div>
   );
 }
 
 export function TermsContent() {
-  const { lang } = useLang();
-  if (lang === "bn") {
-    return (
-      <>
+  return (
+    <div className="flex flex-col gap-8">
+      <LanguageBlock lang="bn" label="বাংলা">
         <section>
           <h2>সেবা কী</h2>
           <p>Dhrubik বিসিএস প্রিলিমিনারি প্রার্থীদের জন্য অনলাইন মক পরীক্ষা, কুইক রান, Mistake Vault ও ফলাফলভিত্তিক স্টাডি প্ল্যানের একটি প্রস্তুতি প্ল্যাটফর্ম। মক পরীক্ষাগুলো অনুশীলনের জন্য — এগুলো সরকারি বিসিএস পরীক্ষা নয়।</p>
@@ -110,52 +115,49 @@ export function TermsContent() {
           <h2>পরিবর্তন</h2>
           <p>শর্তাবলী হালনাগাদ হলে এই পাতায় তারিখসহ জানানো হবে। গুরুত্বপূর্ণ পরিবর্তনে ব্যবহারকারীদের জানানো হবে।</p>
         </section>
-      </>
-    );
-  }
-  return (
-    <>
-      <section>
-        <h2>What the service is</h2>
-        <p>Dhrubik is a preparation platform for BCS Preliminary candidates with online mock exams, Quick Run, Mistake Vault and results-based study plans. The mocks are for practice — they are not the official BCS examination.</p>
-      </section>
-      <section>
-        <h2>Your account</h2>
-        <ul>
-          <li>You are responsible for the security of your account and keeping your password private.</li>
-          <li>Please do not share one account among multiple people.</li>
-          <li>Attempting to access someone else&apos;s account or harm the platform is prohibited.</li>
-        </ul>
-      </section>
-      <section>
-        <h2>Exam rules</h2>
-        <p>A Full Mock has 100 questions in 60 minutes: +1 for a correct answer, −0.5 for a wrong answer and 0 for an unanswered question. The pass mark is 40%. The timer runs on the server, and the exam submits itself when time runs out.</p>
-      </section>
-      <section>
-        <h2>Free and Pro plans</h2>
-        <p>The Free plan gives one Full Mock and one Quick Run every day. Pro includes unlimited mocks, Mistake Vault retries and a personal study plan. Price and duration are shown on the plans page.</p>
-      </section>
-      <section>
-        <h2>Content</h2>
-        <p>Questions and explanations are for personal practice only. They may not be copied, sold or republished commercially without permission. If you find an error in a question, tell us and we will correct it.</p>
-      </section>
-      <section>
-        <h2>Liability</h2>
-        <p>We work to keep the service available and accurate, but we do not guarantee any exam outcome or job placement. We are not liable for temporary downtime or lost data.</p>
-      </section>
-      <section>
-        <h2>Changes</h2>
-        <p>When these terms are updated, the date on this page changes. Users will be informed about important changes.</p>
-      </section>
-    </>
+      </LanguageBlock>
+      <LanguageBlock lang="en" label="English">
+        <section>
+          <h2>What the service is</h2>
+          <p>Dhrubik is a preparation platform for BCS Preliminary candidates with online mock exams, Quick Run, Mistake Vault and results-based study plans. The mocks are for practice — they are not the official BCS examination.</p>
+        </section>
+        <section>
+          <h2>Your account</h2>
+          <ul>
+            <li>You are responsible for the security of your account and keeping your password private.</li>
+            <li>Please do not share one account among multiple people.</li>
+            <li>Attempting to access someone else&apos;s account or harm the platform is prohibited.</li>
+          </ul>
+        </section>
+        <section>
+          <h2>Exam rules</h2>
+          <p>A Full Mock has 100 questions in 60 minutes: +1 for a correct answer, −0.5 for a wrong answer and 0 for an unanswered question. The pass mark is 40%. The timer runs on the server, and the exam submits itself when time runs out.</p>
+        </section>
+        <section>
+          <h2>Free and Pro plans</h2>
+          <p>The Free plan gives one Full Mock and one Quick Run every day. Pro includes unlimited mocks, Mistake Vault retries and a personal study plan. Price and duration are shown on the plans page.</p>
+        </section>
+        <section>
+          <h2>Content</h2>
+          <p>Questions and explanations are for personal practice only. They may not be copied, sold or republished commercially without permission. If you find an error in a question, tell us and we will correct it.</p>
+        </section>
+        <section>
+          <h2>Liability</h2>
+          <p>We work to keep the service available and accurate, but we do not guarantee any exam outcome or job placement. We are not liable for temporary downtime or lost data.</p>
+        </section>
+        <section>
+          <h2>Changes</h2>
+          <p>When these terms are updated, the date on this page changes. Users will be informed about important changes.</p>
+        </section>
+      </LanguageBlock>
+    </div>
   );
 }
 
 export function RefundContent() {
-  const { lang } = useLang();
-  if (lang === "bn") {
-    return (
-      <>
+  return (
+    <div className="flex flex-col gap-8">
+      <LanguageBlock lang="bn" label="বাংলা">
         <section>
           <h2>Pro মূল্য ও মেয়াদ</h2>
           <p>
@@ -178,33 +180,94 @@ export function RefundContent() {
           <h2>কীভাবে যোগাযোগ করবেন</h2>
           <p>রিফান্ড বা বিলিং সংক্রান্ত যেকোনো প্রশ্নে আমাদের ইমেইল করুন। আমরা সাধারণত ২ কর্মদিবসের মধ্যে উত্তর দিই।</p>
         </section>
-      </>
-    );
-  }
+      </LanguageBlock>
+      <LanguageBlock lang="en" label="English">
+        <section>
+          <h2>Pro price and duration</h2>
+          <p>
+            Pro costs ৳{PRO_PRICE_BDT} for {PRO_DURATION_DAYS} days. Renewal is not automatic — when the period ends you return to the Free plan on your own.
+          </p>
+        </section>
+        <section>
+          <h2>Refunds</h2>
+          <ul>
+            <li>If you ask for help within {PRO_REFUND_DAYS} days of your first Pro purchase, a refund is arranged after verification.</li>
+            <li>To request a refund, send your payment reference and account email.</li>
+            <li>Requests may be declined in cases of misuse or breach of the terms.</li>
+          </ul>
+        </section>
+        <section>
+          <h2>Launch offer</h2>
+          <p>While the launch offer lets you activate Pro without a card before the payment gateway is live, no money is taken, so no refund applies.</p>
+        </section>
+        <section>
+          <h2>How to contact us</h2>
+          <p>Email us with any refund or billing question. We usually reply within two working days.</p>
+        </section>
+      </LanguageBlock>
+    </div>
+  );
+}
+
+export function ContactContent() {
   return (
-    <>
-      <section>
-        <h2>Pro price and duration</h2>
-        <p>
-          Pro costs ৳{PRO_PRICE_BDT} for {PRO_DURATION_DAYS} days. Renewal is not automatic — when the period ends you return to the Free plan on your own.
-        </p>
-      </section>
-      <section>
-        <h2>Refunds</h2>
-        <ul>
-          <li>If you ask for help within {PRO_REFUND_DAYS} days of your first Pro purchase, a refund is arranged after verification.</li>
-          <li>To request a refund, send your payment reference and account email.</li>
-          <li>Requests may be declined in cases of misuse or breach of the terms.</li>
-        </ul>
-      </section>
-      <section>
-        <h2>Launch offer</h2>
-        <p>While the launch offer lets you activate Pro without a card before the payment gateway is live, no money is taken, so no refund applies.</p>
-      </section>
-      <section>
-        <h2>How to contact us</h2>
-        <p>Email us with any refund or billing question. We usually reply within two working days.</p>
-      </section>
-    </>
+    <div className="flex flex-col gap-8">
+      <LanguageBlock lang="bn" label="বাংলা">
+        <section>
+          <h2>সাপোর্টে যোগাযোগ করুন</h2>
+          <p>
+            অ্যাকাউন্ট, পরীক্ষা, পেমেন্ট, রিফান্ড অথবা কোনো প্রশ্নের ভুল নিয়ে সাহায্য দরকার? আমাদের ইমেইল করুন — আমরা সাধারণত ২ কর্মদিবসের মধ্যে উত্তর দিই।
+          </p>
+          <p>
+            <a href={`mailto:${SUPPORT_EMAIL}`} className="font-semibold text-ink underline underline-offset-4">
+              {SUPPORT_EMAIL}
+            </a>
+          </p>
+        </section>
+        <section>
+          <h2>ইমেইলে কী লিখবেন</h2>
+          <ul>
+            <li>আপনার অ্যাকাউন্টের ইমেইল (অ্যাকাউন্ট সংক্রান্ত প্রশ্ন হলে)।</li>
+            <li>সমস্যার বিবরণ — কোন পরীক্ষা বা কোন প্রশ্নে সমস্যা হচ্ছে।</li>
+            <li>পেমেন্ট বা রিফান্ডের ক্ষেত্রে পেমেন্ট রেফারেন্স নম্বর।</li>
+          </ul>
+        </section>
+        <section>
+          <h2>সাহায্যকারী পাতাগুলো</h2>
+          <p>
+            সাধারণ প্রশ্নের উত্তর পাবেন আমাদের <Link href="/#faq" className="font-semibold text-ink underline underline-offset-4">FAQ</Link> অংশে। বিলিং ও রিফান্ড নিয়ম দেখুন{" "}
+            <Link href="/refund" className="font-semibold text-ink underline underline-offset-4">রিফান্ড নীতি</Link>-তে।
+          </p>
+        </section>
+      </LanguageBlock>
+      <LanguageBlock lang="en" label="English">
+        <section>
+          <h2>Contact support</h2>
+          <p>
+            Need help with your account, an exam, payment, refunds or a question that looks wrong? Email us — we usually reply within two working days.
+          </p>
+          <p>
+            <a href={`mailto:${SUPPORT_EMAIL}`} className="font-semibold text-ink underline underline-offset-4">
+              {SUPPORT_EMAIL}
+            </a>
+          </p>
+        </section>
+        <section>
+          <h2>What to include in your email</h2>
+          <ul>
+            <li>Your account email (for account-related questions).</li>
+            <li>A description of the issue — which exam or question is affected.</li>
+            <li>Your payment reference number for payment or refund requests.</li>
+          </ul>
+        </section>
+        <section>
+          <h2>Helpful pages</h2>
+          <p>
+            Find quick answers in our <Link href="/#faq" className="font-semibold text-ink underline underline-offset-4">FAQ</Link>. For billing and refund rules, see the{" "}
+            <Link href="/refund" className="font-semibold text-ink underline underline-offset-4">Refund Policy</Link>.
+          </p>
+        </section>
+      </LanguageBlock>
+    </div>
   );
 }

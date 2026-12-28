@@ -23,8 +23,13 @@ export function LegalShell({
         </Link>
         <LangToggle />
       </div>
-      <h1 className="mt-8 text-3xl font-bold tracking-[-0.03em] md:text-4xl">{title[lang]}</h1>
-      <p className="mt-2 text-sm text-muted">{updated[lang]}</p>
+      <h1 className="mt-8 text-3xl font-bold tracking-[-0.03em] md:text-4xl">
+        {title.bn.includes(title.en) ? title.bn : `${title.bn} / ${title.en}`}
+      </h1>
+      <p className="mt-2 text-sm text-muted">
+        {updated.bn}
+        {updated.en !== updated.bn ? ` · ${updated.en}` : ""}
+      </p>
       <div className="mt-8 flex flex-col gap-6 text-[15px] leading-relaxed text-ink-soft [&_h2]:mt-2 [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:text-ink [&_li]:ml-5 [&_li]:list-disc [&_p]:mt-1">
         {children}
       </div>

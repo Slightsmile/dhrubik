@@ -19,6 +19,7 @@ const TITLES: Record<string, { bn: string; en: string }> = {
   "/privacy": { bn: "প্রাইভেসি পলিসি · Dhrubik", en: "Privacy Policy · Dhrubik" },
   "/terms": { bn: "শর্তাবলী · Dhrubik", en: "Terms of Use · Dhrubik" },
   "/refund": { bn: "রিফান্ড নীতি · Dhrubik", en: "Refund Policy · Dhrubik" },
+  "/contact": { bn: "যোগাযোগ · Dhrubik", en: "Contact · Dhrubik" },
 };
 
 function titleFor(pathname: string, lang: "bn" | "en"): string {
