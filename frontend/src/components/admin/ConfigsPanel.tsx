@@ -78,7 +78,7 @@ function ConfigForm({ config, onSaved }: { config: ExamConfigRecord; onSaved: ()
   return (
     <Card className="p-5 md:p-6">
       <div className="flex items-center gap-3">
-        <Badge tone={config.mode === "FULL_MOCK" ? "moss" : "neutral"}>{config.mode === "FULL_MOCK" ? t("পূর্ণ দৈর্ঘ্য", "Full length") : t("ছোট সেশন", "Short session")}</Badge>
+        <Badge tone={config.mode === "FULL_MOCK" ? "brand" : "neutral"}>{config.mode === "FULL_MOCK" ? t("পূর্ণ দৈর্ঘ্য", "Full length") : t("ছোট সেশন", "Short session")}</Badge>
         <h2 className="text-xl font-semibold tracking-tight">{MODE_LABEL[config.mode]}</h2>
       </div>
 
@@ -106,13 +106,13 @@ function ConfigForm({ config, onSaved }: { config: ExamConfigRecord; onSaved: ()
             </Field>
           ))}
         </div>
-        <div className="rounded-xl border border-line bg-paper/60 p-3">
+        <div className="rounded-field border border-line bg-paper/60 p-3">
           <label className="flex cursor-pointer items-start gap-3">
             <input
               type="checkbox"
               checked={form.freeAccess}
               onChange={(e) => setForm((f) => ({ ...f, freeAccess: e.target.checked }))}
-              className="mt-0.5 size-4 accent-moss"
+              className="mt-0.5 size-4 accent-brand"
             />
             <span>
               <span className="block text-sm font-medium">{t("ফ্রি প্ল্যানের জন্য খোলা", "Open to the Free plan")}</span>
@@ -129,7 +129,7 @@ function ConfigForm({ config, onSaved }: { config: ExamConfigRecord; onSaved: ()
           <Button type="submit" loading={busy} disabled={!dirty && !saved}>
             {t("পরিবর্তন সেভ করুন", "Save changes")}
           </Button>
-          {saved && !dirty && <span className="text-sm font-medium text-moss">{t("সেভ হয়েছে", "Saved")}</span>}
+          {saved && !dirty && <span className="text-sm font-medium text-brand">{t("সেভ হয়েছে", "Saved")}</span>}
           {/* Field-level validation shows under each input; anything else shows here. */}
           {Boolean(error) && errorMessage(error) !== "Validation failed" && <span className="text-sm text-cherry">{errorMessage(error)}</span>}
         </div>

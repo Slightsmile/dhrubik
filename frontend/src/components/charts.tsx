@@ -73,7 +73,7 @@ export function OutcomeDonut({ correct, incorrect, unanswered }: { correct: numb
       <div className="flex h-44 w-full items-center justify-center">
         <svg viewBox="0 0 120 120" className="h-36 w-36" role="img" aria-label={data.length === 1 ? `100% ${data[0].name}` : "No answers"}>
           <circle cx="60" cy="60" r="46" fill="none" stroke={color} strokeWidth="14" />
-          <text x="60" y="65" textAnchor="middle" className="fill-ink text-[15px] font-bold">
+          <text x="60" y="65" textAnchor="middle" className="fill-ink text-base font-bold">
             100%
           </text>
         </svg>

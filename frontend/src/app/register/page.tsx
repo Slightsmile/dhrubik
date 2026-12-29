@@ -131,7 +131,7 @@ export default function RegisterPage() {
       <h1 className="mt-8 text-4xl font-bold tracking-[-0.03em]">{c.title}</h1>
       <p className="mt-2 text-ink-soft">{c.sub}</p>
       {mode && (
-        <p className="mt-4 inline-flex items-center gap-2 self-start rounded-full border border-moss/20 bg-moss-soft px-3 py-1.5 text-sm font-medium text-moss-deep">
+        <p className="mt-4 inline-flex items-center gap-2 self-start rounded-full border border-brand/20 bg-brand-soft px-3 py-1.5 text-sm font-medium text-brand-deep">
           <Check className="size-4" aria-hidden /> {c.modeLabel[mode] ?? mode}
         </p>
       )}
@@ -156,7 +156,7 @@ export default function RegisterPage() {
               type="button"
               onClick={() => setShowPassword((v) => !v)}
               aria-label={showPassword ? c.confirmHide : c.confirmShow}
-              className="absolute inset-y-0 right-1 flex w-11 items-center justify-center rounded-xl text-muted hover:text-ink"
+              className="absolute inset-y-0 right-1 flex w-11 items-center justify-center rounded-field text-muted hover:text-ink"
             >
               {showPassword ? (
                 <EyeOff key="off" className="icon-pop-in size-5" aria-hidden />
@@ -170,7 +170,7 @@ export default function RegisterPage() {
               [hasLength, c.rules[0]],
               [hasVariety, c.rules[1]],
             ].map(([ok, label]) => (
-              <li key={String(label)} className={`flex items-center gap-1.5 ${ok ? "text-moss-deep" : "text-muted"}`}>
+              <li key={String(label)} className={`flex items-center gap-1.5 ${ok ? "text-brand-deep" : "text-muted"}`}>
                 <Check className={`size-3.5 transition-[opacity,transform] duration-200 ${ok ? "scale-110 opacity-100" : "scale-95 opacity-40"}`} aria-hidden /> {label}
               </li>
             ))}
@@ -186,7 +186,7 @@ export default function RegisterPage() {
             ))}
           </select>
         </Field>
-        {formError && <p className="shake-once rounded-xl bg-cherry-soft px-4 py-3 text-sm font-medium text-cherry">{formError}</p>}
+        {formError && <p className="shake-once rounded-field bg-cherry-soft px-4 py-3 text-sm font-medium text-cherry">{formError}</p>}
         <Button type="submit" size="lg" loading={loading} className="mt-2 w-full">
           {c.submit}
         </Button>

@@ -39,7 +39,7 @@ function ListState({ loading, error, total, reload, children }: { loading: boole
   return <>{children}</>;
 }
 
-const PLAN_BADGE = { FREE: "neutral", PRO: "moss" } as const;
+const PLAN_BADGE = { FREE: "neutral", PRO: "brand" } as const;
 
 export function UsersPanel() {
   const t = useT();
@@ -129,7 +129,7 @@ export function SubscriptionsPanel() {
                       <span className="block text-xs text-muted">{s.email}</span>
                     </Cell>
                     <Cell>{s.plan}</Cell>
-                    <Cell><Badge tone={s.status === "ACTIVE" ? "moss" : "neutral"}>{statusLabel(s.status)}</Badge></Cell>
+                    <Cell><Badge tone={s.status === "ACTIVE" ? "brand" : "neutral"}>{statusLabel(s.status)}</Badge></Cell>
                     <Cell className="tnum whitespace-nowrap">{formatDate(s.expiryDate)}</Cell>
                     <Cell className="whitespace-nowrap">{s.paymentMethod === "SIMULATED_BKASH" ? "bKash / Nagad" : "Card / SSLCommerz"}</Cell>
                     <Cell className="font-mono text-xs">{s.paymentRef}</Cell>
@@ -150,7 +150,7 @@ export function SubscriptionsPanel() {
                       </div>
                       <div>
                         <dt className="text-xs text-muted">{t("অবস্থা", "Status")}</dt>
-                        <dd className="mt-0.5"><Badge tone={s.status === "ACTIVE" ? "moss" : "neutral"}>{statusLabel(s.status)}</Badge></dd>
+                        <dd className="mt-0.5"><Badge tone={s.status === "ACTIVE" ? "brand" : "neutral"}>{statusLabel(s.status)}</Badge></dd>
                       </div>
                       <div>
                         <dt className="text-xs text-muted">{t("মেয়াদ শেষ", "Valid until")}</dt>
@@ -201,7 +201,7 @@ export function ResultsPanel() {
                     </Cell>
                     <Cell className="tnum whitespace-nowrap text-muted">{r.submittedAt ? formatDate(r.submittedAt) : "—"}</Cell>
                     <Cell className="tnum">{r.score.toFixed(1)} / {r.totalQuestions}<span className="block text-xs text-muted">{r.percentage.toFixed(1)}%</span></Cell>
-                    <Cell><Badge tone={r.passed ? "moss" : "cherry"}>{r.passed ? t("পাস", "Pass") : t("ফেল", "Fail")}</Badge></Cell>
+                    <Cell><Badge tone={r.passed ? "brand" : "cherry"}>{r.passed ? t("পাস", "Pass") : t("ফেল", "Fail")}</Badge></Cell>
                   </tr>
                 ))}
               </DataTable>
@@ -215,7 +215,7 @@ export function ResultsPanel() {
                         <p className="break-words font-semibold">{r.userName}</p>
                         <p className="break-all text-sm text-muted">{r.email}</p>
                       </div>
-                      <Badge tone={r.passed ? "moss" : "cherry"}>{r.passed ? t("পাস", "Pass") : t("ফেল", "Fail")}</Badge>
+                      <Badge tone={r.passed ? "brand" : "cherry"}>{r.passed ? t("পাস", "Pass") : t("ফেল", "Fail")}</Badge>
                     </div>
                     <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 border-t border-line pt-3 text-sm">
                       <div>

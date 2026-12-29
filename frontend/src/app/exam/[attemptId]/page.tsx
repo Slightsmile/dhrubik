@@ -385,42 +385,42 @@ function ExamRunner({ attemptId }: { attemptId: string }) {
           <Logo className="h-7" />
         </Link>
         <div className="mt-8 rounded-card border border-line bg-surface p-6 md:p-8">
-          <Badge tone="moss">{MODE_LABEL[session.attempt.mode]}</Badge>
+          <Badge tone="brand">{MODE_LABEL[session.attempt.mode]}</Badge>
           <h1 className="mt-4 text-2xl font-bold tracking-[-0.03em] sm:text-3xl md:text-4xl">{T.briefTitle}</h1>
           <p className="mt-2 text-ink-soft">
             {T.briefMeta(session.questions.length, session.config.marksCorrect, session.config.marksWrong, session.config.passPercentage)}
           </p>
-          <ul className="mt-6 flex flex-col gap-3 text-[15px]">
-            <li className="flex items-start gap-3 rounded-xl bg-paper p-3.5">
-              <Timer className="mt-0.5 size-5 shrink-0 text-moss-deep" aria-hidden />
+          <ul className="mt-6 flex flex-col gap-3 text-base">
+            <li className="flex items-start gap-3 rounded-field bg-paper p-3.5">
+              <Timer className="mt-0.5 size-5 shrink-0 text-brand-deep" aria-hidden />
               <span>
                 <span className="block font-semibold">{T.rule1Title}</span>
                 <span className="text-ink-soft">{T.rule1Body}</span>
               </span>
             </li>
-            <li className="flex items-start gap-3 rounded-xl bg-paper p-3.5">
-              <Save className="mt-0.5 size-5 shrink-0 text-moss-deep" aria-hidden />
+            <li className="flex items-start gap-3 rounded-field bg-paper p-3.5">
+              <Save className="mt-0.5 size-5 shrink-0 text-brand-deep" aria-hidden />
               <span>
                 <span className="block font-semibold">{T.rule2Title}</span>
                 <span className="text-ink-soft">{T.rule2Body}</span>
               </span>
             </li>
-            <li className="flex items-start gap-3 rounded-xl bg-paper p-3.5">
-              <Flag className="mt-0.5 size-5 shrink-0 text-moss-deep" aria-hidden />
+            <li className="flex items-start gap-3 rounded-field bg-paper p-3.5">
+              <Flag className="mt-0.5 size-5 shrink-0 text-brand-deep" aria-hidden />
               <span>
                 <span className="block font-semibold">{T.rule3Title}</span>
                 <span className="text-ink-soft">{T.rule3Body(session.config.marksCorrect, session.config.marksWrong)}</span>
               </span>
             </li>
-            <li className="flex items-start gap-3 rounded-xl bg-paper p-3.5">
-              <Keyboard className="mt-0.5 size-5 shrink-0 text-moss-deep" aria-hidden />
+            <li className="flex items-start gap-3 rounded-field bg-paper p-3.5">
+              <Keyboard className="mt-0.5 size-5 shrink-0 text-brand-deep" aria-hidden />
               <span>
                 <span className="block font-semibold">{T.rule4Title}</span>
                 <span className="text-ink-soft">{T.rule4Body}</span>
               </span>
             </li>
           </ul>
-          {beginError && <p className="mt-4 rounded-xl bg-cherry-soft px-4 py-3 text-sm font-medium text-cherry">{beginError}</p>}
+          {beginError && <p className="mt-4 rounded-field bg-cherry-soft px-4 py-3 text-sm font-medium text-cherry">{beginError}</p>}
           <Button size="lg" className="mt-6 w-full" loading={beginning} onClick={() => void startExam()}>
             {beginning ? T.preparing : T.begin} <ChevronRight className="size-4" aria-hidden />
           </Button>
@@ -489,7 +489,7 @@ function ExamRunner({ attemptId }: { attemptId: string }) {
           {/* Progress: answered / total */}
           <div className="flex items-center gap-3 px-3 pb-3 text-xs text-muted sm:px-4">
             <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-line">
-              <div className="h-full rounded-full bg-moss transition-[width] duration-300" style={{ width: `${(answered / total) * 100}%` }} />
+              <div className="h-full rounded-full bg-brand transition-[width] duration-300" style={{ width: `${(answered / total) * 100}%` }} />
             </div>
             <span className="tnum font-medium">
               {answered}/{total} {T.answeredCount}
@@ -498,7 +498,7 @@ function ExamRunner({ attemptId }: { attemptId: string }) {
         </header>
 
         {submitError && (
-          <p className="mx-4 mt-3 rounded-xl bg-cherry-soft px-4 py-3 text-sm font-medium text-cherry" role="alert">
+          <p className="mx-4 mt-3 rounded-field bg-cherry-soft px-4 py-3 text-sm font-medium text-cherry" role="alert">
             {submitError}
           </p>
         )}
@@ -525,19 +525,19 @@ function ExamRunner({ attemptId }: { attemptId: string }) {
                     role="radio"
                     aria-checked={selected}
                     onClick={() => choose(opt)}
-                    className={`flex min-h-14 w-full items-center gap-3 rounded-2xl border px-3 py-2.5 text-left transition-[border-color,background-color,transform] duration-150 active:scale-[0.98] md:px-4 ${
-                      selected ? "border-ink bg-moss-soft" : "border-line-strong bg-surface hover:border-ink"
+                    className={`flex min-h-14 w-full items-center gap-3 rounded-card border px-3 py-2.5 text-left transition-[border-color,background-color,transform] duration-150 active:scale-[0.98] md:px-4 ${
+                      selected ? "border-ink bg-brand-soft" : "border-line-strong bg-surface hover:border-ink"
                     }`}
                   >
                     <span
                       className={`flex size-9 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
-                        selected ? "bg-moss text-white" : "bg-paper text-ink"
+                        selected ? "bg-brand text-white" : "bg-paper text-ink"
                       }`}
                     >
                       {opt}
                     </span>
                     <span className={`text-base leading-snug ${hasBengali(text) ? "bn" : ""}`}>{text}</span>
-                    {selected && <Check className="ml-auto size-4 shrink-0 text-moss-deep" aria-hidden />}
+                    {selected && <Check className="ml-auto size-4 shrink-0 text-brand-deep" aria-hidden />}
                   </button>
                 </li>
               );
@@ -546,8 +546,8 @@ function ExamRunner({ attemptId }: { attemptId: string }) {
 
           <p className="mt-4 flex min-h-5 items-center gap-1.5 text-sm text-muted" aria-live="polite">
             {saveState === "saving" && <Spinner className="size-3.5" />}
-            {saveState === "saved" && <Check className="size-4 text-moss-deep" aria-hidden />}
-            <span className={saveState === "error" ? "text-cherry" : saveState === "saved" ? "text-moss-deep" : ""}>{saveLabel}</span>
+            {saveState === "saved" && <Check className="size-4 text-brand-deep" aria-hidden />}
+            <span className={saveState === "error" ? "text-cherry" : saveState === "saved" ? "text-brand-deep" : ""}>{saveLabel}</span>
           </p>
           <p className="mt-1 hidden items-center gap-1.5 text-xs text-muted md:flex">
             <Info className="size-3.5" aria-hidden />
@@ -618,7 +618,7 @@ function ExamRunner({ attemptId }: { attemptId: string }) {
           </div>
           <ul className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted">
             <li className="flex items-center gap-1.5">
-              <span className="size-3 rounded-sm bg-moss" /> {T.legendAnswered}
+              <span className="size-3 rounded-sm bg-brand" /> {T.legendAnswered}
             </li>
             <li className="flex items-center gap-1.5">
               <span className="size-3 rounded-sm border border-line-strong" /> {T.legendUnanswered}
@@ -628,7 +628,7 @@ function ExamRunner({ attemptId }: { attemptId: string }) {
             </li>
             <li className="flex items-center gap-1.5">
               <span className="relative inline-block size-3 rounded-sm bg-amber">
-                <span className="absolute right-0 bottom-0 size-1.5 rounded-full bg-moss" />
+                <span className="absolute right-0 bottom-0 size-1.5 rounded-full bg-brand" />
               </span>{" "}
               {T.legendBoth}
             </li>
@@ -644,7 +644,7 @@ function ExamRunner({ attemptId }: { attemptId: string }) {
               const cls = isMarked
                 ? "relative bg-amber text-white"
                 : isAnswered
-                  ? "bg-moss text-white"
+                  ? "bg-brand text-white"
                   : "border border-line-strong bg-surface text-ink";
               return (
                 <button
@@ -656,12 +656,12 @@ function ExamRunner({ attemptId }: { attemptId: string }) {
                   }}
                   aria-label={`${T.question(i + 1)}${isMarked ? `, ${T.legendMarked}` : ""}${isAnswered ? `, ${T.legendAnswered}` : `, ${T.legendUnanswered}`}`}
                   aria-current={isCurrent ? "step" : undefined}
-                  className={`tnum relative flex aspect-square min-h-11 items-center justify-center rounded-xl text-sm font-semibold ${cls} ${
+                  className={`tnum relative flex aspect-square min-h-11 items-center justify-center rounded-field text-sm font-semibold ${cls} ${
                     isCurrent ? "outline outline-2 outline-offset-2 outline-ink" : ""
                   } ${isAnswered || isMarked ? "palette-pop" : ""}`}
                 >
                   {i + 1}
-                  {isMarked && isAnswered && <span className="absolute right-1 bottom-1 size-2 rounded-full bg-moss ring-1 ring-white" aria-hidden />}
+                  {isMarked && isAnswered && <span className="absolute right-1 bottom-1 size-2 rounded-full bg-brand ring-1 ring-white" aria-hidden />}
                 </button>
               );
             })}
@@ -674,10 +674,10 @@ function ExamRunner({ attemptId }: { attemptId: string }) {
         <p className="text-ink-soft">
           {T.leaveBody} <span className="tnum font-semibold text-ink">{answered}/{total}</span>.
         </p>
-        <dl className="mt-4 grid grid-cols-3 gap-2 rounded-xl bg-paper p-4 text-center">
+        <dl className="mt-4 grid grid-cols-3 gap-2 rounded-field bg-paper p-4 text-center">
           <div>
             <dt className="text-xs text-muted">{T.answered}</dt>
-            <dd className="tnum text-lg font-semibold text-moss">{answered}</dd>
+            <dd className="tnum text-lg font-semibold text-brand">{answered}</dd>
           </div>
           <div>
             <dt className="text-xs text-muted">{T.unanswered}</dt>
@@ -719,10 +719,10 @@ function ExamRunner({ attemptId }: { attemptId: string }) {
           {T.confirmBody}
           {session.config.marksWrong < 0 ? T.confirmWrong(Math.abs(session.config.marksWrong)) : ""}
         </p>
-        <dl className="mt-4 grid grid-cols-3 gap-2 rounded-xl bg-paper p-4 text-center">
+        <dl className="mt-4 grid grid-cols-3 gap-2 rounded-field bg-paper p-4 text-center">
           <div>
             <dt className="text-xs text-muted">{T.answered}</dt>
-            <dd className="tnum text-lg font-semibold text-moss">{answered}</dd>
+            <dd className="tnum text-lg font-semibold text-brand">{answered}</dd>
           </div>
           <div>
             <dt className="text-xs text-muted">{T.unanswered}</dt>

@@ -12,7 +12,7 @@ import { useFetch } from "@/lib/useFetch";
 
 const ScoreTrendChart = dynamic(() => import("@/components/charts").then((m) => m.ScoreTrendChart), {
   ssr: false,
-  loading: () => <div className="h-56 animate-pulse rounded-xl bg-paper" />,
+  loading: () => <div className="h-56 animate-pulse rounded-field bg-paper" />,
 });
 
 function shortDate(iso: string) {
@@ -71,7 +71,7 @@ export default function ResultsPage() {
             </Card>
             <Card className="p-4">
               <p className="text-xs font-semibold tracking-wide text-muted uppercase">Best score</p>
-              <p className="tnum mt-1 text-3xl font-bold tracking-tight text-moss">{best.toFixed(1)}%</p>
+              <p className="tnum mt-1 text-3xl font-bold tracking-tight text-brand">{best.toFixed(1)}%</p>
             </Card>
             <Card className="p-4">
               <p className="text-xs font-semibold tracking-wide text-muted uppercase">Average</p>
@@ -81,7 +81,7 @@ export default function ResultsPage() {
 
           <section>
             <h2 className="flex items-center gap-2 text-xl font-semibold tracking-tight">
-              <TrendingUp className="size-5 text-moss-deep" aria-hidden /> Score over time
+              <TrendingUp className="size-5 text-brand-deep" aria-hidden /> Score over time
             </h2>
             <Card className="mt-3 p-4 md:p-6">
               {trendPoints.length >= 2 ? (
@@ -112,7 +112,7 @@ export default function ResultsPage() {
                   {done ? (
                     <div className="flex shrink-0 items-center gap-3">
                       <span className="tnum text-lg font-bold">{a.percentage.toFixed(1)}%</span>
-                      <Badge tone={a.passed ? "moss" : "cherry"}>{a.passed ? "Pass" : "Fail"}</Badge>
+                      <Badge tone={a.passed ? "brand" : "cherry"}>{a.passed ? "Pass" : "Fail"}</Badge>
                     </div>
                   ) : (
                     <Badge tone="amber">Resume</Badge>

@@ -10,13 +10,11 @@ import {
   Brain,
   Check,
   ChevronDown,
-  Clock,
   Crown,
   Flag,
   Lock,
   Menu,
   RotateCcw,
-  ShieldCheck,
   Smartphone,
   Sparkles,
   Target,
@@ -31,6 +29,7 @@ import { useLang, LangToggle } from "@/lib/i18n";
 import { PRO_DURATION_DAYS, PRO_PRICE_LABEL, PRO_REFUND_DAYS, SUPPORT_EMAIL } from "@/lib/pricing";
 import { buttonClasses, Magnetic, ScrollProgress } from "@/components/ui";
 import { Logo } from "@/components/Logo";
+import { HeroStack } from "@/components/HeroStack";
 import { useInstallPrompt } from "@/lib/useInstallPrompt";
 
 type SubjectSummary = { id: string; name: string; questionCount: number; officialCount?: number; sampleCount?: number };
@@ -62,7 +61,6 @@ const COPY = {
     start: "ফ্রি শুরু করুন",
     menu: "মেনু",
     heroKicker: "বিসিএস প্রিলিমিনারি",
-    heroTag: "অর্ধেক পেপার, পুরো চাপ",
     heroTitle: "প্রস্তুতি, আসল পরীক্ষার মতোই।",
     heroSub:
       "সময় ধরে মক পরীক্ষা, যাতায়াতের পথে কুইক রান, ভুলগুলো মনে রাখার Mistake Vault, আর ফলাফল থেকে তৈরি স্টাডি প্ল্যান।",
@@ -196,7 +194,7 @@ const COPY = {
     footerProduct: "প্রোডাক্ট",
     footerLegal: "আইনি ও যোগাযোগ",
     footerLinks: [
-      ["Dhrubik সম্পর্কে", "#about"],
+      ["Dhrubik সম্পর্কে", "#honesty"],
       ["প্র্যাকটিস মোড", "#modes"],
       ["প্ল্যান ও মূল্য", "#plans"],
       ["প্রশ্নোত্তর", "#faq"],
@@ -212,9 +210,15 @@ const COPY = {
     mockLabel: "Full Mock",
     mockQ: "‘গীতাঞ্জলি’ কাব্যগ্রন্থের রচয়িতা কে?",
     mockOptions: ["জসীমউদ্‌দীন", "কাজী নজরুল ইসলাম", "রবীন্দ্রনাথ ঠাকুর", "জীবনানন্দ দাশ"],
-    mockPalette: "প্রশ্ন প্যালেট",
+    mockPalette: "প্যালেট",
     mockChip: "১০০টি প্রশ্ন",
     mockHint: "সময় বাকি",
+    resultTitle: "ফলাফল",
+    resultScore: "৭২.৫",
+    resultMeta: "পাস মার্ক ৪০%",
+    resultWeak: "দুর্বল টপিক আগে",
+    resultRetry: "ভুল আরও ৩টি",
+    explainLabel: "কেন:",
     mockExplanation: "রবীন্দ্রনাথ ঠাকুর ‘গীতাঞ্জলি’ রচনা করেন।",
     mockCorrect: "+১ সঠিক উত্তর!",
     mockWrong: "ভুল উত্তর · −০.৫",
@@ -234,7 +238,7 @@ const COPY = {
     qualityTitle: "শুধু সংখ্যা নয় — ব্যাখ্যা ও সিলেবাস ম্যাপিংসহ।",
     qualitySub: "প্রশ্নগুলো বিসিএস প্রিলিমিনারির ১০টি বিষয় অনুযায়ী সাজানো এবং প্রতিটির সাথে ব্যাখ্যা থাকে।",
     qualitySampleLabel: "নমুনা ব্যাখ্যা",
-    qualityMapping: "বাংলা ভাষা ও সাহিত্য → Literature",
+    qualityMapping: "বাংলা ভাষা ও সাহিত্য → সাহিত্য",
     qualityNote: "নতুন প্রশ্ন যোগ হলে বিষয় ও টপিক অনুযায়ী ম্যাপ করা হয়।",
     installTag: "ফোনে ইনস্টল করুন",
     installTitle: "হোম স্ক্রিনে যোগ করুন, অ্যাপের মতো ব্যবহার করুন।",
@@ -257,7 +261,6 @@ const COPY = {
     start: "Start free",
     menu: "Menu",
     heroKicker: "BCS Preliminary",
-    heroTag: "Half the paper, all the pressure",
     heroTitle: "Practice like it's the real thing.",
     heroSub:
       "Timed mocks, a quick run for the commute, a Mistake Vault that remembers every miss, and a study plan built from your results.",
@@ -366,7 +369,7 @@ const COPY = {
       ["Study plan", "Subject-wise scores", "Personal 7-day plan"],
       ["Simpler explanations", "Detailed explanation", "AI simple explanation"],
     ],
-    compareHead: ["Feature", "Free", "Pro"],
+    compareHead: ["সুবিধা", "Free", "Pro"],
     refund: `Launch offer: Pro can be activated without a card until the payment gateway goes live. Once live, a ${PRO_REFUND_DAYS}-day refund policy applies.`,
     testimonialsTag: "From students",
     testimonialsTitle: "Real experiences, never invented reviews.",
@@ -391,7 +394,7 @@ const COPY = {
     footerProduct: "Product",
     footerLegal: "Legal & contact",
     footerLinks: [
-      ["About Dhrubik", "#about"],
+      ["About Dhrubik", "#honesty"],
       ["Practice modes", "#modes"],
       ["Plans & pricing", "#plans"],
       ["FAQ", "#faq"],
@@ -407,9 +410,15 @@ const COPY = {
     mockLabel: "Full Mock",
     mockQ: "Who wrote the poetry collection ‘Gitanjali’?",
     mockOptions: ["Jasimuddin", "Kazi Nazrul Islam", "Rabindranath Tagore", "Jibanananda Das"],
-    mockPalette: "Question palette",
+    mockPalette: "Palette",
     mockChip: "100 questions",
     mockHint: "Time left",
+    resultTitle: "Results",
+    resultScore: "72.5",
+    resultMeta: "Pass mark 40%",
+    resultWeak: "Weakest topics first",
+    resultRetry: "3 retries left",
+    explainLabel: "Why:",
     mockExplanation: "Rabindranath Tagore wrote ‘Gitanjali’.",
     mockCorrect: "+1 Correct!",
     mockWrong: "Wrong answer · −0.5",
@@ -441,146 +450,20 @@ const COPY = {
   },
 } as const;
 
-/** A still frame of the exam screen, built in CSS so it always matches the real UI. */
-function ExamPreview({ copy }: { copy: (typeof COPY)["bn"] | (typeof COPY)["en"] }) {
-  const [seconds, setSeconds] = useState(42 * 60 + 17);
-  const [selected, setSelected] = useState<number | null>(null);
-  const touched = useRef(false);
-  const correctIndex = 2;
-  const isCorrect = selected === correctIndex;
-  useEffect(() => {
-    const id = window.setInterval(() => setSeconds((value) => (value > 0 ? value - 1 : 42 * 60 + 17)), 1000);
-    return () => window.clearInterval(id);
-  }, []);
-  // After a beat, the demo picks the right option on its own — unless the visitor already clicked.
-  useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const id = window.setTimeout(() => {
-      if (!touched.current) setSelected(correctIndex);
-    }, 1200);
-    return () => window.clearTimeout(id);
-  }, []);
-
-  return (
-    <div className="motion-float rounded-card border border-line bg-surface shadow-[0_24px_60px_-24px_rgba(13,18,16,0.35)]">
-      <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
-        <div className="flex items-center gap-2">
-          <Logo className="h-5" />
-          <span className="hidden text-xs font-medium text-muted sm:inline">{copy.mockLabel}</span>
-        </div>
-        <span className="tnum inline-flex min-h-9 items-center gap-1.5 rounded-full bg-cherry-soft px-3 text-sm font-semibold text-cherry">
-          <Timer className="size-4" aria-hidden /> {`${Math.floor(seconds / 60).toString().padStart(2, "0")}:${(seconds % 60).toString().padStart(2, "0")}`}
-        </span>
-      </div>
-
-      <div className="grid gap-px bg-line md:grid-cols-[1fr_11rem]">
-        <div className="flex flex-col gap-4 bg-surface p-4 sm:p-5">
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-xs font-semibold text-moss-deep">
-              {copy === COPY.bn ? "বাংলা ভাষা ও সাহিত্য" : "Bangla Language & Literature"}
-            </span>
-            <span className="tnum text-sm text-muted">18 / 100</span>
-          </div>
-          <p className="bn text-lg font-semibold">{copy.mockQ}</p>
-          <ul className="flex flex-col gap-2">
-            {copy.mockOptions.map((option, i) => {
-              const chosen = selected === i;
-              const revealCorrect = selected !== null && i === correctIndex;
-              const revealWrong = chosen && i !== correctIndex;
-              return (
-                <li key={option}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      touched.current = true;
-                      setSelected(i);
-                    }}
-                    aria-pressed={chosen}
-                    className={`flex min-h-12 w-full items-center gap-3 rounded-xl border px-3 text-left text-sm transition-[border-color,background-color,transform] duration-150 active:scale-[0.99] ${
-                      revealCorrect
-                        ? "border-moss bg-moss-soft"
-                        : revealWrong
-                          ? "border-cherry bg-cherry-soft"
-                          : "border-line-strong hover:border-ink"
-                    }`}
-                  >
-                    <span className="tnum font-semibold text-muted">{["A", "B", "C", "D"][i]}</span>
-                    <span className="bn flex-1">{option}</span>
-                    {revealCorrect && <Check className="size-4 text-moss-deep" aria-hidden />}
-                    {revealWrong && <X className="size-4 text-cherry" aria-hidden />}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-          {selected !== null && (
-            <div
-              role="status"
-              className={`rounded-xl border p-3 text-sm ${isCorrect ? "border-moss/40 bg-moss-soft/60" : "border-cherry/30 bg-cherry-soft/60"}`}
-            >
-              <p className={`font-semibold ${isCorrect ? "text-moss-deep" : "text-cherry"}`}>{isCorrect ? copy.mockCorrect : copy.mockWrong}</p>
-              <p className="mt-1 text-ink-soft">{copy.mockExplanation}</p>
-              <div className="mt-2 flex flex-wrap items-center gap-3">
-                {!isCorrect && (
-                  <button type="button" onClick={() => setSelected(null)} className="text-xs font-semibold text-ink underline underline-offset-4">
-                    {copy.mockTryAgain}
-                  </button>
-                )}
-                <Link href="/register" className="inline-flex items-center gap-1 text-xs font-semibold text-moss-deep underline underline-offset-4">
-                  {copy.mockCta} <ArrowRight className="size-3.5" aria-hidden />
-                </Link>
-              </div>
-            </div>
-          )}
-        </div>
-
-        <div className="hidden flex-col gap-2 border-l border-line bg-paper p-3 md:flex">
-          <div className="flex items-center justify-between gap-1">
-            <span className="text-xs font-semibold text-muted">{copy.mockPalette}</span>
-            <span className="rounded-full bg-surface px-1.5 py-0.5 text-[10px] font-semibold text-ink-soft">{copy.mockChip}</span>
-          </div>
-          <div className="relative">
-            <div className="grid grid-cols-10 gap-[3px]" aria-hidden>
-              {Array.from({ length: 100 }, (_, i) => (
-                <span
-                  key={i}
-                  className={`tnum flex aspect-square items-center justify-center rounded-[3px] text-[7px] font-semibold ${i < 34 ? "motion-palette-cell" : ""} ${
-                    i === 5
-                      ? "bg-amber text-white"
-                      : i === 17
-                        ? "bg-moss text-white ring-2 ring-amber ring-inset"
-                        : i < 34
-                          ? "bg-moss text-white"
-                          : "border border-line-strong text-muted"
-                  }`}
-                  style={i < 34 ? { animationDelay: `${i * 12}ms` } : undefined}
-                >
-                  {i + 1}
-                </span>
-              ))}
-            </div>
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-paper to-transparent" />
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function PreviewCard({ kind }: { kind: 0 | 1 | 2 }) {
+function PreviewCard({ kind, lang }: { kind: 0 | 1 | 2; lang: "bn" | "en" }) {
   if (kind === 0) {
     return (
-      <div className="rounded-2xl border border-white/15 bg-surface p-4 text-ink">
+      <div className="rounded-card border border-white/15 bg-surface p-4 text-ink">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-semibold text-muted">Accuracy by subject</span>
-          <BarChart3 className="size-4 text-moss-deep" aria-hidden />
+          <span className="text-xs font-semibold text-muted">{lang === "bn" ? "বিষয়ভিত্তিক নির্ভুলতা" : "Accuracy by subject"}</span>
+          <BarChart3 className="size-4 text-brand-deep" aria-hidden />
         </div>
         <div className="mt-3 flex flex-col gap-2">
           {[82, 64, 48, 36].map((w, i) => (
             <div key={w} className="flex items-center gap-2">
               <span className="h-1.5 w-14 rounded-full bg-line" />
-              <span className={`h-2 flex-1 rounded-full ${i < 2 ? "bg-moss" : i === 2 ? "bg-amber" : "bg-cherry"}`} style={{ width: `${w}%`, maxWidth: `${w}%` }} />
-              <span className="tnum w-8 text-right text-[10px] text-muted">{w}%</span>
+              <span className={`h-2 flex-1 rounded-full ${i < 2 ? "bg-brand" : i === 2 ? "bg-amber" : "bg-cherry"}`} style={{ width: `${w}%`, maxWidth: `${w}%` }} />
+              <span className="tnum w-8 text-right text-[11px] text-muted">{w}%</span>
             </div>
           ))}
         </div>
@@ -588,38 +471,41 @@ function PreviewCard({ kind }: { kind: 0 | 1 | 2 }) {
     );
   }
   if (kind === 1) {
+    const rows = lang === "bn" ? ["২৩টি প্রশ্ন বাকি", "১২টি আয়ত্ত", "আজকের রিট্রাই"] : ["23 questions left", "12 mastered", "Today's retry"];
     return (
-      <div className="rounded-2xl border border-white/15 bg-surface p-4 text-ink">
+      <div className="rounded-card border border-white/15 bg-surface p-4 text-ink">
         <div className="flex items-center justify-between">
           <span className="text-xs font-semibold text-muted">Mistake Vault</span>
-          <RotateCcw className="size-4 text-moss-deep" aria-hidden />
+          <RotateCcw className="size-4 text-brand-deep" aria-hidden />
         </div>
         <ul className="mt-3 flex flex-col gap-2 text-xs">
-          {["২৩টি প্রশ্ন বাকি", "১২টি আয়ত্ত", "আজকের রিট্রাই"].map((t, i) => (
-            <li key={t} className="flex items-center justify-between rounded-lg border border-line px-2.5 py-2">
+          {rows.map((t, i) => (
+            <li key={t} className="flex items-center justify-between rounded-field border border-line px-2.5 py-2">
               <span>{t}</span>
-              <span className={`size-2 rounded-full ${i === 0 ? "bg-cherry" : i === 1 ? "bg-moss" : "bg-amber"}`} />
+              <span className={`size-2 rounded-full ${i === 0 ? "bg-cherry" : i === 1 ? "bg-brand" : "bg-amber"}`} />
             </li>
           ))}
         </ul>
+        <p className="pen-mark mt-2 text-[11px] font-semibold">{lang === "bn" ? "✗ আবার ভুল হয়েছে" : "✗ missed again"}</p>
       </div>
     );
   }
+  const days = lang === "bn" ? ["১", "২", "৩", "৪", "৫", "৬", "৭"] : ["1", "2", "3", "4", "5", "6", "7"];
   return (
-    <div className="rounded-2xl border border-white/15 bg-surface p-4 text-ink">
+    <div className="rounded-card border border-white/15 bg-surface p-4 text-ink">
       <div className="flex items-center justify-between">
-        <span className="text-xs font-semibold text-muted">7-day plan</span>
-        <Target className="size-4 text-moss-deep" aria-hidden />
+        <span className="text-xs font-semibold text-muted">{lang === "bn" ? "৭ দিনের স্টাডি প্ল্যান" : "7-day plan"}</span>
+        <Target className="size-4 text-brand-deep" aria-hidden />
       </div>
       <div className="mt-3 grid grid-cols-7 gap-1">
-        {Array.from({ length: 7 }, (_, i) => (
-          <div key={i} className={`flex aspect-square items-center justify-center rounded-md text-[10px] font-semibold ${i < 3 ? "bg-moss text-white" : "bg-paper text-muted"}`}>
-            D{i + 1}
+        {days.map((d, i) => (
+          <div key={d} className={`flex aspect-square items-center justify-center rounded-field text-[11px] font-semibold ${i < 3 ? "bg-brand text-white" : "bg-paper text-muted"}`}>
+            {d}
           </div>
         ))}
       </div>
-      <p className="mt-3 text-xs text-ink-soft">দিন ১ · দুর্বল টপিক রিভিশন</p>
-      <p className="mt-1 text-[11px] text-muted">✓ ৩টি কাজ সম্পন্ন</p>
+      <p className="mt-3 text-xs text-ink-soft">{lang === "bn" ? "দিন ১ · দুর্বল টপিক রিভিশন" : "Day 1 · weakest topic revision"}</p>
+      <p className="mt-1 text-[11px] text-muted">{lang === "bn" ? "✓ ৩টি কাজ সম্পন্ন" : "✓ 3 tasks done"}</p>
     </div>
   );
 }
@@ -639,7 +525,9 @@ function parseCount(value: string) {
 
 /** Counts up on first view. Respects prefers-reduced-motion and uses Bangla numerals for bn. */
 function CountUp({ value, lang, prefix = "", suffix = "" }: { value: number; lang: "bn" | "en"; prefix?: string; suffix?: string }) {
-  const [shown, setShown] = useState(0);
+  // Server HTML carries the final number (crawlers and no-JS see real values);
+  // after mount the first intersection counts up from 0.
+  const [shown, setShown] = useState(value);
   const ref = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     const el = ref.current;
@@ -691,12 +579,12 @@ function InstallSection({ copy, lang }: { copy: (typeof COPY)["bn"] | (typeof CO
   const installed = state.kind === "standalone";
   const canPrompt = state.kind === "promptable";
   return (
-    <section data-reveal aria-label={copy.installTag} className="border-t border-line bg-surface">
-      <div className="mx-auto grid w-full max-w-7xl gap-6 px-4 py-14 sm:px-6 md:grid-cols-[1fr_1fr] md:items-center md:py-20">
+    <div aria-label={copy.installTag} className="mx-auto w-full max-w-7xl px-4 pb-16 sm:px-6 md:pb-24">
+      <div className="grid gap-6 rounded-card border border-line bg-surface p-5 sm:p-6 md:grid-cols-[1fr_1fr] md:items-center md:p-8">
         <div>
-          <p className="eyebrow text-sm font-semibold text-moss-deep">{copy.installTag}</p>
+          <p className="eyebrow text-sm font-semibold text-brand-deep">{copy.installTag}</p>
           <h2 className="mt-2 max-w-lg text-2xl font-bold tracking-tight md:text-3xl">{copy.installTitle}</h2>
-          <p className="mt-3 max-w-lg text-[15px] leading-relaxed text-ink-soft">{copy.installSub}</p>
+          <p className="mt-3 max-w-lg text-base leading-relaxed text-ink-soft">{copy.installSub}</p>
         </div>
         <div className="rounded-card border border-line bg-paper p-5 md:p-6">
           <ol className="flex flex-col gap-3 text-sm">
@@ -720,10 +608,10 @@ function InstallSection({ copy, lang }: { copy: (typeof COPY)["bn"] | (typeof CO
               <Smartphone className="size-4" aria-hidden /> {copy.installButton}
             </button>
           )}
-          {installed && <p className="mt-4 text-sm font-semibold text-moss-deep">{lang === "bn" ? "ইনস্টল হয়ে গেছে ✓" : "Installed ✓"}</p>}
+          {installed && <p className="mt-4 text-sm font-semibold text-brand-deep">{lang === "bn" ? "ইনস্টল হয়ে গেছে ✓" : "Installed ✓"}</p>}
         </div>
       </div>
-    </section>
+    </div>
   );
 }
 
@@ -740,7 +628,7 @@ function FaqAccordion({ faqs }: { faqs: readonly (readonly [string, string])[] }
               onClick={() => setOpenIndex(open ? null : i)}
               aria-expanded={open}
               aria-controls={`faq-panel-${i}`}
-              className="group flex min-h-16 w-full cursor-pointer items-center justify-between gap-5 px-5 py-4 text-left text-base font-semibold leading-snug sm:px-6 sm:text-[17px]"
+              className="group flex min-h-16 w-full cursor-pointer items-center justify-between gap-5 px-5 py-4 text-left text-base font-semibold leading-snug sm:px-6 sm:text-lg"
             >
               <span className={open ? "text-ink" : ""}>{q}</span>
               <span
@@ -753,7 +641,7 @@ function FaqAccordion({ faqs }: { faqs: readonly (readonly [string, string])[] }
             </button>
             <div id={`faq-panel-${i}`} className="faq-panel" data-open={open}>
               <div>
-                <p className="max-w-3xl px-5 pb-5 text-[15px] leading-relaxed text-ink-soft sm:px-6">{a}</p>
+                <p className="max-w-3xl px-5 pb-5 text-base leading-relaxed text-ink-soft sm:px-6">{a}</p>
               </div>
             </div>
           </div>
@@ -792,7 +680,6 @@ export default function Home() {
   const [subjects, setSubjects] = useState<SubjectSummary[] | null>(null);
   const [aiEnabled, setAiEnabled] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const [tilt, setTilt] = useState({ x: 0, y: 0 });
   const [usage, setUsage] = useState<{ mocksTaken: number; questionsAnswered: number } | null>(null);
   const activeSection = useActiveSection(SECTION_IDS);
   const navRefs = useRef<(HTMLAnchorElement | null)[]>([]);
@@ -816,14 +703,6 @@ export default function Home() {
     window.addEventListener("resize", measure);
     return () => window.removeEventListener("resize", measure);
   }, [activeSection, lang, c.nav]);
-
-  function handlePreviewMove(e: React.MouseEvent<HTMLDivElement>) {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    const nx = (e.clientX - rect.left) / rect.width - 0.5;
-    const ny = (e.clientY - rect.top) / rect.height - 0.5;
-    setTilt({ x: Math.max(-6, Math.min(6, nx * 12)), y: Math.max(-6, Math.min(6, ny * 12)) });
-  }
 
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || typeof IntersectionObserver === "undefined") return;
@@ -891,8 +770,8 @@ export default function Home() {
           ? `${totalQuestions}টি নমুনা প্রশ্ন`
           : `${totalQuestions} sample questions`
       : lang === "bn"
-        ? "প্রশ্ন ও সরাসরি পরীক্ষার মোড"
-        : "questions and real exam modes";
+        ? "অফিসিয়াল ও নমুনা প্রশ্ন"
+        : "official and sample questions";
   const subjectCount = subjects && subjects.length > 0 ? subjects.length : 10;
   const features = c.features.map((f, i) =>
     i === 1 && !aiEnabled
@@ -963,7 +842,7 @@ export default function Home() {
             })}
             <span
               aria-hidden
-              className="absolute bottom-0.5 left-0 h-0.5 rounded-full bg-moss transition-[transform,width,opacity] duration-300 ease-out"
+              className="absolute bottom-0.5 left-0 h-0.5 rounded-full bg-brand transition-[transform,width,opacity] duration-300 ease-out"
               style={{ width: pill?.width ?? 0, transform: `translateX(${pill?.left ?? 0}px)`, opacity: pill ? 1 : 0 }}
             />
           </nav>
@@ -1003,7 +882,7 @@ export default function Home() {
                   key={href}
                   href={href}
                   onClick={() => setMenuOpen(false)}
-                  className="flex min-h-12 items-center rounded-xl px-3 text-base font-medium text-ink-soft hover:bg-ink/5"
+                  className="flex min-h-12 items-center rounded-field px-3 text-base font-medium text-ink-soft hover:bg-ink/5"
                 >
                   {label}
                 </a>
@@ -1022,14 +901,12 @@ export default function Home() {
       </header>
 
       {/* Hero */}
-      <section className="mx-auto grid w-full max-w-7xl items-center gap-10 px-4 pt-10 pb-14 sm:px-6 md:grid-cols-[1.05fr_1fr] md:gap-12 md:pt-16 md:pb-24">
+      <section className="mx-auto grid w-full max-w-7xl items-center gap-10 overflow-x-clip px-4 pt-10 pb-14 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)] lg:gap-12 md:pt-16 md:pb-24">
         <div>
-          <p className="eyebrow is-visible motion-enter bn mt-4 text-sm font-semibold tracking-wide text-muted">
+          <p className="eyebrow is-visible motion-enter mt-4 text-sm font-semibold tracking-wide text-muted">
             {c.heroKicker}
-            <span aria-hidden className="mx-2 font-normal">·</span>
-            <span className="font-normal">{c.heroTag}</span>
           </p>
-          <h1 className="mt-2 text-[2rem] leading-[1.1] font-bold tracking-[-0.035em] sm:text-5xl sm:leading-[1.05] md:text-6xl">
+          <h1 className="font-display mt-2 text-[2rem] leading-[1.15] font-bold sm:text-5xl sm:leading-[1.1] md:text-6xl">
             {heroWords.map((word, i) => (
               <span key={`${lang}-${i}`} className="hero-word" style={{ animationDelay: `${70 + i * 55}ms` }}>
                 {word}
@@ -1038,14 +915,15 @@ export default function Home() {
             ))}
           </h1>
           <p className="motion-enter mt-5 max-w-xl text-base leading-relaxed text-ink-soft sm:mt-6 sm:text-lg" style={{ animationDelay: "220ms" }}>{c.heroSub}</p>
-          <div className="motion-enter mt-8 flex flex-col gap-3 sm:flex-row" style={{ animationDelay: "300ms" }}>
+          <div className="motion-enter mt-8 flex flex-wrap items-center gap-x-5 gap-y-3" style={{ animationDelay: "300ms" }}>
             <Magnetic className="w-full sm:w-auto">
               <Link href="/register" className={buttonClasses("primary", "lg", "cta-shine w-full sm:w-auto")}>
                 {c.heroCta} <ArrowRight className="size-4" aria-hidden />
               </Link>
             </Magnetic>
-            <a href="#how" className={buttonClasses("secondary", "lg")}>
+            <a href="#how" className="text-link-cta">
               {c.heroSecondary}
+              <ArrowRight className="size-4" aria-hidden />
             </a>
           </div>
           <p className="motion-enter mt-4 flex items-center gap-2 text-sm text-muted" style={{ animationDelay: "240ms" }}>
@@ -1058,47 +936,29 @@ export default function Home() {
             <span aria-hidden>·</span>
             <span className="font-medium">{c.proofExplanations}</span>
           </p>
+          <dl className="mt-8 grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4">
+            {c.stats.map(([value, label]) => {
+              const parsed = parseCount(value);
+              return (
+                <div key={label} className="rule-stat">
+                  <dt className="tnum font-display text-2xl font-bold tracking-tight md:text-3xl">
+                    {parsed ? <CountUp value={parsed.value} prefix={parsed.prefix} suffix={parsed.suffix} lang={lang} /> : value}
+                  </dt>
+                  <dd className="mt-0.5 text-xs text-muted">{label}</dd>
+                </div>
+              );
+            })}
+          </dl>
         </div>
-        <div className="motion-enter" style={{ animationDelay: "140ms" }} onMouseMove={handlePreviewMove} onMouseLeave={() => setTilt({ x: 0, y: 0 })}>
-          <div className="transition-transform duration-200 ease-out" style={{ transform: `translate3d(${tilt.x}px, ${tilt.y}px, 0)` }}>
-            <ExamPreview copy={c} />
-          </div>
-        </div>
-      </section>
-
-      {/* Trust / format strip */}
-      <section aria-label="Exam format" data-reveal className="border-y border-line bg-surface">
-        <dl className="mx-auto grid w-full max-w-7xl grid-cols-2 gap-px bg-line md:grid-cols-4">
-          {c.stats.map(([value, label]) => {
-            const parsed = parseCount(value);
-            return (
-              <div key={label} className="bg-surface px-4 py-6 sm:px-6">
-                <dt className="tnum text-2xl font-bold tracking-tight md:text-4xl">
-                  {parsed ? <CountUp value={parsed.value} prefix={parsed.prefix} suffix={parsed.suffix} lang={lang} /> : value}
-                </dt>
-                <dd className="mt-1 text-sm text-muted">{label}</dd>
-              </div>
-            );
-          })}
-        </dl>
-        <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center gap-2 px-4 py-4 text-xs font-medium text-ink-soft sm:px-6">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-line px-2.5 py-1">
-            <Clock className="size-3.5 text-moss-deep" aria-hidden /> {c.proofTimer}
-          </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-line px-2.5 py-1">
-            <BookOpen className="size-3.5 text-moss-deep" aria-hidden /> {c.proofExplanations}
-          </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-line px-2.5 py-1">
-            <ShieldCheck className="size-3.5 text-moss-deep" aria-hidden /> {c.proofQuestions(questionCountLabel)}
-          </span>
+        <div className="motion-enter" style={{ animationDelay: "140ms" }}>
+          <HeroStack copy={{ ...c, lang }} />
         </div>
       </section>
-
 
       {/* Modes */}
       <section id="modes" data-reveal className="scroll-mt-20">
         <div className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 md:py-24">
-          <p className="eyebrow text-sm font-semibold text-moss-deep">{c.modesTag}</p>
+          <p className="eyebrow text-sm font-semibold text-brand-deep">{c.modesTag}</p>
           <h2 className="mt-2 max-w-2xl text-3xl font-bold tracking-tight md:text-5xl">{c.modesTitle}</h2>
           <div className="mt-10 grid gap-4 md:grid-cols-3">
             {c.modes.map((m, i) => {
@@ -1111,7 +971,7 @@ export default function Home() {
                   className="group motion-card stagger-item flex flex-col rounded-card border border-line bg-surface p-6 transition-[border-color,box-shadow,transform] hover:border-ink hover:shadow-[0_18px_40px_-24px_rgba(13,18,16,0.35)]"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="flex size-11 items-center justify-center rounded-full bg-moss-soft text-moss-deep">
+                    <span className="flex size-11 items-center justify-center rounded-full bg-brand-soft text-brand-deep">
                       <Icon className="icon-pop size-5" aria-hidden />
                     </span>
                     {m.pro && (
@@ -1122,8 +982,8 @@ export default function Home() {
                   </div>
                   <h3 className="mt-4 text-xl font-semibold tracking-tight">{m.name}</h3>
                   <p className="tnum mt-1 text-sm font-medium text-muted">{m.meta}</p>
-                  <p className="mt-3 flex-1 text-[15px] leading-relaxed text-ink-soft">{m.body}</p>
-                  <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-moss-deep">
+                  <p className="mt-3 flex-1 text-base leading-relaxed text-ink-soft">{m.body}</p>
+                  <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-deep">
                     {m.cta} <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden />
                   </span>
                 </Link>
@@ -1136,19 +996,19 @@ export default function Home() {
       {/* Syllabus coverage */}
       <section id="syllabus" data-reveal className="scroll-mt-20 border-t border-line bg-paper">
         <div className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 md:py-24">
-          <p className="eyebrow text-sm font-semibold text-moss-deep">{c.syllabusTag}</p>
+          <p className="eyebrow text-sm font-semibold text-brand-deep">{c.syllabusTag}</p>
           <h2 className="mt-2 max-w-3xl text-3xl font-bold tracking-tight md:text-5xl">{c.syllabusTitle}</h2>
           <p className="mt-3 max-w-2xl text-ink-soft">{c.syllabusSub}</p>
           <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-busy={subjects === null}>
             {subjects === null
               ? Array.from({ length: 6 }, (_, i) => (
-                  <li key={i} className="skeleton-shimmer h-[50px] rounded-xl" aria-hidden>
+                  <li key={i} className="skeleton-shimmer h-[50px] rounded-field" aria-hidden>
                     <span className="sr-only">{c.syllabusLoading}</span>
                   </li>
                 ))
               : (subjects.length > 0 ? subjects : Object.keys(BN_SUBJECT).map((name, i) => ({ id: String(i), name, questionCount: 0 }))).map((s) => (
-                  <li key={s.id} className="flex items-center justify-between gap-3 rounded-xl border border-line bg-surface px-4 py-3">
-                    <span className="text-[15px] font-medium">{lang === "bn" ? (BN_SUBJECT[s.name] ?? s.name) : s.name}</span>
+                  <li key={s.id} className="flex items-center justify-between gap-3 rounded-field border border-line bg-surface px-4 py-3">
+                    <span className="text-base font-medium">{lang === "bn" ? (BN_SUBJECT[s.name] ?? s.name) : s.name}</span>
                     {s.questionCount > 0 && <span className="tnum shrink-0 text-xs font-semibold text-muted">{c.syllabusQuestions(s.questionCount)}</span>}
                   </li>
                 ))}
@@ -1157,9 +1017,9 @@ export default function Home() {
       </section>
 
       {/* Features */}
-      <section id="features" data-reveal className="scroll-mt-20 bg-ink text-white">
+      <section id="features" data-reveal className="scroll-mt-20 bg-navy-deep text-white">
         <div className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 md:py-24">
-          <p className="eyebrow text-sm font-semibold text-[#8fb4ff]">{c.featuresTag}</p>
+          <p className="eyebrow text-sm font-semibold text-star">{c.featuresTag}</p>
           <h2 className="mt-2 max-w-3xl text-3xl font-bold tracking-tight md:text-5xl">{c.featuresTitle}</h2>
           <div className="mt-10 grid gap-px md:grid-cols-2 lg:grid-cols-4">
             {features.map((f, i) => {
@@ -1169,64 +1029,63 @@ export default function Home() {
                 <div key={f.title} className="stagger-item border-t border-white/15 py-6 md:px-6 md:py-2 first:md:pl-0 last:md:pr-0">
                   <Icon className="size-6" aria-hidden />
                   <h3 className="mt-4 text-xl font-semibold tracking-tight">{f.title}</h3>
-                  <p className="mt-3 text-[15px] leading-relaxed text-white/75">{f.body}</p>
+                  <p className="mt-3 text-base leading-relaxed text-white/75">{f.body}</p>
                 </div>
               );
             })}
           </div>
 
           <div className="mt-14">
-            <p className="eyebrow text-sm font-semibold text-[#8fb4ff]">{c.previewTag}</p>
+            <p className="eyebrow text-sm font-semibold text-star">{c.previewTag}</p>
             <div className="mt-5 grid gap-4 md:grid-cols-3">
               {c.previewCards.map((p, i) => (
-                <div key={p.title} className="stagger-item rounded-[1.75rem] border border-white/10 bg-white/5 p-3 pb-4">
+                <div key={p.title} className="stagger-item rounded-card border border-white/10 bg-white/5 p-3 pb-4">
                   <div className="px-3 pb-3 pt-1">
                     <p className="text-sm font-semibold">{p.title}</p>
                     <p className="text-xs text-white/60">
                       {p.line1} · {p.line2}
                     </p>
                   </div>
-                  <PreviewCard kind={i as 0 | 1 | 2} />
+                  <PreviewCard kind={i as 0 | 1 | 2} lang={lang} />
                 </div>
               ))}
             </div>
           </div>
-        </div>
-      </section>
 
-      {/* Question quality / sample explanation */}
-      <section data-reveal aria-label={c.qualityTag} className="border-t border-line bg-paper">
-        <div className="mx-auto grid w-full max-w-7xl gap-8 px-4 py-16 sm:px-6 md:grid-cols-[1fr_1.1fr] md:items-center md:py-20">
-          <div>
-            <p className="eyebrow text-sm font-semibold text-moss-deep">{c.qualityTag}</p>
-            <h2 className="mt-2 max-w-lg text-3xl font-bold tracking-tight md:text-4xl">{c.qualityTitle}</h2>
-            <p className="mt-3 max-w-lg text-[15px] leading-relaxed text-ink-soft">{c.qualitySub}</p>
-            <p className="mt-4 max-w-lg text-sm text-muted">{c.qualityNote}</p>
-          </div>
-          <div className="rounded-card border border-line bg-surface p-5 shadow-[0_1px_2px_rgba(13,18,16,0.04)] md:p-6">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-semibold tracking-[0.12em] text-muted uppercase">{c.qualitySampleLabel}</span>
-              <span className="rounded-full bg-moss-soft px-2.5 py-1 text-xs font-semibold text-moss-deep">{c.qualityMapping}</span>
+          <div className="mt-14 grid gap-8 border-t border-white/15 pt-12 md:grid-cols-[1fr_1.1fr] md:items-center">
+            <div>
+              <p className="eyebrow text-sm font-semibold text-star">{c.qualityTag}</p>
+              <h3 className="mt-2 max-w-lg text-2xl font-bold tracking-tight md:text-3xl">{c.qualityTitle}</h3>
+              <p className="mt-3 max-w-lg text-base leading-relaxed text-white/70">{c.qualitySub}</p>
+              <p className="mt-4 max-w-lg text-sm text-white/50">{c.qualityNote}</p>
             </div>
-            <p className="bn mt-3 text-lg font-semibold">{c.mockQ}</p>
-            <ul className="mt-3 flex flex-col gap-2 text-sm">
-              {c.mockOptions.map((option, i) => (
-                <li
-                  key={option}
-                  className={`flex min-h-10 items-center gap-2.5 rounded-xl border px-3 ${
-                    i === 2 ? "border-moss bg-moss-soft" : "border-line"
-                  }`}
-                >
-                  <span className="tnum font-semibold text-muted">{["A", "B", "C", "D"][i]}</span>
-                  <span className="bn flex-1">{option}</span>
-                  {i === 2 && <Check className="size-4 text-moss-deep" aria-hidden />}
-                </li>
-              ))}
-            </ul>
-            <p className="mt-4 rounded-xl border border-line bg-paper p-3 text-sm text-ink-soft">
-              <span className="font-semibold text-ink">Why: </span>
-              {c.mockExplanation}
-            </p>
+            <div className="rounded-card border border-white/15 bg-surface p-5 text-ink md:p-6">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-semibold tracking-[0.12em] text-muted uppercase">{c.qualitySampleLabel}</span>
+                <span className="rounded-full bg-brand-soft px-2.5 py-1 text-xs font-semibold text-brand-deep">{c.qualityMapping}</span>
+              </div>
+              <p className="bn mt-3 text-lg font-semibold">{c.mockQ}</p>
+              <ul className="mt-3 flex flex-col gap-2 text-sm">
+                {c.mockOptions.map((option, i) => (
+                  <li
+                    key={option}
+                    className={`flex min-h-12 items-center gap-2.5 rounded-field border px-3 ${
+                      i === 2 ? "border-brand bg-brand-soft" : "border-line"
+                    }`}
+                  >
+                    <span className="omr-bubble" data-filled={i === 2} data-tone={i === 2 ? "brand" : undefined}>
+                      <span>{["A", "B", "C", "D"][i]}</span>
+                    </span>
+                    <span className="bn flex-1">{option}</span>
+                    {i === 2 && <Check className="size-4 text-brand-deep" aria-hidden />}
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-4 rounded-field border border-line bg-paper p-3 text-sm text-ink-soft">
+                <span className="font-semibold text-ink">{c.explainLabel} </span>
+                {c.mockExplanation}
+              </p>
+            </div>
           </div>
         </div>
       </section>
@@ -1234,7 +1093,7 @@ export default function Home() {
       {/* How it works */}
       <section id="how" data-reveal className="scroll-mt-20 border-t border-line">
         <div className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 md:py-24">
-          <p className="eyebrow text-sm font-semibold text-moss-deep">{c.howTag}</p>
+          <p className="eyebrow text-sm font-semibold text-brand-deep">{c.howTag}</p>
           <h2 className="mt-2 max-w-3xl text-3xl font-bold tracking-tight md:text-5xl">{c.howTitle}</h2>
           <ol className="mt-10 grid gap-8 md:grid-cols-3 md:gap-6">
             {c.steps.map(([title, body], i) => {
@@ -1250,10 +1109,10 @@ export default function Home() {
                   </span>
                   <div>
                     <div className="flex items-center gap-2.5">
-                      <Icon className="size-5 shrink-0 text-moss-deep" aria-hidden />
+                      <Icon className="size-5 shrink-0 text-brand-deep" aria-hidden />
                       <h3 className="text-xl font-semibold tracking-tight">{title}</h3>
                     </div>
-                    <p className="mt-2 text-[15px] leading-relaxed text-ink-soft">{body}</p>
+                    <p className="mt-2 text-base leading-relaxed text-ink-soft">{body}</p>
                   </div>
                 </li>
               );
@@ -1265,7 +1124,7 @@ export default function Home() {
       {/* Plans */}
       <section id="plans" data-reveal className="scroll-mt-20 border-t border-line">
         <div className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 md:py-24">
-          <p className="eyebrow text-sm font-semibold text-moss-deep">{c.plansTag}</p>
+          <p className="eyebrow text-sm font-semibold text-brand-deep">{c.plansTag}</p>
           <h2 className="mt-2 max-w-2xl text-3xl font-bold tracking-tight md:text-5xl">{c.plansTitle}</h2>
           <p className="mt-3 text-ink-soft">{c.plansSub}</p>
           <div className="mt-10 grid gap-4 md:grid-cols-2">
@@ -1275,11 +1134,11 @@ export default function Home() {
               return (
                 <div
                   key={p.name}
-                  className={`stagger-item flex flex-col rounded-card border p-6 md:p-8 ${featured ? "pro-card border-ink bg-ink text-white" : "border-line bg-surface"}`}
+                  className={`stagger-item flex flex-col rounded-card border p-6 md:p-8 ${featured ? "pro-card border-navy bg-navy text-white" : "border-line bg-surface"}`}
                 >
                   <div className="flex flex-wrap items-baseline justify-between gap-3">
                     <h3 className="text-2xl font-bold tracking-tight">{p.name}</h3>
-                    {badge && <span className="rounded-full bg-moss px-2.5 py-0.5 text-xs font-semibold">{badge}</span>}
+                    {badge && <span className="rounded-full bg-brand px-2.5 py-0.5 text-xs font-semibold">{badge}</span>}
                   </div>
                   <p className={`mt-2 ${featured ? "text-white/70" : "text-ink-soft"}`}>{p.note}</p>
                   <div className="mt-5 flex items-baseline gap-2">
@@ -1288,8 +1147,8 @@ export default function Home() {
                   </div>
                   <ul className="mt-6 flex flex-col gap-3">
                     {p.items.map((item) => (
-                      <li key={item} className="flex items-start gap-3 text-[15px]">
-                        <Check className={`mt-0.5 size-4 shrink-0 ${featured ? "text-[#8fb4ff]" : "text-moss-deep"}`} aria-hidden />
+                      <li key={item} className="flex items-start gap-3 text-base">
+                        <Check className={`mt-0.5 size-4 shrink-0 ${featured ? "text-star" : "text-brand-deep"}`} aria-hidden />
                         <span className={featured ? "text-white/90" : ""}>{item}</span>
                       </li>
                     ))}
@@ -1315,11 +1174,11 @@ export default function Home() {
                   <p className="font-semibold">{feature}</p>
                   <dl className="mt-2 grid grid-cols-2 gap-3 text-sm">
                     <div>
-                      <dt className="text-[11px] font-semibold tracking-[0.12em] text-muted">{c.compareHead[1].toUpperCase()}</dt>
+                      <dt className="text-[11px] font-semibold tracking-[0.12em] text-muted">{c.compareHead[1]}</dt>
                       <dd className="mt-0.5 text-muted">{free}</dd>
                     </div>
                     <div>
-                      <dt className="text-[11px] font-semibold tracking-[0.12em] text-muted">{c.compareHead[2].toUpperCase()}</dt>
+                      <dt className="text-[11px] font-semibold tracking-[0.12em] text-muted">{c.compareHead[2]}</dt>
                       <dd className="mt-0.5 font-semibold">{pro}</dd>
                     </div>
                   </dl>
@@ -1331,7 +1190,7 @@ export default function Home() {
                 <tr>
                   {c.compareHead.map((h) => (
                     <th key={h} className="px-4 py-3">
-                      {h.toUpperCase()}
+                      {h}
                     </th>
                   ))}
                 </tr>
@@ -1353,10 +1212,10 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Honest comparison strip */}
-      <section data-reveal aria-label={c.vsTag} className="border-t border-line bg-paper">
+      {/* Honesty: honest comparison + testimonials */}
+      <section id="honesty" data-reveal aria-label={c.vsTag} className="scroll-mt-20 border-t border-line bg-paper">
         <div className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 md:py-20">
-          <p className="eyebrow text-sm font-semibold text-moss-deep">{c.vsTag}</p>
+          <p className="eyebrow text-sm font-semibold text-brand-deep">{c.vsTag}</p>
           <h2 className="mt-2 max-w-2xl text-3xl font-bold tracking-tight md:text-4xl">{c.vsTitle}</h2>
           <p className="mt-3 max-w-2xl text-ink-soft">{c.vsSub}</p>
           <div className="mt-8 overflow-hidden rounded-card border border-line bg-surface">
@@ -1365,8 +1224,8 @@ export default function Home() {
                 <li key={feature} className="px-4 py-3.5">
                   <p className="font-semibold">{feature}</p>
                   <dl className="mt-2 grid grid-cols-3 gap-3 text-xs">
-                    <div className="rounded-lg bg-moss-soft px-2.5 py-2">
-                      <dt className="font-semibold text-moss-deep">{c.vsHead[1]}</dt>
+                    <div className="rounded-field bg-brand-soft px-2.5 py-2">
+                      <dt className="font-semibold text-brand-deep">{c.vsHead[1]}</dt>
                       <dd className="mt-0.5 font-semibold text-ink">{ours}</dd>
                     </div>
                     <div>
@@ -1385,7 +1244,7 @@ export default function Home() {
               <thead className="bg-surface text-xs font-semibold tracking-[0.08em] text-muted">
                 <tr>
                   <th className="px-4 py-3">{c.vsHead[0]}</th>
-                  <th className="bg-moss-soft px-4 py-3 text-moss-deep">{c.vsHead[1]}</th>
+                  <th className="bg-brand-soft px-4 py-3 text-brand-deep">{c.vsHead[1]}</th>
                   <th className="px-4 py-3">{c.vsHead[2]}</th>
                   <th className="px-4 py-3">{c.vsHead[3]}</th>
                 </tr>
@@ -1394,7 +1253,7 @@ export default function Home() {
                 {c.vsRows.map(([feature, ours, guides, apps]) => (
                   <tr key={feature}>
                     <th scope="row" className="px-4 py-3 font-medium">{feature}</th>
-                    <td className="bg-moss-soft/60 px-4 py-3 font-semibold text-ink">{ours}</td>
+                    <td className="bg-brand-soft/60 px-4 py-3 font-semibold text-ink">{ours}</td>
                     <td className="px-4 py-3 text-muted">{guides}</td>
                     <td className="px-4 py-3 text-muted">{apps}</td>
                   </tr>
@@ -1402,20 +1261,19 @@ export default function Home() {
               </tbody>
             </table>
           </div>
-        </div>
-      </section>
-
-      {/* Testimonials — honest placeholder */}
-      <section id="about" data-reveal className="scroll-mt-20 border-t border-line bg-paper">
-        <div className="mx-auto w-full max-w-7xl px-4 py-14 sm:px-6">
-          <p className="eyebrow text-sm font-semibold text-moss-deep">{c.testimonialsTag}</p>
-          <h2 className="mt-2 max-w-2xl text-2xl font-bold tracking-tight md:text-3xl">{c.testimonialsTitle}</h2>
-          <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-ink-soft">
-            {c.testimonialsBody}{" "}
-            <a href={`mailto:${SUPPORT_EMAIL}`} className="font-semibold text-ink underline underline-offset-4">
-              {SUPPORT_EMAIL}
-            </a>
-          </p>
+          {/* Real experiences — honest placeholder, inside the honesty section */}
+          <div className="mt-12 grid gap-2 rounded-card border border-line bg-surface p-6 md:grid-cols-[1fr_auto] md:items-center">
+            <div>
+              <h2 className="text-2xl font-bold tracking-tight md:text-3xl">{c.testimonialsTitle}</h2>
+              <p className="mt-2 max-w-2xl text-base leading-relaxed text-ink-soft">
+                {c.testimonialsBody}{" "}
+                <a href={`mailto:${SUPPORT_EMAIL}`} className="font-semibold text-ink underline underline-offset-4">
+                  {SUPPORT_EMAIL}
+                </a>
+              </p>
+            </div>
+            <span className="rounded-full bg-brand-soft px-3 py-1 text-xs font-semibold text-brand-deep">{lang === "bn" ? "স্ট্যাটাস: বাস্তব রিভিউ আসছে" : "Status: real reviews coming"}</span>
+          </div>
         </div>
       </section>
 
@@ -1424,7 +1282,7 @@ export default function Home() {
         <div className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 md:py-24">
           <div className="grid gap-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-16">
             <div className="lg:sticky lg:top-24 lg:self-start">
-              <p className="eyebrow text-sm font-semibold text-moss-deep">{c.faqTag}</p>
+              <p className="eyebrow text-sm font-semibold text-brand-deep">{c.faqTag}</p>
               <h2 className="mt-2 text-3xl font-bold tracking-tight md:text-5xl">{c.faqTitle}</h2>
               <p className="mt-4 max-w-md text-base leading-relaxed text-ink-soft">{c.faqSub}</p>
               <p className="mt-5 text-sm text-muted">
@@ -1437,40 +1295,32 @@ export default function Home() {
             <FaqAccordion faqs={c.faqs} />
           </div>
         </div>
+        <InstallSection copy={c} lang={lang} />
       </section>
 
-      <InstallSection copy={c} lang={lang} />
-
-      {/* Real usage numbers — shown only once there is actual activity. */}
-      {usage && (usage.mocksTaken > 0 || usage.questionsAnswered > 0) && (
-        <section data-reveal aria-label={lang === "bn" ? "ব্যবহার" : "Usage"} className="border-t border-line bg-surface">
-          <dl className="mx-auto grid w-full max-w-7xl grid-cols-2 gap-px bg-line">
-            <div className="bg-surface px-4 py-6 text-center sm:px-6 md:py-8">
-              <dt className="tnum text-3xl font-bold tracking-tight md:text-4xl">
-                <CountUp value={usage.mocksTaken} lang={lang} />
-              </dt>
-              <dd className="mt-1 text-sm text-muted">{lang === "bn" ? "এখন পর্যন্ত দেওয়া মক" : "Mocks taken so far"}</dd>
-            </div>
-            <div className="bg-surface px-4 py-6 text-center sm:px-6 md:py-8">
-              <dt className="tnum text-3xl font-bold tracking-tight md:text-4xl">
-                <CountUp value={usage.questionsAnswered} lang={lang} />
-              </dt>
-              <dd className="mt-1 text-sm text-muted">{lang === "bn" ? "উত্তর দেওয়া প্রশ্ন" : "Questions answered"}</dd>
-            </div>
-          </dl>
-        </section>
-      )}
-
-      {/* Closing CTA */}
-      <section data-reveal className="relative overflow-hidden border-t border-line bg-ink text-white">
-        <div aria-hidden className="constellation pointer-events-none absolute inset-0 opacity-70" />
+      {/* Closing CTA — navy, from the logo */}
+      <section id="final-cta" data-reveal className="relative overflow-hidden bg-navy-deep text-white">
+        <div aria-hidden className="constellation pointer-events-none absolute inset-0 opacity-80" />
         <div className="relative mx-auto flex w-full max-w-7xl flex-col items-start gap-6 px-4 py-16 sm:px-6 md:flex-row md:items-center md:justify-between md:py-20">
           <div>
-            <h2 className="text-3xl font-bold tracking-tight md:text-4xl">{c.finalTitle}</h2>
-            <p className="mt-3 text-white/75">{c.finalSub}</p>
+            <h2 className="font-display text-3xl font-bold tracking-tight md:text-4xl">{c.finalTitle}</h2>
+            <p className="mt-3 text-[#cfe0ff]">{c.finalSub}</p>
+            {usage && (usage.mocksTaken > 0 || usage.questionsAnswered > 0) && (
+              <p className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-[#cfe0ff]">
+                <span>
+                  <span className="tnum font-semibold text-white"><CountUp value={usage.mocksTaken} lang={lang} /></span>{" "}
+                  {lang === "bn" ? "মক দেওয়া হয়েছে" : "mocks taken"}
+                </span>
+                <span aria-hidden>·</span>
+                <span>
+                  <span className="tnum font-semibold text-white"><CountUp value={usage.questionsAnswered} lang={lang} /></span>{" "}
+                  {lang === "bn" ? "প্রশ্নের উত্তর" : "answers"}
+                </span>
+              </p>
+            )}
           </div>
           <Magnetic className="w-full shrink-0 md:w-auto">
-            <Link href="/register" className={buttonClasses("secondary", "lg", "cta-shine w-full border-white/30 bg-white text-ink hover:border-white md:w-auto")}>
+            <Link href="/register" className={buttonClasses("secondary", "lg", "cta-shine w-full border-[#cfe0ff]/40 bg-white text-ink hover:bg-white/95 md:w-auto")}>
               {c.finalCta} <ArrowRight className="size-4" aria-hidden />
             </Link>
           </Magnetic>

@@ -33,7 +33,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-2 px-4 sm:gap-3">
           <div className="flex min-w-0 items-center gap-1.5 sm:gap-3">
             <Logo className="h-6 shrink-0 sm:h-7" />
-            <Badge tone="moss" className="shrink-0">Admin</Badge>
+            <Badge tone="brand" className="shrink-0">Admin</Badge>
           </div>
           <div className="flex shrink-0 items-center gap-2">
             <span className="hidden text-sm text-ink-soft sm:inline">{user?.name}</span>

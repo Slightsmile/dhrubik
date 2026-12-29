@@ -28,7 +28,7 @@ export default function NotFound() {
       <Link href="/" aria-label="Dhrubik home">
         <Logo className="h-8" />
       </Link>
-      <p className="tnum mt-10 text-sm font-semibold tracking-[0.2em] text-moss-deep">404</p>
+      <p className="tnum mt-10 text-sm font-semibold tracking-[0.2em] text-brand-deep">404</p>
       <h1 className="mt-2 text-4xl font-bold tracking-[-0.03em]">{c.title}</h1>
       <p className="mt-2 text-ink-soft">{c.body}</p>
       <div className="mt-8 flex flex-wrap gap-3">

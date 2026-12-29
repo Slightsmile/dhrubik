@@ -92,7 +92,7 @@ function CoachContent() {
       </header>
 
       <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
-        <Badge tone={reportSource === "gemini" ? "moss" : "neutral"}>
+        <Badge tone={reportSource === "gemini" ? "brand" : "neutral"}>
           <Sparkles className="size-3" aria-hidden /> {reportSource === "gemini" ? `Gemini${model ? ` · ${model}` : ""}` : "Offline summary"}
         </Badge>
         {note}
@@ -112,7 +112,7 @@ function CoachContent() {
 
       <div className="grid gap-4 md:grid-cols-2">
         <AreaCard title="Weakest areas" icon={TrendingDown} tone="cherry" areas={report.weaknesses} />
-        <AreaCard title="Strongest areas" icon={TrendingUp} tone="moss" areas={report.strengths} />
+        <AreaCard title="Strongest areas" icon={TrendingUp} tone="brand" areas={report.strengths} />
       </div>
 
       <section>
@@ -192,7 +192,7 @@ function PlanChecklist({ plan }: { plan: WeaknessReport["studyPlan"] }) {
               cy="20"
               r="16"
               fill="none"
-              stroke="var(--color-moss)"
+              stroke="var(--color-brand)"
               strokeWidth="4"
               strokeLinecap="round"
               strokeDasharray={circumference}
@@ -207,7 +207,7 @@ function PlanChecklist({ plan }: { plan: WeaknessReport["studyPlan"] }) {
         <span className="tnum text-muted">{pct}%</span>
       </div>
       <div className="h-2 overflow-hidden rounded-full bg-line">
-        <div className="h-full rounded-full bg-moss transition-[width] duration-500" style={{ width: `${pct}%` }} />
+        <div className="h-full rounded-full bg-brand transition-[width] duration-500" style={{ width: `${pct}%` }} />
       </div>
       <ol className="mt-1 flex flex-col gap-3">
         {plan.map((d, dayIndex) => {
@@ -222,8 +222,8 @@ function PlanChecklist({ plan }: { plan: WeaknessReport["studyPlan"] }) {
                 </span>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="text-[15px] font-semibold">{d.focus}</p>
-                    {dayIndex === 0 && <Badge tone="moss">Today</Badge>}
+                    <p className="text-base font-semibold">{d.focus}</p>
+                    {dayIndex === 0 && <Badge tone="brand">Today</Badge>}
                   </div>
                   <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted">
                     <CalendarDays className="size-3.5" aria-hidden /> {dateLabel}
@@ -238,14 +238,14 @@ function PlanChecklist({ plan }: { plan: WeaknessReport["studyPlan"] }) {
                             type="button"
                             onClick={() => toggle(id)}
                             aria-pressed={checked}
-                            className="flex w-full items-start gap-2 rounded-lg px-1 py-1 text-left hover:bg-paper"
+                            className="flex w-full items-start gap-2 rounded-field px-1 py-1 text-left hover:bg-paper"
                           >
                             {checked ? (
-                              <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-moss-deep" aria-hidden />
+                              <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-brand-deep" aria-hidden />
                             ) : (
                               <Circle className="mt-0.5 size-4 shrink-0 text-muted" aria-hidden />
                             )}
-                            <span className={`transition-colors ${checked ? "text-muted line-through decoration-moss/60" : ""}`}>{t}</span>
+                            <span className={`transition-colors ${checked ? "text-muted line-through decoration-brand/60" : ""}`}>{t}</span>
                           </button>
                         </li>
                       );
@@ -261,11 +261,11 @@ function PlanChecklist({ plan }: { plan: WeaknessReport["studyPlan"] }) {
   );
 }
 
-function AreaCard({ title, icon: Icon, tone, areas }: { title: string; icon: typeof TrendingUp; tone: "cherry" | "moss"; areas: AreaNote[] }) {
+function AreaCard({ title, icon: Icon, tone, areas }: { title: string; icon: typeof TrendingUp; tone: "cherry" | "brand"; areas: AreaNote[] }) {
   return (
     <section>
       <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight">
-        <Icon className={`size-5 ${tone === "moss" ? "text-moss" : "text-cherry"}`} aria-hidden /> {title}
+        <Icon className={`size-5 ${tone === "brand" ? "text-brand" : "text-cherry"}`} aria-hidden /> {title}
       </h2>
       {areas.length === 0 ? (
         <Card className="mt-3 p-5 text-sm text-muted">Not enough answered questions yet.</Card>
@@ -279,10 +279,10 @@ function AreaCard({ title, icon: Icon, tone, areas }: { title: string; icon: typ
                     <p className="truncate font-semibold">{a.name}</p>
                     {a.subject && <p className="truncate text-xs text-muted">{a.subject}</p>}
                   </div>
-                  <span className={`tnum shrink-0 text-lg font-bold ${tone === "moss" ? "text-moss" : "text-cherry"}`}>{a.accuracy.toFixed(0)}%</span>
+                  <span className={`tnum shrink-0 text-lg font-bold ${tone === "brand" ? "text-brand" : "text-cherry"}`}>{a.accuracy.toFixed(0)}%</span>
                 </div>
                 <div className="mt-2 h-2 overflow-hidden rounded-full bg-paper">
-                  <div className={`h-full rounded-full ${tone === "moss" ? "bg-moss" : "bg-cherry"}`} style={{ width: `${Math.max(0, Math.min(100, a.accuracy))}%` }} />
+                  <div className={`h-full rounded-full ${tone === "brand" ? "bg-brand" : "bg-cherry"}`} style={{ width: `${Math.max(0, Math.min(100, a.accuracy))}%` }} />
                 </div>
                 <p className="mt-2 text-sm leading-relaxed text-ink-soft">{a.note}</p>
                 <p className="tnum mt-1 text-xs text-muted">based on {a.attempted} answered question{a.attempted === 1 ? "" : "s"}</p>

@@ -6,9 +6,9 @@ import type { ReviewAnswer } from "@/lib/types";
 import { Badge } from "@/components/ui";
 import { ExplanationLine, OptionList } from "@/components/OptionList";
 
-function statusOf(a: ReviewAnswer): { label: string; tone: "neutral" | "moss" | "cherry" } {
+function statusOf(a: ReviewAnswer): { label: string; tone: "neutral" | "brand" | "cherry" } {
   if (a.selectedOption === null) return { label: "Skipped", tone: "neutral" };
-  return a.isCorrect ? { label: "Correct", tone: "moss" } : { label: "Wrong", tone: "cherry" };
+  return a.isCorrect ? { label: "Correct", tone: "brand" } : { label: "Wrong", tone: "cherry" };
 }
 
 /** One question in the results review: your answer, the right one, and why. */
@@ -18,7 +18,7 @@ export function AnswerReviewItem({ answer, children }: { answer: ReviewAnswer; c
     <details className="border-b border-line px-4 py-3 last:border-b-0 open:bg-paper/60">
       <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 py-1 [&::-webkit-details-marker]:hidden">
         <span className="tnum w-8 shrink-0 text-sm font-semibold text-muted">Q{answer.position + 1}</span>
-        <span className={`min-w-0 flex-1 line-clamp-2 text-[15px] font-medium ${hasBengali(answer.question) ? "bn" : ""}`}>{answer.question}</span>
+        <span className={`min-w-0 flex-1 line-clamp-2 text-base font-medium ${hasBengali(answer.question) ? "bn" : ""}`}>{answer.question}</span>
         <Badge tone={tone} className={answer.selectedOption !== null && !answer.isCorrect ? "shake-once" : undefined}>
           {label}
         </Badge>

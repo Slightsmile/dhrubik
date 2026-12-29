@@ -52,7 +52,7 @@ export default function ForgotPasswordPage() {
 
       {done ? (
         <div className="mt-8 rounded-card border border-line bg-surface p-5">
-          <p className="flex items-center gap-2 font-semibold text-moss-deep">
+          <p className="flex items-center gap-2 font-semibold text-brand-deep">
             <MessageCircle className="size-5" aria-hidden /> {c.doneTitle}
           </p>
           <p className="mt-2 text-sm leading-relaxed text-ink-soft">{c.doneBody}</p>

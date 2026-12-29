@@ -44,7 +44,7 @@ function VaultPaywall({ preview }: { preview: VaultPreview | null }) {
             "What is the antonym of ‘scarce’?",
             "ঐতিহাসিক ৬ দফা কবে ঘোষিত হয়?",
           ].map((q) => (
-            <div key={q} className="rounded-xl border border-line bg-paper px-4 py-3 text-left text-sm font-medium">
+            <div key={q} className="rounded-field border border-line bg-paper px-4 py-3 text-left text-sm font-medium">
               {q}
             </div>
           ))}
@@ -53,7 +53,7 @@ function VaultPaywall({ preview }: { preview: VaultPreview | null }) {
           <span className="mx-auto flex size-12 items-center justify-center rounded-full bg-ink text-white">
             <Crown className="size-5" aria-hidden />
           </span>
-          <Badge tone="moss" className="mt-4">
+          <Badge tone="brand" className="mt-4">
             Pro
           </Badge>
           <h2 className="mt-3 text-2xl font-bold tracking-tight">
@@ -324,8 +324,8 @@ function VaultContent() {
               <li key={item.id}>
                 <details className="group px-4 py-3 open:bg-paper/60">
                   <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 py-1 [&::-webkit-details-marker]:hidden">
-                    <span className="min-w-0 flex-1 truncate text-[15px] font-medium">{item.question}</span>
-                    <Badge tone={tab === "MASTERED" ? "moss" : item.wrongCount > 0 ? "cherry" : "amber"}>
+                    <span className="min-w-0 flex-1 truncate text-base font-medium">{item.question}</span>
+                    <Badge tone={tab === "MASTERED" ? "brand" : item.wrongCount > 0 ? "cherry" : "amber"}>
                       {tab === "MASTERED" ? "Mastered ✓" : item.wrongCount === 0 ? "Skipped" : item.wrongCount === 1 ? "Missed once" : `Missed ×${item.wrongCount}`}
                     </Badge>
                     <ChevronDown className="size-4 shrink-0 text-muted transition-transform group-open:rotate-180" aria-hidden />

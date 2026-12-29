@@ -57,11 +57,11 @@ export function ExplainButton({ questionId, selectedOption }: { questionId: stri
 
   if (!isPro && !isAdmin) {
     return (
-      <Link href="/upgrade" className="flex min-h-12 items-center justify-between gap-3 rounded-xl border border-moss/25 bg-moss-soft px-4 text-sm font-semibold text-moss-deep">
+      <Link href="/upgrade" className="flex min-h-12 items-center justify-between gap-3 rounded-field border border-brand/25 bg-brand-soft px-4 text-sm font-semibold text-brand-deep">
         <span className="flex items-center gap-2">
           <Sparkles className="size-4" aria-hidden /> Explain simply with AI
         </span>
-        <span className="rounded-full bg-moss px-2.5 py-0.5 text-xs text-white">Pro</span>
+        <span className="rounded-full bg-brand px-2.5 py-0.5 text-xs text-white">Pro</span>
       </Link>
     );
   }
@@ -104,12 +104,12 @@ export function ExplainButton({ questionId, selectedOption }: { questionId: stri
       { title: lang === "bn" ? "মনে রাখার কৌশল" : "Memory hook", text: data.mnemonic },
     ];
     return (
-      <Card className="border-moss/25 bg-moss-soft/60 p-4">
+      <Card className="border-brand/25 bg-brand-soft/60 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="flex items-center gap-2 text-sm font-semibold text-moss-deep">
+          <p className="flex items-center gap-2 text-sm font-semibold text-brand-deep">
             <Sparkles className="size-4" aria-hidden /> {lang === "bn" ? "সহজ করে ব্যাখ্যা" : "Explained simply"}
           </p>
-          <div className="inline-flex rounded-full border border-moss/25 bg-surface p-0.5 text-xs font-semibold">
+          <div className="inline-flex rounded-full border border-brand/25 bg-surface p-0.5 text-xs font-semibold">
             {(
               [
                 ["en", "EN"],
@@ -132,7 +132,7 @@ export function ExplainButton({ questionId, selectedOption }: { questionId: stri
           {sections.map((s, i) => (
             <div key={s.title}>
               <dt className="text-xs font-semibold tracking-[0.14em] text-muted">{s.title.toUpperCase()}</dt>
-              <dd className="mt-1 text-[15px] leading-relaxed text-ink">
+              <dd className="mt-1 text-base leading-relaxed text-ink">
                 <TypedText text={s.text} delay={i * 180} />
               </dd>
             </div>

@@ -19,7 +19,7 @@ const VARIANTS: Record<Variant, string> = {
 // min-h-12 keeps every control comfortably thumb-sized on phones.
 const SIZES: Record<Size, string> = {
   sm: "min-h-10 px-3 text-sm gap-1.5",
-  md: "min-h-12 px-5 text-[15px] gap-2",
+  md: "min-h-12 px-5 text-base gap-2",
   lg: "min-h-14 px-6 text-base gap-2",
 };
 
@@ -80,10 +80,10 @@ export function Reveal({ className = "", children }: { className?: string; child
   return <div ref={ref} className={cn("motion-reveal", className)}>{children}</div>;
 }
 
-type Tone = "neutral" | "moss" | "cherry" | "amber";
+type Tone = "neutral" | "brand" | "cherry" | "amber";
 const TONES: Record<Tone, string> = {
   neutral: "bg-paper text-ink-soft border-line",
-  moss: "bg-moss-soft text-moss-deep border-moss/20",
+  brand: "bg-brand-soft text-brand-deep border-brand/20",
   cherry: "bg-cherry-soft text-cherry border-cherry/20",
   amber: "bg-amber-soft text-amber border-amber/20",
 };
@@ -159,7 +159,7 @@ export function Magnetic({ children, strength = 5, className = "" }: { children:
 
 /** Shimmering placeholder block used while real page content streams in. */
 export function Skeleton({ className = "" }: { className?: string }) {
-  return <div aria-hidden className={cn("skeleton-shimmer rounded-xl", className)} />;
+  return <div aria-hidden className={cn("skeleton-shimmer rounded-field", className)} />;
 }
 
 /**
@@ -277,7 +277,7 @@ export function Field({ label, error, hint, children }: { label: string; error?:
 }
 
 export const inputClass = (invalid = false) =>
-  `min-h-12 w-full rounded-xl border bg-surface px-4 text-base text-ink placeholder:text-muted/70 outline-none transition-[border-color,box-shadow] focus:border-ink focus:ring-2 focus:ring-ink/10 ${
+  `min-h-12 w-full rounded-field border bg-surface px-4 text-base text-ink placeholder:text-muted/70 outline-none transition-[border-color,box-shadow] focus:border-ink focus:ring-2 focus:ring-ink/10 ${
     invalid ? "border-cherry" : "border-line-strong"
   }`;
 

@@ -56,7 +56,7 @@ export function InstallAppCard() {
   return (
     <Card className="flex flex-col gap-4 p-5 md:p-6" data-testid="install-app-card">
       <div className="flex items-start gap-3">
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-moss-soft text-moss-deep">
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand-deep">
           {installed ? <Bell className="size-5" aria-hidden /> : <Smartphone className="size-5" aria-hidden />}
         </span>
         <div className="min-w-0">
@@ -78,7 +78,7 @@ export function InstallAppCard() {
       )}
 
       {!installed && guide && (
-        <ol className="flex flex-col gap-2 rounded-xl border border-line bg-paper p-4 text-sm">
+        <ol className="flex flex-col gap-2 rounded-field border border-line bg-paper p-4 text-sm">
           {guide === "ios" ? (
             <>
               <li className="flex items-center gap-2">
@@ -113,7 +113,7 @@ export function InstallAppCard() {
         <div className="flex flex-col gap-3 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
             <p className="flex items-center gap-2 text-sm font-medium">
-              {notificationsOn ? <BellRing className="size-4 text-moss-deep" aria-hidden /> : <Bell className="size-4 text-muted" aria-hidden />}
+              {notificationsOn ? <BellRing className="size-4 text-brand-deep" aria-hidden /> : <Bell className="size-4 text-muted" aria-hidden />}
               {notificationsOn ? t("নোটিফিকেশন চালু আছে", "Notifications are on") : t("নোটিফিকেশন চালু করুন", "Allow notifications")}
             </p>
             {notificationsOn ? (

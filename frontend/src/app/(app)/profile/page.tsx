@@ -139,10 +139,10 @@ export default function ProfilePage() {
             <p className="text-sm text-muted">Plan</p>
             <p className="text-lg font-semibold">{isPro ? "Pro" : "Free"}</p>
           </div>
-          <Badge tone={isPro ? "moss" : "neutral"}>{isPro ? "PRO" : "FREE"}</Badge>
+          <Badge tone={isPro ? "brand" : "neutral"}>{isPro ? "PRO" : "FREE"}</Badge>
         </div>
         {plan?.subscription ? (
-          <dl className="mt-4 grid gap-2 rounded-xl bg-paper p-4 text-sm">
+          <dl className="mt-4 grid gap-2 rounded-field bg-paper p-4 text-sm">
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
               <dt className="text-muted">Status</dt>
               <dd className="font-medium">{plan.subscription.status === "ACTIVE" ? "Active" : "Expired"}</dd>
@@ -195,7 +195,7 @@ export default function ProfilePage() {
             <input type="date" className={inputClass(!!errors.examDate)} value={examDate} onChange={(e) => setExamDate(e.target.value)} />
           </Field>
           {message && (
-            <p className={`toast-in flex items-center gap-2 text-sm font-medium ${errors.name || errors.targetBcsBatch || errors.examDate ? "text-cherry" : "text-moss"}`}>
+            <p className={`toast-in flex items-center gap-2 text-sm font-medium ${errors.name || errors.targetBcsBatch || errors.examDate ? "text-cherry" : "text-brand"}`}>
               {message}
             </p>
           )}
@@ -288,7 +288,7 @@ export default function ProfilePage() {
           </Field>
           {pwError && <p className="text-sm text-cherry">{pwError}</p>}
           {pwDone && (
-            <p className="flex items-center gap-2 text-sm font-medium text-moss">
+            <p className="flex items-center gap-2 text-sm font-medium text-brand">
               <Check className="size-4" aria-hidden /> Password changed
             </p>
           )}

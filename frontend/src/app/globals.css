@@ -1,8 +1,9 @@
 @import "tailwindcss";
 
 /* ── Design tokens ───────────────────────────────────────────────────────────
-   Minimalist, editorial, high-contrast. Warm paper neutrals, ink text, one
-   green primary (a nod to the Bangladesh flag) used only for actions/state. */
+   The Pole Star paper: warm paper neutrals, ink text, the logo blue for
+   actions/state, and the logo's deep navy for dark bands. Two radii only:
+   20px cards, full-pill actions; 12px fields and answer options. */
 @theme {
   --color-ink: #0d1210;
   --color-ink-soft: #2b332f;
@@ -12,9 +13,15 @@
   --color-paper: #f6f6f2;
   --color-surface: #ffffff;
 
-  --color-moss: #1855f5;
-  --color-moss-deep: #1242c4;
-  --color-moss-soft: #e8efff;
+  /* Brand blue (from the logo swoosh) */
+  --color-brand: #1855f5;
+  --color-brand-deep: #1242c4;
+  --color-brand-soft: #e8efff;
+
+  /* Deep navy (from the logo mark) — dark bands, Pro card and final CTA */
+  --color-navy: #0b1b52;
+  --color-navy-deep: #021861;
+  --color-star: #8fb4ff;
 
   --color-cherry: #c0122f;
   --color-cherry-soft: #fbe7ea;
@@ -22,13 +29,27 @@
   --color-amber: #a3640f;
   --color-amber-soft: #fdf0d8;
 
-  --radius-card: 1rem;
+  --radius-card: 1.25rem;
+  --radius-field: 0.75rem;
 }
 
 @theme inline {
   /* Latin glyphs from Inter; Bengali glyphs fall through to Noto Sans Bengali. */
   --font-sans: var(--font-inter), var(--font-bengali), ui-sans-serif, system-ui, sans-serif;
+  /* Editorial display: Noto Serif Bengali for Bangla headlines, Inter for Latin. */
+  --font-display: var(--font-bengali-serif), var(--font-inter), Georgia, serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+
+/* Editorial display serif for headlines; body stays Inter/Noto Sans Bengali. */
+h1,
+h2 {
+  font-family: var(--font-display);
+}
+
+/* Bangla headlines read cramped under Latin tracking; loosen them slightly. */
+html[data-lang="bn"] :is(h1, h2, h3) {
+  letter-spacing: -0.01em;
 }
 
 html {
@@ -140,8 +161,7 @@ body {
 
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .motion-card:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 18px 40px -24px rgba(13, 18, 16, 0.35);
+    transform: translateY(-2px);
   }
 
   .motion-card:hover .icon-pop {
@@ -357,23 +377,6 @@ html.lang-swap body {
   animation: logo-sheen 1.5s ease-in-out 600ms infinite;
 }
 
-.logo-preloader {
-  position: fixed;
-  inset: 0;
-  z-index: 100;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--color-paper);
-  transition: opacity 380ms cubic-bezier(0.22, 1, 0.36, 1), visibility 380ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.logo-preloader.is-leaving {
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-}
-
 /* Section eyebrows: a short rule grows out before the label on reveal. */
 .eyebrow {
   display: inline-flex;
@@ -569,7 +572,7 @@ html.lang-swap body {
 .typing-cursor::after {
   content: "▍";
   margin-left: 1px;
-  color: var(--color-moss-deep);
+  color: var(--color-brand-deep);
   animation: typing-blink 900ms step-end infinite;
 }
 
@@ -765,7 +768,7 @@ html.lang-swap body {
   width: 0.5rem;
   height: 0.5rem;
   border-radius: 9999px;
-  background: var(--color-moss);
+  background: var(--color-brand);
 }
 
 .live-dot::after {
@@ -773,7 +776,7 @@ html.lang-swap body {
   position: absolute;
   inset: 0;
   border-radius: 9999px;
-  background: var(--color-moss);
+  background: var(--color-brand);
   animation: live-ring 1.8s ease-out infinite;
 }
 
@@ -814,15 +817,128 @@ html.lang-swap body {
   left: 0;
   z-index: 60;
   height: 2px;
-  background: var(--color-moss);
+  background: var(--color-brand);
   transform-origin: left center;
   pointer-events: none;
   will-change: transform;
 }
 
+/* ── v3 hero: "The Pole Star paper" ─────────────────────────────────────────
+   Three stacked exam-paper cards in CSS 3D; JS drives a damped spring on the
+   scene's rotation. No WebGL, no extra libraries. */
+.hero-stage {
+  perspective: 1800px;
+  perspective-origin: 50% 45%;
+}
+
+.hero-scene {
+  position: relative;
+  transform-style: preserve-3d;
+  transform: rotateX(3deg) rotateY(-7deg);
+  will-change: transform;
+}
+
+.hero-scene > * {
+  transform-style: preserve-3d;
+}
+
+.hero-stage {
+  /* Horizontal fan grows with the viewport so the back cards stay on screen. */
+  --hero-shift: clamp(0.25rem, calc((100vw - 1024px) * 0.15), 3.6rem);
+}
+
+.hero-layer-back {
+  transform-origin: left center;
+  transform: translate3d(calc(-1 * var(--hero-shift)), 3.4rem, -4.5rem) rotateZ(-7deg) scale(0.92);
+}
+
+.hero-layer-mid {
+  transform-origin: right center;
+  transform: translate3d(var(--hero-shift), 1rem, -3.5rem) rotateZ(6deg) scale(0.92);
+}
+
+.hero-layer-front {
+  position: relative;
+  z-index: 2;
+  box-shadow: 0 30px 70px -34px rgba(2, 24, 97, 0.55), 0 8px 24px -16px rgba(13, 18, 16, 0.28);
+}
+
+/* Subtle OMR answer-sheet dots. */
+.omr-dots {
+  background-image: radial-gradient(circle, rgba(13, 18, 16, 0.09) 1px, transparent 1.2px);
+  background-size: 16px 16px;
+}
+
+/* OMR answer bubbles in the mock question card and sample explanation. */
+.omr-bubble {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 9999px;
+  border: 1.5px dashed var(--color-line-strong);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  color: var(--color-muted);
+  flex-shrink: 0;
+}
+
+.omr-bubble[data-filled="true"] {
+  border-style: solid;
+  color: #fff;
+}
+
+.omr-bubble[data-filled="true"][data-tone="brand"] {
+  border-color: var(--color-brand);
+  background: var(--color-brand);
+}
+
+.omr-bubble[data-filled="true"][data-tone="cherry"] {
+  border-color: var(--color-cherry);
+  background: var(--color-cherry);
+}
+
+.omr-bubble[data-filled="true"] > span {
+  color: #fff;
+}
+
+/* Hand-drawn red-pen correction mark for the Mistake Vault preview. */
+.pen-mark {
+  color: var(--color-cherry);
+  font-family: var(--font-bengali-serif), Georgia, serif;
+  transform: rotate(-4deg);
+}
+
+/* Editorial rule-lines for the hero stats row. */
+.rule-stat {
+  border-top: 1px solid var(--color-line-strong);
+  padding-top: 0.9rem;
+}
+
+/* Arrow-less text link CTA next to the primary pill. */
+.text-link-cta {
+  position: relative;
+  display: inline-flex;
+  min-height: 3rem;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 600;
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--color-line-strong);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 6px;
+  transition: text-decoration-color 180ms ease;
+}
+
+.text-link-cta:hover {
+  text-decoration-color: var(--color-ink);
+}
+
 /* Clear, calm keyboard focus states. */
 :where(a, button, summary, input, select, textarea):focus-visible {
-  outline: 2px solid var(--color-moss);
+  outline: 2px solid var(--color-brand);
   outline-offset: 2px;
 }
 
@@ -863,11 +979,6 @@ html.lang-swap body {
     animation: none !important;
   }
 
-  /* No wipe or splash for motion-sensitive users — the page is immediately usable. */
-  .logo-preloader {
-    display: none !important;
-  }
-
   .confetti-piece {
     display: none !important;
   }
@@ -882,6 +993,10 @@ html.lang-swap body {
   .how-connector {
     transform: none;
     transition: none;
+  }
+
+  .hero-scene {
+    transform: none;
   }
 
   .scroll-progress {

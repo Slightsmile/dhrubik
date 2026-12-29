@@ -110,7 +110,7 @@ export function QuestionsPanel() {
                         {q.externalId && <span className="tnum text-xs text-muted">ID {q.externalId}</span>}
                       </Cell>
                       <Cell><span className="block font-medium">{q.subject}</span><span className="block text-xs text-muted">{q.topic}</span></Cell>
-                      <Cell><Badge tone="moss">{q.correctAnswer}</Badge></Cell>
+                      <Cell><Badge tone="brand">{q.correctAnswer}</Badge></Cell>
                       <Cell><span className="flex flex-wrap gap-1">{q.isPlaceholder && <Badge tone="amber">{t("নমুনা", "Sample")}</Badge>}<Badge tone={q.isActive ? "neutral" : "cherry"}>{q.isActive ? t("সক্রিয়", "Active") : t("নিষ্ক্রিয়", "Inactive")}</Badge></span></Cell>
                       <Cell className="tnum whitespace-nowrap text-muted">{formatDate(q.updatedAt)}</Cell>
                       <Cell><span className="flex justify-end gap-1"><button type="button" onClick={() => setEditor({ open: true, question: q })} className="flex size-11 items-center justify-center rounded-full hover:bg-line" aria-label={t(`প্রশ্ন সম্পাদনা ${q.externalId ?? ""}`, `Edit question ${q.externalId ?? ""}`)}><Pencil className="size-4" aria-hidden /></button><button type="button" onClick={() => setDeleting(q)} className="flex size-11 items-center justify-center rounded-full text-cherry hover:bg-cherry-soft" aria-label={t("প্রশ্ন মুছুন", "Delete question")}><Trash2 className="size-4" aria-hidden /></button></span></Cell>
@@ -132,7 +132,7 @@ export function QuestionsPanel() {
                       </div>
                       <div className="mt-3 flex items-center justify-between gap-3 border-t border-line pt-3">
                         <span className="flex items-center gap-2 text-sm text-muted">
-                          {t("সঠিক উত্তর", "Correct answer")} <Badge tone="moss">{q.correctAnswer}</Badge>
+                          {t("সঠিক উত্তর", "Correct answer")} <Badge tone="brand">{q.correctAnswer}</Badge>
                         </span>
                         <span className="flex gap-1">
                           <button type="button" onClick={() => setEditor({ open: true, question: q })} className="flex size-11 items-center justify-center rounded-full hover:bg-line" aria-label={t(`প্রশ্ন সম্পাদনা ${q.externalId ?? ""}`, `Edit question ${q.externalId ?? ""}`)}>
@@ -285,7 +285,7 @@ function QuestionEditor({ initial, onClose, onSaved }: { initial?: AdminQuestion
           <legend className="mb-1.5 text-sm font-medium text-ink-soft">{t("সঠিক উত্তর", "Correct answer")}</legend>
           <div className="flex gap-2">
             {OPTIONS.map((o) => (
-              <label key={o} className={cn("flex min-h-12 flex-1 cursor-pointer items-center justify-center rounded-xl border font-bold", form.correctAnswer === o ? "border-ink bg-ink text-white" : "border-line-strong bg-surface")}>
+              <label key={o} className={cn("flex min-h-12 flex-1 cursor-pointer items-center justify-center rounded-field border font-bold", form.correctAnswer === o ? "border-ink bg-ink text-white" : "border-line-strong bg-surface")}>
                 <input type="radio" name="correct" className="sr-only" checked={form.correctAnswer === o} onChange={() => set("correctAnswer", o)} />
                 {o}
               </label>
@@ -300,11 +300,11 @@ function QuestionEditor({ initial, onClose, onSaved }: { initial?: AdminQuestion
         </Field>
         <div className="flex flex-wrap gap-4 text-sm">
           <label className="flex min-h-11 items-center gap-2">
-            <input type="checkbox" checked={form.isPlaceholder} onChange={(e) => set("isPlaceholder", e.target.checked)} className="size-4 accent-moss" />
+            <input type="checkbox" checked={form.isPlaceholder} onChange={(e) => set("isPlaceholder", e.target.checked)} className="size-4 accent-brand" />
             {t("নমুনা (placeholder) হিসেবে চিহ্নিত করুন", "Mark as sample (placeholder)")}
           </label>
           <label className="flex min-h-11 items-center gap-2">
-            <input type="checkbox" checked={form.isActive} onChange={(e) => set("isActive", e.target.checked)} className="size-4 accent-moss" />
+            <input type="checkbox" checked={form.isActive} onChange={(e) => set("isActive", e.target.checked)} className="size-4 accent-brand" />
             {t("সক্রিয় (নতুন পরীক্ষায় ব্যবহৃত হবে)", "Active (used in new exams)")}
           </label>
         </div>
@@ -389,11 +389,11 @@ function BulkImportModal({ onClose, onImported }: { onClose: () => void; onImpor
               {f.toUpperCase()}
             </button>
           ))}
-          <button type="button" onClick={downloadTemplate} className="ml-auto text-xs font-medium text-moss-deep underline underline-offset-4">
+          <button type="button" onClick={downloadTemplate} className="ml-auto text-xs font-medium text-brand-deep underline underline-offset-4">
             {t("CSV টেমপ্লেট ডাউনলোড করুন", "Download CSV template")}
           </button>
         </div>
-        <p className="rounded-xl bg-paper p-3 text-xs leading-relaxed text-muted">
+        <p className="rounded-field bg-paper p-3 text-xs leading-relaxed text-muted">
           {t("CSV/TSV কলাম: ", "CSV/TSV columns: ")}
           <code className="font-mono text-ink">id, subject, topic, question, option_a, option_b, option_c, option_d, correct_answer, explanation</code>
           {t(
@@ -425,7 +425,7 @@ function BulkImportModal({ onClose, onImported }: { onClose: () => void; onImpor
         </Field>
         {Boolean(error) && <p className="text-sm text-cherry">{errorMessage(error)}</p>}
         {result && (
-          <div className="rounded-xl border border-moss/25 bg-moss-soft p-3 text-sm text-moss-deep">
+          <div className="rounded-field border border-brand/25 bg-brand-soft p-3 text-sm text-brand-deep">
             <p className="font-semibold">
               {t("ইমপোর্ট: ", "Imported: ")}
               {t(`${result.created}টি তৈরি · ${result.updated}টি হালনাগাদ · ${result.skipped}টি বাদ`, `${result.created} created · ${result.updated} updated · ${result.skipped} skipped`)}

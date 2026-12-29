@@ -51,7 +51,7 @@ export default function UpgradePage() {
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       <header>
-        <Badge tone="moss">Pro</Badge>
+        <Badge tone="brand">Pro</Badge>
         <h1 className="mt-3 text-3xl font-bold tracking-[-0.03em] md:text-4xl">Everything, for {PRO_DURATION_DAYS} days.</h1>
         <p className="mt-2 text-ink-soft">
           {isPro && plan?.subscription
@@ -62,10 +62,10 @@ export default function UpgradePage() {
 
       {done ? (
         <Card className="p-6 text-center">
-          <Check className="mx-auto size-10 text-moss" aria-hidden />
+          <Check className="mx-auto size-10 text-brand" aria-hidden />
           <h2 className="mt-3 text-2xl font-semibold tracking-tight">You&apos;re on Pro</h2>
           <p className="mt-1 text-ink-soft">Valid until {new Date(done.expiryDate).toDateString()}.</p>
-          <dl className="mx-auto mt-5 max-w-sm divide-y divide-line rounded-xl border border-line bg-paper text-left text-sm">
+          <dl className="mx-auto mt-5 max-w-sm divide-y divide-line rounded-field border border-line bg-paper text-left text-sm">
             <div className="flex items-center justify-between gap-3 px-4 py-2.5">
               <dt className="text-muted">Amount</dt>
               <dd className="tnum font-semibold">{PRO_PRICE_LABEL}</dd>
@@ -95,7 +95,7 @@ export default function UpgradePage() {
         </Card>
       ) : (
         <>
-          <div className="rounded-card border border-moss/25 bg-moss-soft p-4 text-sm leading-relaxed text-moss-deep">
+          <div className="rounded-card border border-brand/25 bg-brand-soft p-4 text-sm leading-relaxed text-brand-deep">
             <p className="font-semibold">Launch offer</p>
             <p>
               Pro is {PRO_PRICE_LABEL} per {PRO_DURATION_DAYS} days. While the payment gateway is being connected, Pro activates instantly
@@ -106,8 +106,8 @@ export default function UpgradePage() {
             <Card className="p-6">
               <ul className="flex flex-col gap-3">
                 {PERKS.map((p) => (
-                  <li key={p} className="flex items-start gap-3 text-[15px]">
-                    <Check className="mt-0.5 size-5 shrink-0 text-moss" aria-hidden />
+                  <li key={p} className="flex items-start gap-3 text-base">
+                    <Check className="mt-0.5 size-5 shrink-0 text-brand" aria-hidden />
                     {p}
                   </li>
                 ))}
@@ -137,8 +137,8 @@ export default function UpgradePage() {
                     type="button"
                     onClick={() => setMethod(m.id)}
                     aria-pressed={method === m.id}
-                    className={`flex min-h-14 items-center gap-3 rounded-xl border px-4 text-left transition-colors ${
-                      method === m.id ? "border-ink bg-moss-soft" : "border-line-strong hover:border-ink"
+                    className={`flex min-h-14 items-center gap-3 rounded-field border px-4 text-left transition-colors ${
+                      method === m.id ? "border-ink bg-brand-soft" : "border-line-strong hover:border-ink"
                     }`}
                   >
                     <CreditCard className="size-5 shrink-0" aria-hidden />

@@ -65,11 +65,11 @@ function Sparkline({ values, lang }: { values: number[]; lang: "bn" | "en" }) {
     >
       <line x1={pad} y1={passLine} x2={w - pad} y2={passLine} stroke="var(--color-line-strong)" strokeDasharray="3 3" strokeWidth="1" />
       {values.length > 1 ? (
-        <polyline fill="none" stroke="var(--color-moss)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" points={points.join(" ")} />
+        <polyline fill="none" stroke="var(--color-brand)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" points={points.join(" ")} />
       ) : null}
       {values.map((v, i) => {
         const [x, y] = points[i].split(",");
-        return <circle key={i} cx={x} cy={y} r="3" fill={v >= 40 ? "var(--color-moss)" : "var(--color-cherry)"} />;
+        return <circle key={i} cx={x} cy={y} r="3" fill={v >= 40 ? "var(--color-brand)" : "var(--color-cherry)"} />;
       })}
     </svg>
   );
@@ -214,9 +214,9 @@ export default function DashboardPage() {
       </header>
 
       {examDays !== null && examDays >= 0 && (
-        <Card className="flex flex-wrap items-center justify-between gap-3 border-moss/25 bg-moss-soft p-5">
+        <Card className="flex flex-wrap items-center justify-between gap-3 border-brand/25 bg-brand-soft p-5">
           <div>
-            <p className="text-sm font-semibold text-moss-deep">
+            <p className="text-sm font-semibold text-brand-deep">
               {lang === "bn" ? "আপনার পরীক্ষা" : "Your exam"}
               {user?.targetBcsBatch ? ` · ${user.targetBcsBatch}` : ""}
             </p>
@@ -227,7 +227,7 @@ export default function DashboardPage() {
               {lang === "bn" ? "প্রতিদিন একটি মক দিয়ে প্রস্তুতি এগিয়ে নিন।" : "Keep the momentum with one mock a day."}
             </p>
           </div>
-          <Target className="size-8 shrink-0 text-moss-deep" aria-hidden />
+          <Target className="size-8 shrink-0 text-brand-deep" aria-hidden />
         </Card>
       )}
 
@@ -265,7 +265,7 @@ export default function DashboardPage() {
         </Card>
         <Card className="motion-card p-4">
           <p className="flex items-center gap-2 text-xs font-semibold tracking-wide text-muted uppercase">
-            <Target className="size-4 text-moss-deep" aria-hidden /> {t("আজকের পরিকল্পনা", "Today's plan")}
+            <Target className="size-4 text-brand-deep" aria-hidden /> {t("আজকের পরিকল্পনা", "Today's plan")}
           </p>
           {usedModes.length > 0 ? (
             <ul className="mt-2 flex flex-col gap-1 text-sm">
@@ -299,7 +299,7 @@ export default function DashboardPage() {
         </Card>
         <Card className="motion-card p-4">
           <p className="flex items-center gap-2 text-xs font-semibold tracking-wide text-muted uppercase">
-            <CheckCircle2 className="size-4 text-moss-deep" aria-hidden /> {t("স্কোরের ধারা", "Score trend")}
+            <CheckCircle2 className="size-4 text-brand-deep" aria-hidden /> {t("স্কোরের ধারা", "Score trend")}
           </p>
           {trend.length > 0 ? (
             <>
@@ -344,9 +344,9 @@ export default function DashboardPage() {
           const low = cfg.availableQuestions < cfg.questionCount;
           const highlighted = preselected === cfg.mode;
           return (
-            <Card key={cfg.mode} className={`flex flex-col p-5 md:p-6 ${highlighted ? "border-moss ring-2 ring-moss/20" : ""}`}>
+            <Card key={cfg.mode} className={`flex flex-col p-5 md:p-6 ${highlighted ? "border-brand ring-2 ring-brand/20" : ""}`}>
               <div className="flex items-center justify-between gap-2">
-                <Badge tone={cfg.mode === "FULL_MOCK" ? "moss" : "neutral"}>
+                <Badge tone={cfg.mode === "FULL_MOCK" ? "brand" : "neutral"}>
                   {cfg.mode === "FULL_MOCK" ? t("পূর্ণ দৈর্ঘ্য", "Full length") : t("ছোট সেশন", "Short session")}
                 </Badge>
                 <div className="flex items-center gap-1.5">
@@ -356,7 +356,7 @@ export default function DashboardPage() {
                       Pro
                     </Badge>
                   )}
-                  {highlighted && <Badge tone="moss">{t("নির্বাচিত", "Selected")}</Badge>}
+                  {highlighted && <Badge tone="brand">{t("নির্বাচিত", "Selected")}</Badge>}
                   {resume && <Badge tone="amber">{t("চলমান", "In progress")}</Badge>}
                 </div>
               </div>
@@ -367,7 +367,7 @@ export default function DashboardPage() {
               <dl className="mt-4 grid grid-cols-3 gap-2 border-t border-line pt-4 text-sm">
                 <div>
                   <dt className="text-muted">{t("সঠিক", "Correct")}</dt>
-                  <dd className="font-semibold text-moss">+{cfg.marksCorrect}</dd>
+                  <dd className="font-semibold text-brand">+{cfg.marksCorrect}</dd>
                 </div>
                 <div>
                   <dt className="text-muted">{t("ভুল", "Wrong")}</dt>
@@ -380,7 +380,7 @@ export default function DashboardPage() {
               </dl>
               <div className="mt-5 flex flex-1 flex-col gap-2">
                 {locked && (
-                  <div className="rounded-xl border border-moss/25 bg-moss-soft p-3 text-sm text-ink-soft">
+                  <div className="rounded-field border border-brand/25 bg-brand-soft p-3 text-sm text-ink-soft">
                     <p>
                       {t(
                         `Pro সদস্যদের জন্য — ${cfg.questionCount}টি প্রশ্ন, ${cfg.durationMinutes} মিনিট, নেগেটিভ মার্কিং।`,
@@ -390,7 +390,7 @@ export default function DashboardPage() {
                   </div>
                 )}
                 {!isPro && !resume && !locked && (
-                  <div className="rounded-xl bg-paper p-3 text-sm text-ink-soft">
+                  <div className="rounded-field bg-paper p-3 text-sm text-ink-soft">
                     <p>
                       {t(
                         `ফ্রি প্ল্যান: আজ ${Math.min(cfg.usedToday, cfg.freeDailyLimit)}/${cfg.freeDailyLimit} ব্যবহার হয়েছে · রিসেট ${configs ? timeUntil(configs.resetsAt) : "—"} পরে (${configs ? resetTime(configs.resetsAt) : "—"} BST)।`,
@@ -400,7 +400,7 @@ export default function DashboardPage() {
                     {blocked && (
                       <p className="mt-1.5 text-muted">
                         {t(`আজকের ফ্রি ${modeName(cfg.mode)} ব্যবহার হয়ে গেছে। রিসেটের পর আবার আসুন, অথবা `, `You've used today's free ${modeName(cfg.mode)}. Come back after the reset, or `)}
-                        <Link href="/upgrade" className="font-semibold text-moss-deep underline underline-offset-4">
+                        <Link href="/upgrade" className="font-semibold text-brand-deep underline underline-offset-4">
                           {t("Pro নিয়ে আনলিমিটেড করুন", "go unlimited with Pro")}
                         </Link>
                         ।
@@ -445,7 +445,7 @@ export default function DashboardPage() {
           <h3 className="mt-3 text-lg font-semibold tracking-tight">Mistake Vault</h3>
           <p className="mt-1 text-sm text-ink-soft">{t("ভুল করা প্রশ্নগুলো আয়ত্ত না হওয়া পর্যন্ত আবার চেষ্টা করুন।", "Retry the questions you got wrong until they're mastered.")}</p>
           {!isPro && (
-            <p className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-moss">
+            <p className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-brand">
               <Crown className="size-4" aria-hidden /> Pro
             </p>
           )}
@@ -455,7 +455,7 @@ export default function DashboardPage() {
           <h3 className="mt-3 text-lg font-semibold tracking-tight">{t("স্টাডি কোচ", "Study coach")}</h3>
           <p className="mt-1 text-sm text-ink-soft">{t("আপনার পরীক্ষার ফলাফল থেকে দুর্বলতার রিপোর্ট ও ৭ দিনের স্টাডি প্ল্যান।", "A weakness report and a 7-day study plan from your attempts.")}</p>
           {!isPro && (
-            <p className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-moss">
+            <p className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-brand">
               <Crown className="size-4" aria-hidden /> Pro
             </p>
           )}
@@ -485,7 +485,7 @@ export default function DashboardPage() {
                     {a.status === "IN_PROGRESS" ? (
                       <Badge tone="amber">{t("চালিয়ে যান", "Resume")}</Badge>
                     ) : (
-                      <span className={`tnum font-semibold ${a.passed ? "text-moss" : "text-cherry"}`}>
+                      <span className={`tnum font-semibold ${a.passed ? "text-brand" : "text-cherry"}`}>
                         {a.score.toFixed(1)} · {a.percentage.toFixed(1)}%
                       </span>
                     )}

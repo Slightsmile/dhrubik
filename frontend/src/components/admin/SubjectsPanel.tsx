@@ -133,7 +133,7 @@ function SubjectCard({ subject, onChanged }: { subject: AdminSubject; onChanged:
       )}
 
       {confirmDelete && (
-        <div className="mt-3 rounded-xl border border-cherry/30 bg-cherry-soft p-4">
+        <div className="mt-3 rounded-field border border-cherry/30 bg-cherry-soft p-4">
           <p className="text-sm font-medium text-cherry">“{subject.name}” {t("মুছে ফেলবেন?", "delete?")}</p>
           <p className="mt-1 text-sm text-ink-soft">{t("তখনই সম্ভব যখন এতে কোনো প্রশ্ন বা টপিক নেই।", "Only possible once it has no questions and no topics.")}</p>
           {Boolean(error) && <p className="mt-2 text-sm text-cherry">{errorMessage(error)}</p>}
@@ -207,7 +207,7 @@ function TopicChip({ topic, subjectId, onChanged }: { topic: AdminSubject["topic
         <Trash2 className="size-3.5" aria-hidden />
       </button>
       {confirmDelete && (
-        <span className="absolute inset-x-0 top-full z-10 mt-1 flex flex-col gap-2 rounded-xl border border-line bg-surface p-3 shadow-lg">
+        <span className="absolute inset-x-0 top-full z-10 mt-1 flex flex-col gap-2 rounded-field border border-line bg-surface p-3 shadow-lg">
           <span className="text-sm">
             {t(`“${topic.name}” মুছে ফেলবেন? তখনই সম্ভব যখন এতে কোনো প্রশ্ন নেই।`, `Delete “${topic.name}”? Only possible once it has no questions.`)}
           </span>

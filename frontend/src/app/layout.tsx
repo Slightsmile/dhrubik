@@ -1,10 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
-import { Inter, Noto_Sans_Bengali } from "next/font/google";
+import { Inter, Noto_Sans_Bengali, Noto_Serif_Bengali } from "next/font/google";
 import { AuthProvider } from "@/lib/auth";
 import { LangProvider } from "@/lib/i18n";
 import { DocumentTitle } from "@/components/DocumentTitle";
-import { LogoLoader } from "@/components/LogoLoader";
 import "./globals.css";
 
 const inter = Inter({
@@ -18,6 +17,13 @@ const bengali = Noto_Sans_Bengali({
   variable: "--font-bengali",
   display: "swap",
   // Only pages with Bangla text use these glyphs, so don't preload them everywhere.
+  preload: false,
+});
+
+const bengaliSerif = Noto_Serif_Bengali({
+  subsets: ["bengali"],
+  variable: "--font-bengali-serif",
+  display: "swap",
   preload: false,
 });
 
@@ -69,14 +75,13 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${inter.variable} ${bengali.variable} h-full antialiased`}>
+    <html lang="en" className={`${inter.variable} ${bengali.variable} ${bengaliSerif.variable} h-full antialiased`}>
       <body className="flex min-h-dvh flex-col">
         <LangProvider>
           <AuthProvider>
             <Suspense fallback={null}>
               <DocumentTitle />
             </Suspense>
-            <LogoLoader variant="overlay" />
             {children}
           </AuthProvider>
         </LangProvider>

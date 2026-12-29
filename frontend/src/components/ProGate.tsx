@@ -19,20 +19,20 @@ export function ProGate({ title, blurb, children }: { title: string; blurb: stri
       <span className="mx-auto flex size-12 items-center justify-center rounded-full bg-ink text-white">
         <Lock className="size-5" aria-hidden />
       </span>
-      <Badge tone="moss" className="mt-4">
+      <Badge tone="brand" className="mt-4">
         Pro
       </Badge>
       <h1 className="mt-3 text-3xl font-bold tracking-[-0.03em]">{title}</h1>
       <p className="mt-2 text-ink-soft">{blurb}</p>
       <ul className="mx-auto mt-5 max-w-sm space-y-2 text-left text-sm text-ink-soft">
         <li className="flex items-start gap-2">
-          <Sparkles className="mt-0.5 size-4 shrink-0 text-moss" aria-hidden /> Unlimited Full Mocks and Quick Runs
+          <Sparkles className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden /> Unlimited Full Mocks and Quick Runs
         </li>
         <li className="flex items-start gap-2">
-          <Sparkles className="mt-0.5 size-4 shrink-0 text-moss" aria-hidden /> Mistake Vault with focused retries
+          <Sparkles className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden /> Mistake Vault with focused retries
         </li>
         <li className="flex items-start gap-2">
-          <Sparkles className="mt-0.5 size-4 shrink-0 text-moss" aria-hidden /> Study coach: simple explanations and a 7-day plan
+          <Sparkles className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden /> Study coach: simple explanations and a 7-day plan
         </li>
       </ul>
       <p className="tnum mt-5 text-lg font-bold tracking-tight">

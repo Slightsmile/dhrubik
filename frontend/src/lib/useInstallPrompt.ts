@@ -41,9 +41,11 @@ function detect(): InstallState {
  * iOS never offers a dialog: the only route is Safari's "Add to Home Screen".
  */
 export function useInstallPrompt() {
-  const [state, setState] = useState<InstallState>(() => detect());
+  // Detect only after mount so server HTML and the first client render agree.
+  const [state, setState] = useState<InstallState>({ kind: "unsupported" });
 
   useEffect(() => {
+    const detectId = window.setTimeout(() => setState(detect()), 0);
     const onPrompt = (e: Event) => {
       e.preventDefault();
       const prompt = e as BeforeInstallPromptEvent;
@@ -57,6 +59,7 @@ export function useInstallPrompt() {
     window.addEventListener("beforeinstallprompt", onPrompt);
     window.addEventListener("appinstalled", onInstalled);
     return () => {
+      window.clearTimeout(detectId);
       window.removeEventListener("beforeinstallprompt", onPrompt);
       window.removeEventListener("appinstalled", onInstalled);
     };

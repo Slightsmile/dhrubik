@@ -71,7 +71,7 @@ function BottomNav({ active }: { active: string | null }) {
               aria-current={current ? "page" : undefined}
               className={`flex min-h-14 flex-col items-center justify-center gap-1 text-[11px] font-medium ${current ? "text-ink" : "text-muted"}`}
             >
-              <Icon className={`size-5 ${current ? "text-moss-deep" : ""}`} aria-hidden />
+              <Icon className={`size-5 ${current ? "text-brand-deep" : ""}`} aria-hidden />
               {lang === "bn" ? bn : label}
             </Link>
           );
@@ -173,21 +173,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   <div className="border-b border-line px-4 py-3">
                     <p className="truncate text-sm font-semibold">{user?.name}</p>
                     <p className="truncate text-xs text-muted">{user?.email}</p>
-                    <Badge tone={planLabel === "FREE" ? "neutral" : "moss"} className="mt-2">
+                    <Badge tone={planLabel === "FREE" ? "neutral" : "brand"} className="mt-2">
                       {planLabel}
                     </Badge>
                   </div>
                   <div className="flex flex-col p-1.5 text-sm">
-                    <Link href="/profile" role="menuitem" onClick={() => setMenuOpen(false)} className="flex min-h-11 items-center gap-2.5 rounded-xl px-3 hover:bg-paper">
+                    <Link href="/profile" role="menuitem" onClick={() => setMenuOpen(false)} className="flex min-h-11 items-center gap-2.5 rounded-field px-3 hover:bg-paper">
                       <UserRound className="size-4 text-muted" aria-hidden /> {lang === "bn" ? "প্রোফাইল" : "Profile"}
                     </Link>
                     {!isPro && (
-                      <Link href="/upgrade" role="menuitem" onClick={() => setMenuOpen(false)} className="flex min-h-11 items-center gap-2.5 rounded-xl px-3 hover:bg-paper">
-                        <Crown className="size-4 text-moss-deep" aria-hidden /> {lang === "bn" ? "Pro নিন" : "Upgrade to Pro"}
+                      <Link href="/upgrade" role="menuitem" onClick={() => setMenuOpen(false)} className="flex min-h-11 items-center gap-2.5 rounded-field px-3 hover:bg-paper">
+                        <Crown className="size-4 text-brand-deep" aria-hidden /> {lang === "bn" ? "Pro নিন" : "Upgrade to Pro"}
                       </Link>
                     )}
                     {isAdmin && (
-                      <Link href="/admin" role="menuitem" onClick={() => setMenuOpen(false)} className="flex min-h-11 items-center gap-2.5 rounded-xl px-3 hover:bg-paper">
+                      <Link href="/admin" role="menuitem" onClick={() => setMenuOpen(false)} className="flex min-h-11 items-center gap-2.5 rounded-field px-3 hover:bg-paper">
                         <Shield className="size-4 text-muted" aria-hidden /> Admin
                       </Link>
                     )}
@@ -198,7 +198,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                         setMenuOpen(false);
                         setLogoutOpen(true);
                       }}
-                      className="flex min-h-11 items-center gap-2.5 rounded-xl px-3 text-left text-cherry hover:bg-cherry-soft"
+                      className="flex min-h-11 items-center gap-2.5 rounded-field px-3 text-left text-cherry hover:bg-cherry-soft"
                     >
                       <LogOut className="size-4" aria-hidden /> {lang === "bn" ? "লগ আউট" : "Log out"}
                     </button>

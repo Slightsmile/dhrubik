@@ -128,7 +128,7 @@ export default function LoginPage() {
               type="button"
               onClick={() => setShowPassword((v) => !v)}
               aria-label={showPassword ? c.hide : c.show}
-              className="absolute inset-y-0 right-1 flex w-11 items-center justify-center rounded-xl text-muted hover:text-ink"
+              className="absolute inset-y-0 right-1 flex w-11 items-center justify-center rounded-field text-muted hover:text-ink"
             >
               {showPassword ? (
                 <EyeOff key="off" className="icon-pop-in size-5" aria-hidden />
@@ -143,7 +143,7 @@ export default function LoginPage() {
             {c.forgot}
           </Link>
         </div>
-        {formError && <p className="shake-once rounded-xl bg-cherry-soft px-4 py-3 text-sm font-medium text-cherry">{formError}</p>}
+        {formError && <p className="shake-once rounded-field bg-cherry-soft px-4 py-3 text-sm font-medium text-cherry">{formError}</p>}
         <Button type="submit" size="lg" loading={loading} className="mt-2 w-full">
           {c.submit}
         </Button>

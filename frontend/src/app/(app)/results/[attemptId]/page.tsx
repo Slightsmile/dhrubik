@@ -16,11 +16,11 @@ import { useFetch } from "@/lib/useFetch";
 // Recharts measures its container, so the charts render in the browser only.
 const AccuracyChart = dynamic(() => import("@/components/charts").then((m) => m.AccuracyChart), {
   ssr: false,
-  loading: () => <div className="h-72 animate-pulse rounded-xl bg-paper" />,
+  loading: () => <div className="h-72 animate-pulse rounded-field bg-paper" />,
 });
 const OutcomeDonut = dynamic(() => import("@/components/charts").then((m) => m.OutcomeDonut), {
   ssr: false,
-  loading: () => <div className="h-44 animate-pulse rounded-xl bg-paper" />,
+  loading: () => <div className="h-44 animate-pulse rounded-field bg-paper" />,
 });
 
 /** A tiny one-shot confetti burst when a Mistake Vault retry graduates questions. */
@@ -167,7 +167,7 @@ function ResultView({ attemptId }: { attemptId: string }) {
           <h1 className="mt-1 text-3xl font-bold tracking-[-0.03em] md:text-4xl">{formatDate(attempt.submittedAt ?? attempt.startedAt)}</h1>
         </div>
         <div className="flex items-center gap-2">
-          <Badge tone={attempt.passed ? "moss" : "cherry"} className="stamp-in px-3 py-1 text-sm">
+          <Badge tone={attempt.passed ? "brand" : "cherry"} className="stamp-in px-3 py-1 text-sm">
             {attempt.passed ? "Passed" : "Not passed yet"}
           </Badge>
         </div>
@@ -208,7 +208,7 @@ function ResultView({ attemptId }: { attemptId: string }) {
           <ul className="mt-1 flex w-full max-w-[15rem] flex-col gap-1.5 text-xs text-ink-soft">
             <li className="flex items-center justify-between gap-2">
               <span className="flex items-center gap-2">
-                <span className="size-2.5 rounded-full bg-moss" aria-hidden /> Correct
+                <span className="size-2.5 rounded-full bg-brand" aria-hidden /> Correct
               </span>
               <span className="tnum font-semibold text-ink">{attempt.correctCount}</span>
             </li>
@@ -229,7 +229,7 @@ function ResultView({ attemptId }: { attemptId: string }) {
       </Card>
 
       {reviewLocked ? (
-        <Card className="flex flex-col items-start gap-3 border-moss/25 bg-moss-soft p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+        <Card className="flex flex-col items-start gap-3 border-brand/25 bg-brand-soft p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
           <div>
             <p className="flex items-center gap-2 font-semibold">
               <Lock className="size-4" aria-hidden />
@@ -346,7 +346,7 @@ function ResultView({ attemptId }: { attemptId: string }) {
       </div>
 
       <Modal open={shareOpen} onClose={() => setShareOpen(false)} title="Share your result">
-        <div className="rounded-2xl border border-line bg-paper p-4">
+        <div className="rounded-card border border-line bg-paper p-4">
           <p className="text-xs font-semibold tracking-wide text-muted uppercase">Dhrubik · {MODE_LABEL[attempt.mode]}</p>
           <p className="tnum mt-2 text-3xl font-bold tracking-tight">
             {attempt.score.toFixed(1)}
@@ -380,7 +380,7 @@ function ResultView({ attemptId }: { attemptId: string }) {
             </Button>
             <Button variant="secondary" className="flex-1" onClick={() => void copyShare()}>
               {copied ? (
-                <Check key="copied" className="icon-pop-in size-4 text-moss-deep" aria-hidden />
+                <Check key="copied" className="icon-pop-in size-4 text-brand-deep" aria-hidden />
               ) : (
                 <Copy key="copy" className="icon-pop-in size-4" aria-hidden />
               )}{" "}
@@ -410,14 +410,14 @@ function TopicBar({ row }: { row: BreakdownRow }) {
     <div className="px-4 py-3">
       <div className="flex items-baseline justify-between gap-3">
         <div className="min-w-0">
-          <p className="truncate text-[15px] font-medium">{row.name}</p>
+          <p className="truncate text-base font-medium">{row.name}</p>
           <p className="text-xs text-muted">{row.subject}</p>
         </div>
         <span className="tnum shrink-0 text-sm font-semibold">{attempted > 0 ? `${row.accuracy.toFixed(0)}%` : "—"}</span>
       </div>
       <div className="mt-2 h-2 overflow-hidden rounded-full bg-paper">
         <div
-          className={`h-full rounded-full ${row.accuracy >= 70 ? "bg-moss" : row.accuracy >= 45 ? "bg-amber" : "bg-cherry"}`}
+          className={`h-full rounded-full ${row.accuracy >= 70 ? "bg-brand" : row.accuracy >= 45 ? "bg-amber" : "bg-cherry"}`}
           style={{ width: `${attempted > 0 ? row.accuracy : 0}%` }}
         />
       </div>
