@@ -98,31 +98,39 @@ export function HeroStack({ copy }: { copy: HeroStackCopy }) {
   return (
     <div className="relative mx-auto w-full max-w-[560px]">
       <div className="hero-stage relative pt-8 pb-14 sm:pt-10">
-        <div ref={sceneRef} className="hero-scene">
+        <div aria-hidden className="omr-dots pointer-events-none absolute inset-0">
+          {/* 100 numbered bubbles, like a Full Mock answer sheet behind the stack. */}
+          <div className="omr-sheet">
+            {Array.from({ length: 100 }, (_, i) => (
+              <span key={i} className="omr-bubble">
+                {i + 1}
+              </span>
+            ))}
+          </div>
+        </div>
+        <div ref={sceneRef} className="hero-scene relative">
           {/* Back layer: palette-grid card */}
           <div className="hero-layer-back absolute top-12 left-0 hidden w-[56%] lg:block rounded-card border border-line bg-paper p-3 text-ink shadow-[0_18px_40px_-24px_rgba(2,24,97,0.4)]" aria-hidden>
             <div className="flex items-center justify-between gap-1">
-              <span className="text-[11px] font-semibold text-muted">{copy.mockPalette}</span>
+              <span className="text-xs font-semibold text-muted">{copy.mockPalette}</span>
             </div>
             <div className="mt-2 grid grid-cols-8 gap-[3px]">
               {Array.from({ length: 32 }, (_, i) => (
                 <span
                   key={i}
                   className={cn(
-                    "tnum flex aspect-square items-center justify-center rounded-full text-[5px] leading-none font-semibold",
+                    "aspect-square rounded-full",
                     i < 18 && "motion-palette-cell",
                     i === 3
-                      ? "bg-amber text-white"
+                      ? "bg-amber"
                       : i === 11
-                        ? "bg-brand text-white ring-1 ring-amber ring-inset"
+                        ? "bg-brand ring-1 ring-amber ring-inset"
                         : i < 18
-                          ? "bg-brand/85 text-white"
-                          : "border border-line-strong text-muted",
+                          ? "bg-brand/85"
+                          : "border border-line-strong",
                   )}
                   style={i < 18 ? { animationDelay: `${i * 28}ms` } : undefined}
-                >
-                  {i + 1}
-                </span>
+                />
               ))}
             </div>
           </div>
@@ -130,12 +138,12 @@ export function HeroStack({ copy }: { copy: HeroStackCopy }) {
           {/* Mid layer: result card */}
           <div className="hero-layer-mid absolute top-12 right-0 hidden w-[58%] lg:block rounded-card border border-line bg-surface p-4 text-right text-ink shadow-[0_18px_40px_-24px_rgba(2,24,97,0.4)]" aria-hidden>
             <div className="flex items-center justify-end gap-2">
-              <span className="text-[11px] font-semibold text-muted">{copy.resultTitle}</span>
+              <span className="text-xs font-semibold text-muted">{copy.resultTitle}</span>
               <Target className="hidden size-4 shrink-0 text-brand-deep xl:block" />
             </div>
             <div className="mt-1.5">
               <span className="tnum font-display text-2xl font-bold xl:text-3xl">{copy.resultScore}</span>
-              <p className="hidden text-[10px] font-semibold text-brand-deep xl:block">{copy.resultMeta}</p>
+              <p className="hidden text-xs font-semibold text-brand-deep xl:block">{copy.resultMeta}</p>
             </div>
             <div className="mt-3 flex flex-col items-end gap-1.5">
               {[76, 52, 31].map((w, i) => (
@@ -145,7 +153,7 @@ export function HeroStack({ copy }: { copy: HeroStackCopy }) {
                 </div>
               ))}
             </div>
-            <p className="mt-2.5 hidden items-center justify-end gap-1 text-[10px] font-semibold text-brand-deep xl:flex">
+            <p className="mt-2.5 hidden items-center justify-end gap-1 text-xs font-semibold text-brand-deep xl:flex">
               <RotateCcw className="size-3" /> {copy.resultRetry}
             </p>
           </div>

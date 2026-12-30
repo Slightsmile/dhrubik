@@ -455,7 +455,7 @@ function ExamRunner({ attemptId }: { attemptId: string }) {
               <X className="size-5" aria-hidden />
             </button>
             <div className="min-w-0 text-center">
-              <p className="truncate text-[10px] font-semibold tracking-[0.14em] text-muted sm:text-[11px] sm:tracking-[0.18em] md:hidden">{MODE_LABEL[session.attempt.mode]}</p>
+              <p className="truncate text-xs font-semibold tracking-[0.14em] text-muted sm:tracking-[0.18em] md:hidden">{MODE_LABEL[session.attempt.mode]}</p>
               <p className="tnum text-base font-semibold">
                 Q {index + 1}
                 <span className="text-muted"> / {total}</span>

@@ -924,10 +924,25 @@ html.lang-swap body {
   }
 }
 
-/* Subtle OMR answer-sheet dots. */
+/* Subtle OMR answer-sheet dots, faded out toward the edges behind the hero stack. */
 .omr-dots {
   background-image: radial-gradient(circle, rgba(13, 18, 16, 0.09) 1px, transparent 1.2px);
   background-size: 16px 16px;
+  -webkit-mask-image: radial-gradient(ellipse at 50% 45%, #000 30%, transparent 72%);
+  mask-image: radial-gradient(ellipse at 50% 45%, #000 30%, transparent 72%);
+}
+
+/* Numbered OMR bubbles laid over the dot grid, faded so the cards stay in front. */
+.omr-sheet {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  align-content: center;
+  justify-items: center;
+  gap: 0.55rem 0.25rem;
+  padding: 1.5rem 0.75rem;
+  opacity: 0.45;
 }
 
 /* Folio number in section eyebrows, like exam-paper section markers. */

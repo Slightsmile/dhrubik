@@ -69,7 +69,7 @@ function BottomNav({ active }: { active: string | null }) {
               key={href}
               href={href}
               aria-current={current ? "page" : undefined}
-              className={`flex min-h-14 flex-col items-center justify-center gap-1 text-[11px] font-medium ${current ? "text-ink" : "text-muted"}`}
+              className={`flex min-h-14 flex-col items-center justify-center gap-1 text-xs font-medium ${current ? "text-ink" : "text-muted"}`}
             >
               <Icon className={`size-5 ${current ? "text-brand-deep" : ""}`} aria-hidden />
               {lang === "bn" ? bn : label}
