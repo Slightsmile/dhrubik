@@ -24,7 +24,7 @@ export function OptionList({ options, correctAnswer, selectedOption = null }: { 
         return (
           <li
             key={opt}
-            className={`flex min-h-11 items-center gap-2 rounded-field border px-3 text-base ${
+            className={`flex min-h-12 items-center gap-2 rounded-field border px-3 text-base ${
               isCorrect ? "border-brand bg-brand-soft" : isSelected ? "border-cherry bg-cherry-soft" : "border-line bg-surface"
             }`}
           >

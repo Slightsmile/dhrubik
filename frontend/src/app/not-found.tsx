@@ -32,7 +32,7 @@ export default function NotFound() {
       <h1 className="mt-2 text-4xl font-bold tracking-[-0.03em]">{c.title}</h1>
       <p className="mt-2 text-ink-soft">{c.body}</p>
       <div className="mt-8 flex flex-wrap gap-3">
-        <Link href="/" className="inline-flex min-h-12 items-center gap-2 rounded-full bg-ink px-5 font-semibold text-white">
+        <Link href="/" className="inline-flex min-h-12 items-center gap-2 rounded-full bg-brand px-5 font-semibold text-white">
           <ArrowLeft className="size-4" aria-hidden /> {c.home}
         </Link>
         <Link href="/dashboard" className="inline-flex min-h-12 items-center rounded-full border border-line-strong bg-surface px-5 font-semibold text-ink">

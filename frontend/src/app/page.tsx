@@ -60,10 +60,10 @@ const COPY = {
     login: "লগ ইন",
     start: "ফ্রি শুরু করুন",
     menu: "মেনু",
-    heroKicker: "বিসিএস প্রিলিমিনারি",
     heroTitle: "প্রস্তুতি, আসল পরীক্ষার মতোই।",
     heroSub:
       "সময় ধরে মক পরীক্ষা, যাতায়াতের পথে কুইক রান, ভুলগুলো মনে রাখার Mistake Vault, আর ফলাফল থেকে তৈরি স্টাডি প্ল্যান।",
+    heroKicker: "বিসিএস প্রিলিমিনারি",
     heroCta: "ফ্রি অ্যাকাউন্ট খুলুন",
     heroSecondary: "কীভাবে কাজ করে দেখুন",
     heroNote: "প্রতিদিন ১টি Full Mock ও ১টি Quick Run সম্পূর্ণ ফ্রি। কার্ড লাগবে না।",
@@ -157,9 +157,9 @@ const COPY = {
     proPlan: {
       name: "Pro",
       note: "পরীক্ষার আগের দিনগুলোর জন্য",
+      badge: "সবচেয়ে জনপ্রিয়",
       price: PRO_PRICE_LABEL,
       period: `প্রতি ${PRO_DURATION_DAYS} দিনে`,
-      badge: "সবচেয়ে জনপ্রিয়",
       items: ["আনলিমিটেড মক ও কুইক রান", "Mistake Vault রিট্রাই", "AI ব্যাখ্যা ও স্টাডি প্ল্যান"],
       cta: "Pro নিন",
     },
@@ -260,10 +260,10 @@ const COPY = {
     login: "Log in",
     start: "Start free",
     menu: "Menu",
-    heroKicker: "BCS Preliminary",
     heroTitle: "Practice like it's the real thing.",
     heroSub:
       "Timed mocks, a quick run for the commute, a Mistake Vault that remembers every miss, and a study plan built from your results.",
+    heroKicker: "BCS Preliminary",
     heroCta: "Create a free account",
     heroSecondary: "See how it works",
     heroNote: "One Full Mock and one Quick Run every day, free. No card needed.",
@@ -357,9 +357,9 @@ const COPY = {
     proPlan: {
       name: "Pro",
       note: "For the run-up to exam day",
+      badge: "Most popular",
       price: PRO_PRICE_LABEL,
       period: `per ${PRO_DURATION_DAYS} days`,
-      badge: "Most popular",
       items: ["Unlimited mocks and quick runs", "Mistake Vault retries", "AI explanations and study plans"],
       cta: "Go Pro",
     },
@@ -369,7 +369,7 @@ const COPY = {
       ["Study plan", "Subject-wise scores", "Personal 7-day plan"],
       ["Simpler explanations", "Detailed explanation", "AI simple explanation"],
     ],
-    compareHead: ["সুবিধা", "Free", "Pro"],
+    compareHead: ["Feature", "Free", "Pro"],
     refund: `Launch offer: Pro can be activated without a card until the payment gateway goes live. Once live, a ${PRO_REFUND_DAYS}-day refund policy applies.`,
     testimonialsTag: "From students",
     testimonialsTitle: "Real experiences, never invented reviews.",
@@ -450,6 +450,20 @@ const COPY = {
   },
 } as const;
 
+/** Exam-paper style section tag: a rule, a folio number (০১/01), then the label. */
+function Eyebrow({ index, light = false, children }: { index: number; light?: boolean; children: React.ReactNode }) {
+  const { lang } = useLang();
+  const n = String(index).padStart(2, "0");
+  return (
+    <p className={`eyebrow text-sm font-semibold ${light ? "text-star" : "text-brand-deep"}`}>
+      <span className="folio" aria-hidden>
+        {lang === "bn" ? toBnDigits(n) : n}
+      </span>
+      {children}
+    </p>
+  );
+}
+
 function PreviewCard({ kind, lang }: { kind: 0 | 1 | 2; lang: "bn" | "en" }) {
   if (kind === 0) {
     return (
@@ -463,7 +477,7 @@ function PreviewCard({ kind, lang }: { kind: 0 | 1 | 2; lang: "bn" | "en" }) {
             <div key={w} className="flex items-center gap-2">
               <span className="h-1.5 w-14 rounded-full bg-line" />
               <span className={`h-2 flex-1 rounded-full ${i < 2 ? "bg-brand" : i === 2 ? "bg-amber" : "bg-cherry"}`} style={{ width: `${w}%`, maxWidth: `${w}%` }} />
-              <span className="tnum w-8 text-right text-[11px] text-muted">{w}%</span>
+              <span className="tnum w-8 text-right text-xs text-muted">{w}%</span>
             </div>
           ))}
         </div>
@@ -486,7 +500,7 @@ function PreviewCard({ kind, lang }: { kind: 0 | 1 | 2; lang: "bn" | "en" }) {
             </li>
           ))}
         </ul>
-        <p className="pen-mark mt-2 text-[11px] font-semibold">{lang === "bn" ? "✗ আবার ভুল হয়েছে" : "✗ missed again"}</p>
+        <p className="pen-mark mt-2 text-xs font-semibold">{lang === "bn" ? "✗ আবার ভুল হয়েছে" : "✗ missed again"}</p>
       </div>
     );
   }
@@ -499,13 +513,13 @@ function PreviewCard({ kind, lang }: { kind: 0 | 1 | 2; lang: "bn" | "en" }) {
       </div>
       <div className="mt-3 grid grid-cols-7 gap-1">
         {days.map((d, i) => (
-          <div key={d} className={`flex aspect-square items-center justify-center rounded-field text-[11px] font-semibold ${i < 3 ? "bg-brand text-white" : "bg-paper text-muted"}`}>
+          <div key={d} className={`flex aspect-square items-center justify-center rounded-field text-xs font-semibold ${i < 3 ? "bg-brand text-white" : "bg-paper text-muted"}`}>
             {d}
           </div>
         ))}
       </div>
       <p className="mt-3 text-xs text-ink-soft">{lang === "bn" ? "দিন ১ · দুর্বল টপিক রিভিশন" : "Day 1 · weakest topic revision"}</p>
-      <p className="mt-1 text-[11px] text-muted">{lang === "bn" ? "✓ ৩টি কাজ সম্পন্ন" : "✓ 3 tasks done"}</p>
+      <p className="mt-1 text-xs text-muted">{lang === "bn" ? "✓ ৩টি কাজ সম্পন্ন" : "✓ 3 tasks done"}</p>
     </div>
   );
 }
@@ -519,32 +533,34 @@ function toBnDigits(value: string | number) {
 /** Parses "১০০", "40%" or "100" into number + affixes; returns null for non-numeric labels like "+1 / −0.5". */
 function parseCount(value: string) {
   const ascii = value.replace(/[০-৯]/g, (ch) => String(BN_DIGITS.indexOf(ch)));
-  const match = ascii.match(/^(\D*?)(\d+)(.*)$/);
+  // Only simple values ("১০০", "40%", "৳0") animate; a compound like
+  // "+১ / −০.৫" renders verbatim so its Bangla numerals survive.
+  const match = ascii.match(/^(\D*?)(\d+)(\D*)$/);
   return match ? { prefix: match[1], value: Number(match[2]), suffix: match[3] } : null;
 }
 
-/** Counts up on first view. Respects prefers-reduced-motion and uses Bangla numerals for bn. */
+/**
+ * Counts up on first view. The server and the first client render both carry the
+ * final number (crawlers, no-JS and hydration all see real values); on the first
+ * intersection the DOM text animates from 0 to it, so there is no 0% flash.
+ * Respects prefers-reduced-motion and uses Bangla numerals for bn.
+ */
 function CountUp({ value, lang, prefix = "", suffix = "" }: { value: number; lang: "bn" | "en"; prefix?: string; suffix?: string }) {
-  // Server HTML carries the final number (crawlers and no-JS see real values);
-  // after mount the first intersection counts up from 0.
-  const [shown, setShown] = useState(value);
   const ref = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     const el = ref.current;
-    if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches || typeof IntersectionObserver === "undefined") {
-      setShown(value);
-      return;
-    }
+    if (!el) return;
+    const format = (n: number) => `${prefix}${lang === "bn" ? toBnDigits(n) : n}${suffix}`;
+    // Re-sync after a language switch (React may have re-rendered the text).
+    el.textContent = format(value);
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || typeof IntersectionObserver === "undefined") return;
+
     let raf = 0;
-    let started = false;
     const run = () => {
-      if (started) return;
-      started = true;
       const begin = performance.now();
-      const duration = 700;
       const step = (now: number) => {
-        const p = Math.min(1, (now - begin) / duration);
-        setShown(Math.round(value * (1 - Math.pow(1 - p, 3))));
+        const p = Math.min(1, (now - begin) / 700);
+        el.textContent = format(Math.round(value * (1 - Math.pow(1 - p, 3))));
         if (p < 1) raf = requestAnimationFrame(step);
       };
       raf = requestAnimationFrame(step);
@@ -562,12 +578,13 @@ function CountUp({ value, lang, prefix = "", suffix = "" }: { value: number; lan
     return () => {
       observer.disconnect();
       cancelAnimationFrame(raf);
+      el.textContent = format(value);
     };
-  }, [value]);
+  }, [value, lang, prefix, suffix]);
   return (
     <span ref={ref}>
       {prefix}
-      {lang === "bn" ? toBnDigits(shown) : shown}
+      {lang === "bn" ? toBnDigits(value) : value}
       {suffix}
     </span>
   );
@@ -582,7 +599,7 @@ function InstallSection({ copy, lang }: { copy: (typeof COPY)["bn"] | (typeof CO
     <div aria-label={copy.installTag} className="mx-auto w-full max-w-7xl px-4 pb-16 sm:px-6 md:pb-24">
       <div className="grid gap-6 rounded-card border border-line bg-surface p-5 sm:p-6 md:grid-cols-[1fr_1fr] md:items-center md:p-8">
         <div>
-          <p className="eyebrow text-sm font-semibold text-brand-deep">{copy.installTag}</p>
+          <Eyebrow index={10}>{copy.installTag}</Eyebrow>
           <h2 className="mt-2 max-w-lg text-2xl font-bold tracking-tight md:text-3xl">{copy.installTitle}</h2>
           <p className="mt-3 max-w-lg text-base leading-relaxed text-ink-soft">{copy.installSub}</p>
         </div>
@@ -590,7 +607,7 @@ function InstallSection({ copy, lang }: { copy: (typeof COPY)["bn"] | (typeof CO
           <ol className="flex flex-col gap-3 text-sm">
             {[copy.installStep1, copy.installStep2, copy.installStep3].map((step, i) => (
               <li key={step} className="flex items-start gap-3">
-                <span className="tnum flex size-6 shrink-0 items-center justify-center rounded-full bg-ink text-xs font-semibold text-white">{i + 1}</span>
+                <span className="tnum flex size-6 shrink-0 items-center justify-center rounded-full bg-brand text-xs font-semibold text-white">{i + 1}</span>
                 <span className="pt-0.5 text-ink-soft">{step}</span>
               </li>
             ))}
@@ -618,7 +635,7 @@ function InstallSection({ copy, lang }: { copy: (typeof COPY)["bn"] | (typeof CO
 function FaqAccordion({ faqs }: { faqs: readonly (readonly [string, string])[] }) {
   const [openIndex, setOpenIndex] = useState<number | null>(null);
   return (
-    <div className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface shadow-[0_1px_2px_rgba(13,18,16,0.04)]">
+    <div className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface">
       {faqs.map(([q, a], i) => {
         const open = openIndex === i;
         return (
@@ -628,12 +645,12 @@ function FaqAccordion({ faqs }: { faqs: readonly (readonly [string, string])[] }
               onClick={() => setOpenIndex(open ? null : i)}
               aria-expanded={open}
               aria-controls={`faq-panel-${i}`}
-              className="group flex min-h-16 w-full cursor-pointer items-center justify-between gap-5 px-5 py-4 text-left text-base font-semibold leading-snug sm:px-6 sm:text-lg"
+              className="group flex min-h-14 w-full cursor-pointer items-center justify-between gap-5 px-5 py-4 text-left text-base font-semibold leading-snug sm:px-6 sm:text-lg"
             >
               <span className={open ? "text-ink" : ""}>{q}</span>
               <span
                 className={`flex size-8 shrink-0 items-center justify-center rounded-full border transition-colors ${
-                  open ? "border-ink bg-ink text-white" : "border-line bg-surface text-muted group-hover:border-line-strong"
+                  open ? "border-brand bg-brand text-white" : "border-line bg-surface text-muted group-hover:border-line-strong"
                 }`}
               >
                 <ChevronDown className={`size-4 transition-transform duration-300 ${open ? "rotate-180" : ""}`} aria-hidden />
@@ -806,9 +823,7 @@ export default function Home() {
       <ScrollProgress />
       {/* Sticky header */}
       <header
-        className={`sticky top-0 z-30 border-b border-line/70 bg-paper/85 backdrop-blur transition-shadow duration-200 supports-[backdrop-filter]:bg-paper/70 ${
-          scrolled ? "shadow-[0_6px_20px_-14px_rgba(13,18,16,0.35)]" : ""
-        }`}
+        className="sticky top-0 z-30 border-b border-line/70 bg-paper/85 backdrop-blur supports-[backdrop-filter]:bg-paper/70"
       >
         <div
           className={`mx-auto flex w-full max-w-7xl items-center justify-between gap-1.5 px-4 transition-[height] duration-200 sm:gap-3 sm:px-6 ${
@@ -816,9 +831,7 @@ export default function Home() {
           }`}
         >
           <Link href="/" className="flex shrink-0 items-center gap-2" aria-label="Dhrubik home">
-            <span className="logo-pulse">
-              <Logo className="h-6 sm:h-8" />
-            </span>
+            <Logo className="h-6 sm:h-8" />
           </Link>
           <nav aria-label="Landing" className="relative hidden items-center gap-1 lg:flex">
             {c.nav.map(([label, href], i) => {
@@ -903,10 +916,10 @@ export default function Home() {
       {/* Hero */}
       <section className="mx-auto grid w-full max-w-7xl items-center gap-10 overflow-x-clip px-4 pt-10 pb-14 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)] lg:gap-12 md:pt-16 md:pb-24">
         <div>
-          <p className="eyebrow is-visible motion-enter mt-4 text-sm font-semibold tracking-wide text-muted">
+          <p className="eyebrow is-visible motion-enter text-sm font-semibold tracking-wide text-muted">
             {c.heroKicker}
           </p>
-          <h1 className="font-display mt-2 text-[2rem] leading-[1.15] font-bold sm:text-5xl sm:leading-[1.1] md:text-6xl">
+          <h1 className="font-display mt-3 text-[2rem] leading-[1.15] font-bold sm:text-5xl sm:leading-[1.1] md:text-6xl">
             {heroWords.map((word, i) => (
               <span key={`${lang}-${i}`} className="hero-word" style={{ animationDelay: `${70 + i * 55}ms` }}>
                 {word}
@@ -958,7 +971,7 @@ export default function Home() {
       {/* Modes */}
       <section id="modes" data-reveal className="scroll-mt-20">
         <div className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 md:py-24">
-          <p className="eyebrow text-sm font-semibold text-brand-deep">{c.modesTag}</p>
+          <Eyebrow index={1}>{c.modesTag}</Eyebrow>
           <h2 className="mt-2 max-w-2xl text-3xl font-bold tracking-tight md:text-5xl">{c.modesTitle}</h2>
           <div className="mt-10 grid gap-4 md:grid-cols-3">
             {c.modes.map((m, i) => {
@@ -968,14 +981,14 @@ export default function Home() {
                 <Link
                   key={m.name}
                   href={m.href}
-                  className="group motion-card stagger-item flex flex-col rounded-card border border-line bg-surface p-6 transition-[border-color,box-shadow,transform] hover:border-ink hover:shadow-[0_18px_40px_-24px_rgba(13,18,16,0.35)]"
+                  className="group motion-card stagger-item flex flex-col rounded-card border border-line bg-surface p-6 transition-[border-color,transform] hover:border-brand"
                 >
                   <div className="flex items-center justify-between">
                     <span className="flex size-11 items-center justify-center rounded-full bg-brand-soft text-brand-deep">
                       <Icon className="icon-pop size-5" aria-hidden />
                     </span>
                     {m.pro && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-ink px-2.5 py-1 text-xs font-semibold text-white">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-navy px-2.5 py-1 text-xs font-semibold text-white">
                         <Crown className="size-3" aria-hidden /> Pro
                       </span>
                     )}
@@ -996,7 +1009,7 @@ export default function Home() {
       {/* Syllabus coverage */}
       <section id="syllabus" data-reveal className="scroll-mt-20 border-t border-line bg-paper">
         <div className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 md:py-24">
-          <p className="eyebrow text-sm font-semibold text-brand-deep">{c.syllabusTag}</p>
+          <Eyebrow index={2}>{c.syllabusTag}</Eyebrow>
           <h2 className="mt-2 max-w-3xl text-3xl font-bold tracking-tight md:text-5xl">{c.syllabusTitle}</h2>
           <p className="mt-3 max-w-2xl text-ink-soft">{c.syllabusSub}</p>
           <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-busy={subjects === null}>
@@ -1019,7 +1032,7 @@ export default function Home() {
       {/* Features */}
       <section id="features" data-reveal className="scroll-mt-20 bg-navy-deep text-white">
         <div className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 md:py-24">
-          <p className="eyebrow text-sm font-semibold text-star">{c.featuresTag}</p>
+          <Eyebrow index={3} light>{c.featuresTag}</Eyebrow>
           <h2 className="mt-2 max-w-3xl text-3xl font-bold tracking-tight md:text-5xl">{c.featuresTitle}</h2>
           <div className="mt-10 grid gap-px md:grid-cols-2 lg:grid-cols-4">
             {features.map((f, i) => {
@@ -1036,7 +1049,7 @@ export default function Home() {
           </div>
 
           <div className="mt-14">
-            <p className="eyebrow text-sm font-semibold text-star">{c.previewTag}</p>
+            <Eyebrow index={4} light>{c.previewTag}</Eyebrow>
             <div className="mt-5 grid gap-4 md:grid-cols-3">
               {c.previewCards.map((p, i) => (
                 <div key={p.title} className="stagger-item rounded-card border border-white/10 bg-white/5 p-3 pb-4">
@@ -1054,7 +1067,7 @@ export default function Home() {
 
           <div className="mt-14 grid gap-8 border-t border-white/15 pt-12 md:grid-cols-[1fr_1.1fr] md:items-center">
             <div>
-              <p className="eyebrow text-sm font-semibold text-star">{c.qualityTag}</p>
+              <Eyebrow index={5} light>{c.qualityTag}</Eyebrow>
               <h3 className="mt-2 max-w-lg text-2xl font-bold tracking-tight md:text-3xl">{c.qualityTitle}</h3>
               <p className="mt-3 max-w-lg text-base leading-relaxed text-white/70">{c.qualitySub}</p>
               <p className="mt-4 max-w-lg text-sm text-white/50">{c.qualityNote}</p>
@@ -1093,7 +1106,7 @@ export default function Home() {
       {/* How it works */}
       <section id="how" data-reveal className="scroll-mt-20 border-t border-line">
         <div className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 md:py-24">
-          <p className="eyebrow text-sm font-semibold text-brand-deep">{c.howTag}</p>
+          <Eyebrow index={6}>{c.howTag}</Eyebrow>
           <h2 className="mt-2 max-w-3xl text-3xl font-bold tracking-tight md:text-5xl">{c.howTitle}</h2>
           <ol className="mt-10 grid gap-8 md:grid-cols-3 md:gap-6">
             {c.steps.map(([title, body], i) => {
@@ -1124,13 +1137,12 @@ export default function Home() {
       {/* Plans */}
       <section id="plans" data-reveal className="scroll-mt-20 border-t border-line">
         <div className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 md:py-24">
-          <p className="eyebrow text-sm font-semibold text-brand-deep">{c.plansTag}</p>
+          <Eyebrow index={7}>{c.plansTag}</Eyebrow>
           <h2 className="mt-2 max-w-2xl text-3xl font-bold tracking-tight md:text-5xl">{c.plansTitle}</h2>
           <p className="mt-3 text-ink-soft">{c.plansSub}</p>
           <div className="mt-10 grid gap-4 md:grid-cols-2">
             {[c.freePlan, proPlan].map((p, i) => {
               const featured = i === 1;
-              const badge = "badge" in p ? p.badge : null;
               return (
                 <div
                   key={p.name}
@@ -1138,7 +1150,7 @@ export default function Home() {
                 >
                   <div className="flex flex-wrap items-baseline justify-between gap-3">
                     <h3 className="text-2xl font-bold tracking-tight">{p.name}</h3>
-                    {badge && <span className="rounded-full bg-brand px-2.5 py-0.5 text-xs font-semibold">{badge}</span>}
+                    {"badge" in p && p.badge && <span className="rounded-full bg-brand px-2.5 py-0.5 text-xs font-semibold">{p.badge}</span>}
                   </div>
                   <p className={`mt-2 ${featured ? "text-white/70" : "text-ink-soft"}`}>{p.note}</p>
                   <div className="mt-5 flex items-baseline gap-2">
@@ -1174,11 +1186,11 @@ export default function Home() {
                   <p className="font-semibold">{feature}</p>
                   <dl className="mt-2 grid grid-cols-2 gap-3 text-sm">
                     <div>
-                      <dt className="text-[11px] font-semibold tracking-[0.12em] text-muted">{c.compareHead[1]}</dt>
+                      <dt className="text-xs font-semibold tracking-[0.12em] text-muted">{c.compareHead[1]}</dt>
                       <dd className="mt-0.5 text-muted">{free}</dd>
                     </div>
                     <div>
-                      <dt className="text-[11px] font-semibold tracking-[0.12em] text-muted">{c.compareHead[2]}</dt>
+                      <dt className="text-xs font-semibold tracking-[0.12em] text-muted">{c.compareHead[2]}</dt>
                       <dd className="mt-0.5 font-semibold">{pro}</dd>
                     </div>
                   </dl>
@@ -1214,8 +1226,8 @@ export default function Home() {
 
       {/* Honesty: honest comparison + testimonials */}
       <section id="honesty" data-reveal aria-label={c.vsTag} className="scroll-mt-20 border-t border-line bg-paper">
-        <div className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 md:py-20">
-          <p className="eyebrow text-sm font-semibold text-brand-deep">{c.vsTag}</p>
+        <div className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 md:py-24">
+          <Eyebrow index={8}>{c.vsTag}</Eyebrow>
           <h2 className="mt-2 max-w-2xl text-3xl font-bold tracking-tight md:text-4xl">{c.vsTitle}</h2>
           <p className="mt-3 max-w-2xl text-ink-soft">{c.vsSub}</p>
           <div className="mt-8 overflow-hidden rounded-card border border-line bg-surface">
@@ -1264,7 +1276,7 @@ export default function Home() {
           {/* Real experiences — honest placeholder, inside the honesty section */}
           <div className="mt-12 grid gap-2 rounded-card border border-line bg-surface p-6 md:grid-cols-[1fr_auto] md:items-center">
             <div>
-              <h2 className="text-2xl font-bold tracking-tight md:text-3xl">{c.testimonialsTitle}</h2>
+              <h2 className="text-3xl font-bold tracking-tight md:text-4xl">{c.testimonialsTitle}</h2>
               <p className="mt-2 max-w-2xl text-base leading-relaxed text-ink-soft">
                 {c.testimonialsBody}{" "}
                 <a href={`mailto:${SUPPORT_EMAIL}`} className="font-semibold text-ink underline underline-offset-4">
@@ -1282,7 +1294,7 @@ export default function Home() {
         <div className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 md:py-24">
           <div className="grid gap-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-16">
             <div className="lg:sticky lg:top-24 lg:self-start">
-              <p className="eyebrow text-sm font-semibold text-brand-deep">{c.faqTag}</p>
+              <Eyebrow index={9}>{c.faqTag}</Eyebrow>
               <h2 className="mt-2 text-3xl font-bold tracking-tight md:text-5xl">{c.faqTitle}</h2>
               <p className="mt-4 max-w-md text-base leading-relaxed text-ink-soft">{c.faqSub}</p>
               <p className="mt-5 text-sm text-muted">

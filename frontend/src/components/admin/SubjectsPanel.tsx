@@ -107,7 +107,7 @@ function SubjectCard({ subject, onChanged }: { subject: AdminSubject; onChanged:
         ))}
         {!addingTopic && (
           <li>
-            <button type="button" onClick={() => setAddingTopic(true)} className="flex min-h-11 items-center gap-1 rounded-full border border-dashed border-line-strong px-3 text-sm font-medium text-muted hover:border-ink hover:text-ink">
+            <button type="button" onClick={() => setAddingTopic(true)} className="flex min-h-10 items-center gap-1 rounded-full border border-dashed border-line-strong px-3 text-sm font-medium text-muted hover:border-brand hover:text-ink">
               <Plus className="size-3.5" aria-hidden /> {t("টপিক যোগ করুন", "Add topic")}
             </button>
           </li>
@@ -195,7 +195,7 @@ function TopicChip({ topic, subjectId, onChanged }: { topic: AdminSubject["topic
   }
 
   return (
-    <li className="relative flex min-h-11 items-center gap-1 rounded-full border border-line-strong bg-paper pr-1 pl-3 text-sm">
+    <li className="relative flex min-h-10 items-center gap-1 rounded-full border border-line-strong bg-paper pr-1 pl-3 text-sm">
       <span className="font-medium">{topic.name}</span>
       <Badge tone="neutral" className="px-2 py-0">
         {topic.questionCount}

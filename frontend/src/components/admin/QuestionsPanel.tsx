@@ -85,7 +85,7 @@ export function QuestionsPanel() {
               setFilter(f.id);
               setPage(1);
             }}
-            className={cn("min-h-11 shrink-0 rounded-full px-4 text-sm font-medium transition-colors", filter === f.id ? "bg-ink text-white" : "bg-surface text-ink-soft hover:bg-line")}
+            className={cn("min-h-10 shrink-0 rounded-full px-4 text-sm font-medium transition-colors", filter === f.id ? "bg-brand text-white" : "bg-surface text-ink-soft hover:bg-line")}
           >
             {t(f.bn, f.label)}
           </button>
@@ -285,7 +285,7 @@ function QuestionEditor({ initial, onClose, onSaved }: { initial?: AdminQuestion
           <legend className="mb-1.5 text-sm font-medium text-ink-soft">{t("সঠিক উত্তর", "Correct answer")}</legend>
           <div className="flex gap-2">
             {OPTIONS.map((o) => (
-              <label key={o} className={cn("flex min-h-12 flex-1 cursor-pointer items-center justify-center rounded-field border font-bold", form.correctAnswer === o ? "border-ink bg-ink text-white" : "border-line-strong bg-surface")}>
+              <label key={o} className={cn("flex min-h-12 flex-1 cursor-pointer items-center justify-center rounded-field border font-bold", form.correctAnswer === o ? "border-brand bg-brand text-white" : "border-line-strong bg-surface")}>
                 <input type="radio" name="correct" className="sr-only" checked={form.correctAnswer === o} onChange={() => set("correctAnswer", o)} />
                 {o}
               </label>
@@ -299,11 +299,11 @@ function QuestionEditor({ initial, onClose, onSaved }: { initial?: AdminQuestion
           <input className={inputClass(!!err("externalId"))} value={form.externalId ?? ""} onChange={(e) => set("externalId", e.target.value)} />
         </Field>
         <div className="flex flex-wrap gap-4 text-sm">
-          <label className="flex min-h-11 items-center gap-2">
+          <label className="flex min-h-10 items-center gap-2">
             <input type="checkbox" checked={form.isPlaceholder} onChange={(e) => set("isPlaceholder", e.target.checked)} className="size-4 accent-brand" />
             {t("নমুনা (placeholder) হিসেবে চিহ্নিত করুন", "Mark as sample (placeholder)")}
           </label>
-          <label className="flex min-h-11 items-center gap-2">
+          <label className="flex min-h-10 items-center gap-2">
             <input type="checkbox" checked={form.isActive} onChange={(e) => set("isActive", e.target.checked)} className="size-4 accent-brand" />
             {t("সক্রিয় (নতুন পরীক্ষায় ব্যবহৃত হবে)", "Active (used in new exams)")}
           </label>
@@ -384,7 +384,7 @@ function BulkImportModal({ onClose, onImported }: { onClose: () => void; onImpor
               type="button"
               onClick={() => setFormat(f)}
               aria-pressed={format === f}
-              className={cn("min-h-9 rounded-full px-3 text-xs font-semibold", format === f ? "bg-ink text-white" : "border border-line-strong bg-surface text-ink-soft")}
+              className={cn("min-h-10 rounded-full px-3 text-xs font-semibold", format === f ? "bg-brand text-white" : "border border-line-strong bg-surface text-ink-soft")}
             >
               {f.toUpperCase()}
             </button>
@@ -408,7 +408,7 @@ function BulkImportModal({ onClose, onImported }: { onClose: () => void; onImpor
             type="file"
             accept=".csv,.tsv,.json,text/csv,application/json"
             onChange={(e) => void onFile(e)}
-            className="block w-full text-sm text-ink-soft file:mr-3 file:min-h-11 file:cursor-pointer file:rounded-full file:border file:border-line-strong file:bg-surface file:px-4 file:text-sm file:font-semibold file:text-ink hover:file:border-ink"
+            className="block w-full text-sm text-ink-soft file:mr-3 file:min-h-10 file:cursor-pointer file:rounded-full file:border file:border-line-strong file:bg-surface file:px-4 file:text-sm file:font-semibold file:text-ink hover:file:border-ink"
           />
         </Field>
         <Field label={t("অথবা ফাইলের বিষয়বস্তু পেস্ট করুন", "Or paste the file contents")} hint={t(`${data.length.toLocaleString()}টি অক্ষর`, `${data.length.toLocaleString()} characters`)}>

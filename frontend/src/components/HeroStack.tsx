@@ -159,6 +159,7 @@ export function HeroStack({ copy }: { copy: HeroStackCopy }) {
                   <span className="hidden text-xs font-medium text-muted sm:inline">{copy.mockLabel}</span>
                 </div>
                 <span className="tnum inline-flex min-h-10 items-center gap-1.5 rounded-full bg-cherry-soft px-3 text-sm font-semibold text-cherry">
+                  <span className="live-blink" aria-hidden />
                   <Timer className="size-4" aria-hidden />
                   {`${Math.floor(seconds / 60).toString().padStart(2, "0")}:${(seconds % 60).toString().padStart(2, "0")}`}
                 </span>

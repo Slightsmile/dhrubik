@@ -103,7 +103,7 @@ export default function ResultsPage() {
                 <button
                   type="button"
                   onClick={() => router.push(done ? `/results/${a.id}` : `/exam/${a.id}`)}
-                  className="flex min-h-16 w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-paper"
+                  className="flex min-h-14 w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-paper"
                 >
                   <div className="min-w-0">
                     <p className="truncate font-medium">{MODE_LABEL[a.mode]}</p>

@@ -10,8 +10,8 @@ type Variant = "primary" | "secondary" | "ghost" | "danger";
 type Size = "sm" | "md" | "lg";
 
 const VARIANTS: Record<Variant, string> = {
-  primary: "bg-ink text-white hover:bg-ink-soft active:scale-[0.985] disabled:bg-ink/40",
-  secondary: "border border-line-strong bg-surface text-ink hover:border-ink active:scale-[0.985] disabled:text-muted",
+  primary: "bg-brand text-white hover:bg-brand-deep active:scale-[0.985] disabled:bg-brand/40",
+  secondary: "border border-line-strong bg-surface text-ink hover:border-brand active:scale-[0.985] disabled:text-muted",
   ghost: "text-ink hover:bg-ink/5 disabled:text-muted",
   danger: "bg-cherry text-white hover:brightness-95 active:scale-[0.985] disabled:bg-cherry/40",
 };
@@ -49,7 +49,7 @@ export function Button({ variant = "primary", size = "md", loading = false, clas
 
 /* ── Surfaces ───────────────────────────────────────────────────────────────── */
 
-// className is merged, so e.g. bg-ink here wins over the default bg-surface
+// className is merged, so e.g. bg-brand here wins over the default bg-surface
 // (in Tailwind 4 two bg-* utilities are otherwise decided by stylesheet order).
 export function Card({ className, children }: { className?: string; children: React.ReactNode }) {
   return <div className={cn("rounded-card border border-line bg-surface", className)}>{children}</div>;

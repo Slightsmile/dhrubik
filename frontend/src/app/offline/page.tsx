@@ -10,7 +10,7 @@ export default function OfflinePage() {
         Exams are timed on the server, so they can&apos;t run without one. Your answers are saved up to the last tap —
         reconnect and pick up where you left off.
       </p>
-      <Link href="/dashboard" className="mt-8 rounded-full bg-ink px-6 py-3.5 font-semibold text-white">
+      <Link href="/dashboard" className="mt-8 rounded-full bg-brand px-6 py-3.5 font-semibold text-white">
         Try again
       </Link>
     </main>

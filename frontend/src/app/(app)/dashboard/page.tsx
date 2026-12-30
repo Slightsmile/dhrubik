@@ -440,7 +440,7 @@ export default function DashboardPage() {
       </section>
 
       <section className="grid gap-4 md:grid-cols-2" aria-label={t("Pro টুলস", "Pro tools")}>
-        <Link href="/mistake-vault" className="group rounded-card border border-line bg-surface p-5 transition-colors hover:border-ink">
+        <Link href="/mistake-vault" className="group rounded-card border border-line bg-surface p-5 transition-colors hover:border-brand">
           <Vault className="size-5 text-ink" aria-hidden />
           <h3 className="mt-3 text-lg font-semibold tracking-tight">Mistake Vault</h3>
           <p className="mt-1 text-sm text-ink-soft">{t("ভুল করা প্রশ্নগুলো আয়ত্ত না হওয়া পর্যন্ত আবার চেষ্টা করুন।", "Retry the questions you got wrong until they're mastered.")}</p>
@@ -450,7 +450,7 @@ export default function DashboardPage() {
             </p>
           )}
         </Link>
-        <Link href="/ai" className="group rounded-card border border-line bg-surface p-5 transition-colors hover:border-ink">
+        <Link href="/ai" className="group rounded-card border border-line bg-surface p-5 transition-colors hover:border-brand">
           <Sparkles className="size-5 text-ink" aria-hidden />
           <h3 className="mt-3 text-lg font-semibold tracking-tight">{t("স্টাডি কোচ", "Study coach")}</h3>
           <p className="mt-1 text-sm text-ink-soft">{t("আপনার পরীক্ষার ফলাফল থেকে দুর্বলতার রিপোর্ট ও ৭ দিনের স্টাডি প্ল্যান।", "A weakness report and a 7-day study plan from your attempts.")}</p>
@@ -498,7 +498,7 @@ export default function DashboardPage() {
       </section>
 
       {plan && !isPro && (
-        <Card className="flex flex-col gap-4 border-ink bg-ink p-6 text-white sm:flex-row sm:items-center sm:justify-between">
+        <Card className="flex flex-col gap-4 border-navy-deep bg-navy-deep p-6 text-white sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="text-lg font-semibold tracking-tight">{t("আনলিমিটেড পরীক্ষা, Mistake Vault ও স্টাডি কোচ", "Unlimited exams, Mistake Vault and study coach")}</p>
             <p className="mt-1 text-sm text-white/70">

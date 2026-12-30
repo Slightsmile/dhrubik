@@ -138,7 +138,7 @@ export default function UpgradePage() {
                     onClick={() => setMethod(m.id)}
                     aria-pressed={method === m.id}
                     className={`flex min-h-14 items-center gap-3 rounded-field border px-4 text-left transition-colors ${
-                      method === m.id ? "border-ink bg-brand-soft" : "border-line-strong hover:border-ink"
+                      method === m.id ? "border-brand bg-brand-soft" : "border-line-strong hover:border-brand"
                     }`}
                   >
                     <CreditCard className="size-5 shrink-0" aria-hidden />

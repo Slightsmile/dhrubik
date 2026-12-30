@@ -780,6 +780,28 @@ html.lang-swap body {
   animation: live-ring 1.8s ease-out infinite;
 }
 
+/* Mock timer: a small recording dot that keeps the live demo feeling current. */
+@keyframes live-blink {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.35;
+    transform: scale(0.82);
+  }
+}
+
+.live-blink {
+  display: inline-block;
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 9999px;
+  background: currentColor;
+  animation: live-blink 1.6s ease-in-out infinite;
+}
+
 /* Final CTA: drifting, twinkling star layer over the constellation grid. */
 @keyframes star-twinkle {
   0%,
@@ -854,7 +876,10 @@ html.lang-swap body {
 
 .hero-layer-mid {
   transform-origin: right center;
-  transform: translate3d(var(--hero-shift), 1rem, -3.5rem) rotateZ(6deg) scale(0.92);
+  /* Smaller outward shift than the back card: the result card sits on the right
+     edge, so the full fan pushed it past the hero container and the section's
+     overflow guard cut its right side off. */
+  transform: translate3d(calc(var(--hero-shift) * 0.2), 1rem, -3.5rem) rotateZ(6deg) scale(0.92);
 }
 
 .hero-layer-front {
@@ -863,10 +888,55 @@ html.lang-swap body {
   box-shadow: 0 30px 70px -34px rgba(2, 24, 97, 0.55), 0 8px 24px -16px rgba(13, 18, 16, 0.28);
 }
 
+/* The stack breathes: the back cards drift a few pixels out of phase, and the
+   live card's shadow swells slightly. Slow enough to read as "alive", not busy. */
+@keyframes hero-drift {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -7px;
+  }
+}
+
+@keyframes hero-breathe {
+  0%,
+  100% {
+    box-shadow: 0 30px 70px -34px rgba(2, 24, 97, 0.55), 0 8px 24px -16px rgba(13, 18, 16, 0.28);
+  }
+  50% {
+    box-shadow: 0 38px 82px -32px rgba(2, 24, 97, 0.62), 0 10px 28px -16px rgba(13, 18, 16, 0.32);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-layer-back {
+    animation: hero-drift 7s ease-in-out infinite;
+  }
+
+  .hero-layer-mid {
+    animation: hero-drift 7s ease-in-out 1.6s infinite;
+  }
+
+  .hero-layer-front {
+    animation: hero-breathe 6s ease-in-out infinite;
+  }
+}
+
 /* Subtle OMR answer-sheet dots. */
 .omr-dots {
   background-image: radial-gradient(circle, rgba(13, 18, 16, 0.09) 1px, transparent 1.2px);
   background-size: 16px 16px;
+}
+
+/* Folio number in section eyebrows, like exam-paper section markers. */
+.folio {
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  opacity: 0.65;
 }
 
 /* OMR answer bubbles in the mock question card and sample explanation. */
@@ -966,6 +1036,9 @@ html.lang-swap body {
   .confetti-piece,
   .timer-critical,
   .logo-pulse,
+  .hero-layer-back,
+  .hero-layer-mid,
+  .hero-layer-front,
   .logo-loader-mark,
   .logo-loader-sheen,
   .flag-flip,

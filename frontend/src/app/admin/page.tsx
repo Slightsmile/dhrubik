@@ -52,7 +52,7 @@ export default function AdminPage() {
       <nav className="relative -mx-4 flex gap-1 overflow-x-auto px-4 pb-1 md:mx-0 md:px-0" aria-label="Admin sections">
         <span
           aria-hidden
-          className="admin-pill absolute top-0 h-11 rounded-full bg-ink"
+          className="admin-pill absolute top-0 h-11 rounded-full bg-brand"
           style={{ width: pill?.width ?? 0, transform: `translateX(${pill?.left ?? 0}px)`, opacity: pill ? 1 : 0 }}
         />
         {ADMIN_TABS.map((t, i) => (
@@ -65,7 +65,7 @@ export default function AdminPage() {
             onClick={() => setTab(t.id)}
             aria-current={tab === t.id ? "page" : undefined}
             className={cn(
-              "relative z-10 min-h-11 shrink-0 rounded-full px-4 text-sm font-medium transition-colors",
+              "relative z-10 min-h-10 shrink-0 rounded-full px-4 text-sm font-medium transition-colors",
               tab === t.id ? "text-white" : "bg-surface text-ink-soft hover:bg-line",
             )}
           >

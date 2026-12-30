@@ -55,7 +55,7 @@ function CoachContent() {
           <p className="mt-1 text-ink-soft">A weakness report and a 7-day plan, built only from real exam results.</p>
         </header>
         <Card className="p-6 text-center md:p-8">
-          <span className="mx-auto flex size-12 items-center justify-center rounded-full bg-ink text-white">
+          <span className="mx-auto flex size-12 items-center justify-center rounded-full bg-brand text-white">
             <Lock className="size-5" aria-hidden />
           </span>
           <h2 className="mt-4 text-2xl font-bold tracking-tight">Complete one mock to unlock</h2>
@@ -217,7 +217,7 @@ function PlanChecklist({ plan }: { plan: WeaknessReport["studyPlan"] }) {
           return (
             <li key={d.day}>
               <Card className="flex gap-4 p-4 md:p-5">
-                <span className="tnum flex size-11 shrink-0 flex-col items-center justify-center rounded-full bg-ink text-xs font-bold leading-none text-white">
+                <span className="tnum flex size-11 shrink-0 flex-col items-center justify-center rounded-full bg-brand text-xs font-bold leading-none text-white">
                   D{d.day}
                 </span>
                 <div className="min-w-0 flex-1">

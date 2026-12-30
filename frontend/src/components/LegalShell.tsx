@@ -34,7 +34,7 @@ export function LegalShell({
           {SUPPORT_EMAIL}
         </a>
       </p>
-      <Link href="/" className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-brand-deep underline underline-offset-4">
+      <Link href="/" className="mt-2 inline-flex min-h-10 items-center text-sm font-semibold text-brand-deep underline underline-offset-4">
         {lang === "bn" ? "← Dhrubik-এ ফিরুন" : "← Back to Dhrubik"}
       </Link>
     </main>

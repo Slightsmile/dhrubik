@@ -16,7 +16,7 @@ export function ProGate({ title, blurb, children }: { title: string; blurb: stri
 
   return (
     <Card className="mx-auto max-w-lg p-6 text-center md:p-8">
-      <span className="mx-auto flex size-12 items-center justify-center rounded-full bg-ink text-white">
+      <span className="mx-auto flex size-12 items-center justify-center rounded-full bg-brand text-white">
         <Lock className="size-5" aria-hidden />
       </span>
       <Badge tone="brand" className="mt-4">

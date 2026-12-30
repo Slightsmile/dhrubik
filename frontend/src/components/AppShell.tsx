@@ -34,7 +34,7 @@ function DesktopNav({ active, isAdmin }: { active: string | null; isAdmin: boole
             href={href}
             aria-current={current ? "page" : undefined}
             className={`rounded-full px-3 py-2 text-sm font-medium transition-colors ${
-              current ? "bg-ink text-white" : "text-ink-soft hover:bg-ink/5"
+              current ? "bg-brand text-white" : "text-ink-soft hover:bg-ink/5"
             }`}
           >
             {lang === "bn" ? bn : label}
@@ -45,7 +45,7 @@ function DesktopNav({ active, isAdmin }: { active: string | null; isAdmin: boole
         <Link
           href="/admin"
           aria-current={isNested(active, "/admin") ? "page" : undefined}
-          className={`rounded-full px-3 py-2 text-sm font-medium transition-colors ${isNested(active, "/admin") ? "bg-ink text-white" : "text-ink-soft hover:bg-ink/5"}`}
+          className={`rounded-full px-3 py-2 text-sm font-medium transition-colors ${isNested(active, "/admin") ? "bg-brand text-white" : "text-ink-soft hover:bg-ink/5"}`}
         >
           Admin
         </Link>
@@ -157,9 +157,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 aria-expanded={menuOpen}
                 aria-haspopup="menu"
                 aria-label={lang === "bn" ? "অ্যাকাউন্ট মেনু" : "Account menu"}
-                className="flex min-h-11 items-center gap-2 rounded-full py-1 pl-1 pr-2 hover:bg-ink/5"
+                className="flex min-h-10 items-center gap-2 rounded-full py-1 pl-1 pr-2 hover:bg-ink/5"
               >
-                <span className="flex size-9 items-center justify-center rounded-full bg-ink text-xs font-bold text-white">
+                <span className="flex size-9 items-center justify-center rounded-full bg-brand text-xs font-bold text-white">
                   {initials(user?.name ?? "?")}
                 </span>
                 <span className="hidden max-w-32 truncate text-sm font-medium text-ink-soft sm:inline">{user?.name}</span>
@@ -178,16 +178,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     </Badge>
                   </div>
                   <div className="flex flex-col p-1.5 text-sm">
-                    <Link href="/profile" role="menuitem" onClick={() => setMenuOpen(false)} className="flex min-h-11 items-center gap-2.5 rounded-field px-3 hover:bg-paper">
+                    <Link href="/profile" role="menuitem" onClick={() => setMenuOpen(false)} className="flex min-h-10 items-center gap-2.5 rounded-field px-3 hover:bg-paper">
                       <UserRound className="size-4 text-muted" aria-hidden /> {lang === "bn" ? "প্রোফাইল" : "Profile"}
                     </Link>
                     {!isPro && (
-                      <Link href="/upgrade" role="menuitem" onClick={() => setMenuOpen(false)} className="flex min-h-11 items-center gap-2.5 rounded-field px-3 hover:bg-paper">
+                      <Link href="/upgrade" role="menuitem" onClick={() => setMenuOpen(false)} className="flex min-h-10 items-center gap-2.5 rounded-field px-3 hover:bg-paper">
                         <Crown className="size-4 text-brand-deep" aria-hidden /> {lang === "bn" ? "Pro নিন" : "Upgrade to Pro"}
                       </Link>
                     )}
                     {isAdmin && (
-                      <Link href="/admin" role="menuitem" onClick={() => setMenuOpen(false)} className="flex min-h-11 items-center gap-2.5 rounded-field px-3 hover:bg-paper">
+                      <Link href="/admin" role="menuitem" onClick={() => setMenuOpen(false)} className="flex min-h-10 items-center gap-2.5 rounded-field px-3 hover:bg-paper">
                         <Shield className="size-4 text-muted" aria-hidden /> Admin
                       </Link>
                     )}
@@ -198,7 +198,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                         setMenuOpen(false);
                         setLogoutOpen(true);
                       }}
-                      className="flex min-h-11 items-center gap-2.5 rounded-field px-3 text-left text-cherry hover:bg-cherry-soft"
+                      className="flex min-h-10 items-center gap-2.5 rounded-field px-3 text-left text-cherry hover:bg-cherry-soft"
                     >
                       <LogOut className="size-4" aria-hidden /> {lang === "bn" ? "লগ আউট" : "Log out"}
                     </button>

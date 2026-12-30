@@ -176,7 +176,7 @@ function ResultView({ attemptId }: { attemptId: string }) {
       {/* Score card */}
       <Card className="relative grid overflow-hidden md:grid-cols-5">
         {attempt.mode === "MISTAKE_VAULT" && attempt.correctCount > 0 && <ConfettiLite />}
-        <div className="flex flex-col justify-between gap-6 bg-ink p-6 text-white md:col-span-3 md:p-8">
+        <div className="flex flex-col justify-between gap-6 bg-navy-deep p-6 text-white md:col-span-3 md:p-8">
           <div>
             <p className="text-sm text-white/70">Score</p>
             <p className="tnum mt-1 text-5xl font-bold tracking-[-0.04em] sm:text-6xl md:text-7xl">
@@ -298,8 +298,8 @@ function ResultView({ attemptId }: { attemptId: string }) {
               role="tab"
               aria-selected={filter === f.id}
               onClick={() => setFilter(f.id)}
-              className={`flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-4 text-sm font-medium transition-colors ${
-                filter === f.id ? "bg-ink text-white" : "bg-surface text-ink-soft hover:bg-line"
+              className={`flex min-h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-sm font-medium transition-colors ${
+                filter === f.id ? "bg-brand text-white" : "bg-surface text-ink-soft hover:bg-line"
               }`}
             >
               {f.label} <span className="tnum text-xs opacity-70">{counts[f.id]}</span>

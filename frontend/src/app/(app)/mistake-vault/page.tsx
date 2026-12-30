@@ -50,7 +50,7 @@ function VaultPaywall({ preview }: { preview: VaultPreview | null }) {
           ))}
         </div>
         <div className="relative pt-44">
-          <span className="mx-auto flex size-12 items-center justify-center rounded-full bg-ink text-white">
+          <span className="mx-auto flex size-12 items-center justify-center rounded-full bg-brand text-white">
             <Crown className="size-5" aria-hidden />
           </span>
           <Badge tone="brand" className="mt-4">
@@ -161,7 +161,7 @@ function VaultContent() {
         <p className="mt-1 text-ink-soft">Your personal list of questions to fix. Answer one correctly in a retry and it graduates to mastered.</p>
       </header>
 
-      <Card className="flex flex-col gap-4 bg-ink p-6 text-white sm:flex-row sm:items-center sm:justify-between">
+      <Card className="flex flex-col gap-4 bg-navy-deep p-6 text-white sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <p className="flex items-center gap-2 text-lg font-semibold tracking-tight">
             <VaultIcon className="size-5" aria-hidden />
@@ -211,7 +211,7 @@ function VaultContent() {
                 setTab(t);
                 resetPage();
               }}
-              className={`flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-medium transition-colors ${tab === t ? "bg-ink text-white" : "bg-surface text-ink-soft hover:bg-line"}`}
+              className={`flex min-h-10 items-center gap-2 rounded-full px-4 text-sm font-medium transition-colors ${tab === t ? "bg-brand text-white" : "bg-surface text-ink-soft hover:bg-line"}`}
             >
               {t === "ACTIVE" ? "To fix" : "Mastered"} <span className="tnum text-xs opacity-70">{t === "ACTIVE" ? counts.active : counts.mastered}</span>
             </button>

@@ -468,7 +468,7 @@ function ExamRunner({ attemptId }: { attemptId: string }) {
                     ? "timer-critical bg-cherry text-white"
                     : urgent
                       ? "bg-amber-soft text-amber"
-                      : "bg-ink text-white"
+                      : "bg-brand text-white"
                 }`}
                 role="timer"
                 aria-live="off"
@@ -480,7 +480,7 @@ function ExamRunner({ attemptId }: { attemptId: string }) {
                 onClick={() => setPaletteOpen((v) => !v)}
                 aria-expanded={paletteOpen}
                 aria-label="Question status palette"
-                className={`flex size-11 shrink-0 items-center justify-center rounded-full transition-colors sm:size-12 ${paletteOpen ? "bg-ink text-white" : "bg-paper text-ink hover:bg-line"}`}
+                className={`flex size-11 shrink-0 items-center justify-center rounded-full transition-colors sm:size-12 ${paletteOpen ? "bg-brand text-white" : "bg-paper text-ink hover:bg-line"}`}
               >
                 <LayoutGrid className="size-5" aria-hidden />
               </button>
@@ -526,7 +526,7 @@ function ExamRunner({ attemptId }: { attemptId: string }) {
                     aria-checked={selected}
                     onClick={() => choose(opt)}
                     className={`flex min-h-14 w-full items-center gap-3 rounded-card border px-3 py-2.5 text-left transition-[border-color,background-color,transform] duration-150 active:scale-[0.98] md:px-4 ${
-                      selected ? "border-ink bg-brand-soft" : "border-line-strong bg-surface hover:border-ink"
+                      selected ? "border-brand bg-brand-soft" : "border-line-strong bg-surface hover:border-brand"
                     }`}
                   >
                     <span
@@ -599,7 +599,7 @@ function ExamRunner({ attemptId }: { attemptId: string }) {
                 setSubmitError(null);
                 setConfirmOpen(true);
               }}
-              className="flex min-h-11 items-center text-sm font-semibold text-muted underline underline-offset-4"
+              className="flex min-h-10 items-center text-sm font-semibold text-muted underline underline-offset-4"
             >
               {T.submitExam}
             </button>
@@ -656,7 +656,7 @@ function ExamRunner({ attemptId }: { attemptId: string }) {
                   }}
                   aria-label={`${T.question(i + 1)}${isMarked ? `, ${T.legendMarked}` : ""}${isAnswered ? `, ${T.legendAnswered}` : `, ${T.legendUnanswered}`}`}
                   aria-current={isCurrent ? "step" : undefined}
-                  className={`tnum relative flex aspect-square min-h-11 items-center justify-center rounded-field text-sm font-semibold ${cls} ${
+                  className={`tnum relative flex aspect-square min-h-10 items-center justify-center rounded-field text-sm font-semibold ${cls} ${
                     isCurrent ? "outline outline-2 outline-offset-2 outline-ink" : ""
                   } ${isAnswered || isMarked ? "palette-pop" : ""}`}
                 >

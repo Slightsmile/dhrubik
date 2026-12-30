@@ -58,7 +58,7 @@ export default function ForgotPasswordPage() {
           <p className="mt-2 text-sm leading-relaxed text-ink-soft">{c.doneBody}</p>
           <a
             href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("Password reset — Dhrubik")}&body=${encodeURIComponent(`My account email: ${email}`)}`}
-            className="mt-4 inline-flex min-h-12 items-center gap-2 rounded-full bg-ink px-5 text-sm font-semibold text-white"
+            className="mt-4 inline-flex min-h-12 items-center gap-2 rounded-full bg-brand px-5 text-sm font-semibold text-white"
           >
             <Mail className="size-4" aria-hidden /> {c.mail} ({SUPPORT_EMAIL})
           </a>
