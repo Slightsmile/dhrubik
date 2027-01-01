@@ -14,7 +14,7 @@ import { Logo } from "@/components/Logo";
 const COPY = {
   bn: {
     title: "আপনার অ্যাকাউন্ট খুলুন",
-    sub: "ফ্রি শুরু করুন — প্রতিদিন ১টি Full Mock ও ১টি Quick Run।",
+    sub: "ফ্রি শুরু করুন — প্রতিদিন ১টি Quick Run সম্পূর্ণ ফ্রি।",
     name: "পূর্ণ নাম",
     email: "ইমেইল",
     password: "পাসওয়ার্ড",
@@ -39,7 +39,7 @@ const COPY = {
   },
   en: {
     title: "Create your account",
-    sub: "Free to start — one Full Mock and one Quick Run every day.",
+    sub: "Free to start — one Quick Run every day.",
     name: "Full name",
     email: "Email",
     password: "Password",

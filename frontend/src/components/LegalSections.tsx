@@ -102,7 +102,7 @@ export function TermsContent() {
         </section>
         <section>
           <h2>ফ্রি ও Pro প্ল্যান</h2>
-          <p>ফ্রি প্ল্যানে প্রতিদিন ১টি Full Mock ও ১টি Quick Run পাওয়া যায়। Pro প্ল্যানে আনলিমিটেড মক, Mistake Vault রিট্রাই ও ব্যক্তিগত স্টাডি প্ল্যান পাওয়া যায়। মূল্য ও মেয়াদ প্ল্যান পাতায় উল্লেখ থাকে।</p>
+          <p>ফ্রি প্ল্যানে প্রতিদিন ১টি Quick Run পাওয়া যায় এবং মৌলিক ফলাফল (স্কোর, শতাংশ, পাস/ফেল ও সঠিক/ভুল/বাদ দেওয়ার সংখ্যা) দেখা যায়। Pro প্ল্যানে আনলিমিটেড Full Mock ও Quick Run, বিষয়ভিত্তিক বিশ্লেষণ, Mistake Vault রিট্রাই, সহজ ব্যাখ্যা ও ব্যক্তিগত স্টাডি প্ল্যান পাওয়া যায়। মূল্য ও মেয়াদ প্ল্যান পাতায় উল্লেখ থাকে।</p>
         </section>
         <section>
           <h2>বিষয়বস্তু</h2>
@@ -137,7 +137,7 @@ export function TermsContent() {
         </section>
         <section>
           <h2>Free and Pro plans</h2>
-          <p>The Free plan gives one Full Mock and one Quick Run every day. Pro includes unlimited mocks, Mistake Vault retries and a personal study plan. Price and duration are shown on the plans page.</p>
+          <p>The Free plan gives one Quick Run every day with a basic scorecard (score, percentage, pass/fail and correct/incorrect/unanswered counts). Pro includes unlimited Full Mocks and Quick Runs, subject and topic breakdowns, Mistake Vault retries, simple explanations and a personal study plan. Price and duration are shown on the plans page.</p>
         </section>
         <section>
           <h2>Content</h2>

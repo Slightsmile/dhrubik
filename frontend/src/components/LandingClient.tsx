@@ -55,7 +55,7 @@ const COPY = {
     heroKicker: "বিসিএস প্রিলিমিনারি",
     heroCta: "ফ্রি অ্যাকাউন্ট খুলুন",
     heroSecondary: "কীভাবে কাজ করে দেখুন",
-    heroNote: "প্রতিদিন ১টি Full Mock ও ১টি Quick Run সম্পূর্ণ ফ্রি। কার্ড লাগবে না।",
+    heroNote: "প্রতিদিন ১টি Quick Run সম্পূর্ণ ফ্রি। কার্ড লাগবে না।",
     proofQuestions: (label: string) => `প্রশ্ন ব্যাংকে ${label}`,
     proofSubjects: "১০টি বিষয়",
     proofExplanations: "প্রতিটি প্রশ্নে ব্যাখ্যা",
@@ -75,7 +75,7 @@ const COPY = {
         body: "আসল পরীক্ষার অর্ধেক পেপার, একই নেগেটিভ মার্কিং ও পাস মার্ক। সময় শেষ হলে নিজে থেকেই জমা হবে।",
         cta: "শুরু করুন",
         href: "/register?mode=FULL_MOCK",
-        pro: false,
+        pro: true,
       },
       {
         name: "Quick Run",
@@ -131,7 +131,7 @@ const COPY = {
     steps: [
       ["ফ্রি অ্যাকাউন্ট খুলুন", "এক মিনিটেই অ্যাকাউন্ট — কার্ড লাগবে না। নিজের টার্গেট বিসিএস ব্যাচ বেছে নিন।"],
       ["মক বা কুইক রান দিন", "উত্তর দিন, যেটা নিয়ে সন্দেহ সেটা ফ্ল্যাগ করুন, ঘড়ি চলতে দিন। সময় শেষে নিজে থেকেই জমা হবে।"],
-      ["যা ভুল হয়েছে তা ঠিক করুন", "বিষয় ও টপিক অনুযায়ী স্কোর দেখুন, Mistake Vault-এ ভুল রিট্রাই করুন, স্টাডি প্ল্যান অনুসরণ করুন।"],
+      ["যা ভুল হয়েছে তা ঠিক করুন", "মৌলিক ফলাফল দেখুন। Pro-তে বিষয় ও টপিক অনুযায়ী বিশ্লেষণ, Mistake Vault রিট্রাই ও স্টাডি প্ল্যান আছে।"],
     ],
     plansTag: "প্ল্যান ও মূল্য",
     plansTitle: "ফ্রি শুরু করুন। পরীক্ষা কাছে এলে Pro নিন।",
@@ -141,7 +141,7 @@ const COPY = {
       note: "চেষ্টা করে দেখার জন্য",
       price: "৳০",
       period: "চিরকাল ফ্রি",
-      items: ["প্রতিদিন ১টি Full Mock", "প্রতিদিন ১টি Quick Run", "বিষয়ভিত্তিক স্কোর ও ব্যাখ্যা"],
+      items: ["প্রতিদিন ১টি Quick Run", "মৌলিক ফলাফল — স্কোর ও পাস/ফেল", "কার্ড ছাড়াই শুরু"],
       cta: "ফ্রি অ্যাকাউন্ট খুলুন",
     },
     proPlan: {
@@ -150,14 +150,14 @@ const COPY = {
       badge: "সবচেয়ে জনপ্রিয়",
       price: PRO_PRICE_LABEL,
       period: `প্রতি ${PRO_DURATION_DAYS} দিনে`,
-      items: ["আনলিমিটেড মক ও কুইক রান", "Mistake Vault রিট্রাই", "AI ব্যাখ্যা ও স্টাডি প্ল্যান"],
+      items: ["আনলিমিটেড Full Mock ও Quick Run", "Mistake Vault রিট্রাই", "বিষয়ভিত্তিক বিশ্লেষণ ও AI ব্যাখ্যা"],
       cta: "Pro নিন",
     },
     compare: [
-      ["প্রতিদিনের মক", "১টি Full Mock + ১টি Quick Run", "আনলিমিটেড"],
+      ["প্রতিদিনের পরীক্ষা", "১টি Quick Run", "আনলিমিটেড Full Mock ও Quick Run"],
       ["Mistake Vault", "—", "আনলিমিটেড রিট্রাই"],
-      ["স্টাডি প্ল্যান", "বিষয়ভিত্তিক স্কোর", "৭ দিনের ব্যক্তিগত প্ল্যান"],
-      ["প্রশ্নের সহজ ব্যাখ্যা", "বিস্তারিত ব্যাখ্যা", "AI সহজ ব্যাখ্যা"],
+      ["ফলাফল বিশ্লেষণ", "মৌলিক স্কোরকার্ড", "বিষয়ভিত্তিক স্কোর ও ৭ দিনের স্টাডি প্ল্যান"],
+      ["উত্তরের ব্যাখ্যা", "—", "বিস্তারিত ব্যাখ্যা ও AI সহজ ব্যাখ্যা"],
     ],
     compareHead: ["সুবিধা", "Free", "Pro"],
     refund: `লঞ্চ অফার: পেমেন্ট গেটওয়ে চালু না হওয়া পর্যন্ত Pro এখন কার্ড ছাড়াই চালু করা যায়। চালু হলে ${PRO_REFUND_DAYS} দিনের রিফান্ড নীতি প্রযোজ্য হবে।`,
@@ -178,7 +178,7 @@ const COPY = {
       ["আমার ডেটা কতটা নিরাপদ?", "পাসওয়ার্ড হ্যাশ করে রাখা হয়, কুকি HttpOnly ও SameSite নীতিতে সুরক্ষিত, এবং আপনার উত্তর ও ফলাফল শুধু আপনার অ্যাকাউন্টেই দেখা যায়।"],
     ],
     finalTitle: "আপনার পরের মক পরীক্ষা অপেক্ষা করছে।",
-    finalSub: "আজই শুরু করুন — প্রথম দিনের মক সম্পূর্ণ ফ্রি।",
+    finalSub: "আজই শুরু করুন — প্রতিদিন ১টি Quick Run সম্পূর্ণ ফ্রি।",
     finalCta: "ফ্রি অ্যাকাউন্ট খুলুন",
     footerTagline: "বিসিএস প্রিলিমিনারি প্রস্তুতির জন্য পরীক্ষার মতো মক টেস্ট প্ল্যাটফর্ম।",
     footerProduct: "প্রোডাক্ট",
@@ -256,7 +256,7 @@ const COPY = {
     heroKicker: "BCS Preliminary",
     heroCta: "Create a free account",
     heroSecondary: "See how it works",
-    heroNote: "One Full Mock and one Quick Run every day, free. No card needed.",
+    heroNote: "One Quick Run every day, free. No card needed.",
     proofQuestions: (label: string) => `${label} in the bank`,
     proofSubjects: "10 subjects",
     proofExplanations: "Explanation for every question",
@@ -276,7 +276,7 @@ const COPY = {
         body: "Half the real paper, with the same negative marking and pass line. It submits itself when the clock runs out.",
         cta: "Start",
         href: "/register?mode=FULL_MOCK",
-        pro: false,
+        pro: true,
       },
       {
         name: "Quick Run",
@@ -332,7 +332,7 @@ const COPY = {
     steps: [
       ["Create a free account", "About a minute, no card. Pick your target BCS batch so your plan fits."],
       ["Sit a mock or a quick run", "Answer, flag what you're unsure of, and let the clock run. It submits itself when time is up."],
-      ["Fix what you missed", "See your score by subject and topic, retry your mistakes, and follow the study plan."],
+      ["Fix what you missed", "See your basic results. Pro adds the subject and topic breakdown, Mistake Vault retries and a study plan."],
     ],
     plansTag: "Plans & pricing",
     plansTitle: "Start free. Go Pro when the exam gets close.",
@@ -342,7 +342,7 @@ const COPY = {
       note: "For trying it out",
       price: "৳0",
       period: "Free forever",
-      items: ["One Full Mock every day", "One Quick Run every day", "Scores by subject with explanations"],
+      items: ["One Quick Run every day", "Basic results — score and pass/fail", "No card needed"],
       cta: "Create a free account",
     },
     proPlan: {
@@ -351,14 +351,14 @@ const COPY = {
       badge: "Most popular",
       price: PRO_PRICE_LABEL,
       period: `per ${PRO_DURATION_DAYS} days`,
-      items: ["Unlimited mocks and quick runs", "Mistake Vault retries", "AI explanations and study plans"],
+      items: ["Unlimited Full Mocks and Quick Runs", "Mistake Vault retries", "Subject breakdown and AI explanations"],
       cta: "Go Pro",
     },
     compare: [
-      ["Daily mocks", "1 Full Mock + 1 Quick Run", "Unlimited"],
+      ["Daily exams", "1 Quick Run", "Unlimited Full Mocks & Quick Runs"],
       ["Mistake Vault", "—", "Unlimited retries"],
-      ["Study plan", "Subject-wise scores", "Personal 7-day plan"],
-      ["Simpler explanations", "Detailed explanation", "AI simple explanation"],
+      ["Results analysis", "Basic scorecard", "Subject breakdown and 7-day study plan"],
+      ["Answer explanations", "—", "Detailed explanations and AI simple explanation"],
     ],
     compareHead: ["Feature", "Free", "Pro"],
     refund: `Launch offer: Pro can be activated without a card until the payment gateway goes live. Once live, a ${PRO_REFUND_DAYS}-day refund policy applies.`,
@@ -379,7 +379,7 @@ const COPY = {
       ["How safe is my data?", "Passwords are hashed, cookies are HttpOnly and SameSite-protected, and your answers and results are visible only to your own account."],
     ],
     finalTitle: "Your next mock is waiting.",
-    finalSub: "Start today — your first day's mock is completely free.",
+    finalSub: "Start today — one Quick Run every day is completely free.",
     finalCta: "Create a free account",
     footerTagline: "A mock-test platform for BCS Preliminary preparation.",
     footerProduct: "Product",
@@ -815,8 +815,8 @@ export default function LandingClient({ initialSubjects = null }: { initialSubje
         ...c.proPlan,
         items:
           lang === "bn"
-            ? ["আনলিমিটেড মক ও কুইক রান", "Mistake Vault রিট্রাই", "সহজ ব্যাখ্যা ও স্টাডি প্ল্যান"]
-            : ["Unlimited mocks and quick runs", "Mistake Vault retries", "Simple explanations and a study plan"],
+            ? ["আনলিমিটেড Full Mock ও Quick Run", "বিষয়ভিত্তিক বিশ্লেষণ ও Mistake Vault রিট্রাই", "সহজ ব্যাখ্যা ও স্টাডি প্ল্যান"]
+            : ["Unlimited Full Mocks and Quick Runs", "Subject breakdown and Mistake Vault retries", "Simple explanations and a study plan"],
       };
   const compareRows = aiEnabled
     ? c.compare

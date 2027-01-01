@@ -162,7 +162,7 @@ export default function ProfilePage() {
           </dl>
         ) : (
           <p className="mt-2 text-sm text-muted">
-            Free plan: one Full Mock and one Quick Run per day. Pro is {PRO_PRICE_LABEL} / {PRO_DURATION_DAYS} days.
+            Free plan: one Quick Run and a basic scorecard per day. Pro is {PRO_PRICE_LABEL} / {PRO_DURATION_DAYS} days.
           </p>
         )}
         <div className="mt-4 flex flex-wrap gap-3">
