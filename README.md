@@ -498,7 +498,7 @@ Created by `npm run db:seed`. The password for all three is **`Password123!`** (
 ```bash
 cd backend
 npm run test:unit          # 53 unit tests — no database needed
-npm run test               # 80 tests: 53 unit + 27 integration against PostgreSQL
+npm run test               # 88 tests: 53 unit + 35 integration against PostgreSQL
 npm run typecheck          # tsc --noEmit
 ```
 
@@ -512,8 +512,31 @@ npm run typecheck          # tsc --noEmit
 | `tests/integration/exam.flow.test.ts` | Auth, answer-key leak checks, real-time answers, auto-submit on expiry, concurrent submits, Full Mock Pro-only lock (`PRO_ONLY_MODE`), Free daily limit, basic vs full result (`reviewLocked`), Pro gating, vault `ACTIVE → MASTERED`, ownership |
 | `tests/integration/admin.test.ts` | Admin access control, question CRUD with Bangla, validation, in-use deletes, ExamConfig editing (including `freeAccess`) |
 | `tests/integration/notifications.test.ts` | Device registration and removal, ownership, validation, a test push to a non-existent device is reported as failed |
+| `tests/integration/auth.session.test.ts` | Cookie-only browser JWTs, `tokenVersion` invalidation on password change, CSRF origin blocking |
+| `tests/integration/auth.passwordreset.test.ts` | No account enumeration, full reset flow, token reuse/supersede/expiry, old-session invalidation |
 
 The integration suite needs a migrated, seeded database at `DATABASE_URL` (it tells you exactly what to run if it cannot find one). It creates its own uniquely named users and removes them afterwards. The suite runs files sequentially in a single worker (`vitest.config.ts`) so a hosted database such as Neon does not run out of connections; against a local PostgreSQL it finishes in a few seconds.
+
+### Frontend tests
+
+```bash
+cd frontend
+npm test                   # 11 Vitest tests — timer math, save queue, Button states (jsdom)
+npm run e2e                # 2 Playwright specs: exam lifecycle + admin login (starts both servers automatically)
+```
+
+| Suite | Covers |
+| --- | --- |
+| `src/lib/examTimer.test.ts` | Server-derived countdown: refresh continuity, clamping at 00:00, expiry |
+| `src/lib/saveQueue.test.ts` | Serialised answer saves, transient retries, fatal 403/409, flush-before-submit |
+| `src/components/ui.test.tsx` | Button rendering and loading state (React Testing Library) |
+| `e2e/exam.spec.ts` | Register → Quick Run → answer → mark → reload → submit → results; admin sign-in → `/admin` |
+
+The Playwright suite needs a migrated, seeded PostgreSQL (same `DATABASE_URL` as the backend). Locally on Windows it reuses the installed Edge (`channel: msedge`); CI installs Chromium. `npx playwright install chromium` sets it up elsewhere.
+
+### CI
+
+`.github/workflows/ci.yml` runs on every push/PR to `main`: the backend job (Postgres 16 service, migrate + seed, typecheck, 88 tests, build), the frontend job (typecheck, lint, 11 Vitest tests, production build) and an E2E job (Playwright against both servers).
 
 ---
 

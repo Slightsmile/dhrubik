@@ -10,6 +10,8 @@ import { Badge, Button, ErrorState, Modal, PageLoader, Spinner, buttonClasses } 
 import { useFetch } from "@/lib/useFetch";
 import { Logo } from "@/components/Logo";
 import { useLang } from "@/lib/i18n";
+import { remainingTimeMs, timerAnchor } from "@/lib/examTimer";
+import { createSaveQueue, type SaveState } from "@/lib/saveQueue";
 
 const OPTIONS: Option[] = ["A", "B", "C", "D"];
 const EMPTY: ExamQuestion[] = [];
@@ -129,8 +131,6 @@ const EXAM_COPY = {
   },
 } as const;
 
-type SaveState = "idle" | "saving" | "saved" | "error";
-
 interface Patch {
   questionId: string;
   selectedOption?: Option | null;
@@ -177,12 +177,8 @@ function ExamRunner({ attemptId }: { attemptId: string }) {
 
   const source = useCallback(async (): Promise<SessionData> => {
     const session = await api.get<ExamSession>(`/exams/${attemptId}`);
-    return {
-      session,
-      questions: session.questions,
-      receivedAt: Date.now(),
-      baseRemainingMs: new Date(session.attempt.endsAt).getTime() - new Date(session.attempt.serverTime).getTime(),
-    };
+    // Anchor the countdown to the server's clock at the moment the payload arrived.
+    return { session, questions: session.questions, ...timerAnchor(session.attempt, Date.now()) };
   }, [attemptId]);
   const { data, error, reload } = useFetch(source);
 
@@ -201,7 +197,13 @@ function ExamRunner({ attemptId }: { attemptId: string }) {
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [now, setNow] = useState<number | null>(null);
 
-  const saveQueue = useRef<Promise<unknown>>(Promise.resolve());
+  const [saveQueue] = useState(() =>
+    createSaveQueue({
+      onState: setSaveState,
+      // 403 (time is up) and 409 (already submitted) will never succeed on retry.
+      isFatal: (err) => err instanceof ApiError && (err.status === 403 || err.status === 409),
+    }),
+  );
   const submittingRef = useRef(false);
   const autoSubmitted = useRef(false);
 
@@ -211,7 +213,7 @@ function ExamRunner({ attemptId }: { attemptId: string }) {
   // wrong device clock cannot extend it, because the offset is taken from the
   // server's own clock at load time.
   const tick = now ?? data?.receivedAt ?? 0;
-  const remainingMs = data ? data.baseRemainingMs - (tick - data.receivedAt) : 0;
+  const remainingMs = data ? remainingTimeMs(data, tick) : 0;
 
   useEffect(() => {
     if (!data || needsBegin) return;
@@ -227,22 +229,9 @@ function ExamRunner({ attemptId }: { attemptId: string }) {
   /** Queue a PATCH; serialised so rapid taps can't race each other. */
   const persist = useCallback(
     (patch: Patch) => {
-      setSaveState("saving");
-      const send = (attempt: number): Promise<unknown> =>
-        api.patch(`/exams/${attemptId}/answer`, patch).catch((err: unknown) => {
-          // 403 (time is up) and 409 (already submitted) will never succeed on retry.
-          const fatal = err instanceof ApiError && (err.status === 403 || err.status === 409);
-          if (fatal || attempt >= 4) throw err;
-          return new Promise((resolve) => setTimeout(resolve, 1200)).then(() => send(attempt + 1));
-        });
-      saveQueue.current = saveQueue.current
-        .then(() => send(1))
-        .then(
-          () => setSaveState("saved"),
-          () => setSaveState("error"),
-        );
+      void saveQueue.enqueue(() => api.patch(`/exams/${attemptId}/answer`, patch));
     },
-    [attemptId],
+    [attemptId, saveQueue],
   );
 
   function update(id: string, changes: Partial<Pick<ExamQuestion, "selectedOption" | "isMarkedForReview">>, patch: Patch) {
@@ -270,7 +259,8 @@ function ExamRunner({ attemptId }: { attemptId: string }) {
     submittingRef.current = true;
     autoSubmitted.current = true;
     setSubmitting(true);
-    return saveQueue.current
+    return saveQueue
+      .flush()
       .then(() => api.post(`/exams/${attemptId}/submit`))
       .then(() => {
         router.replace(`/results/${attemptId}`);
@@ -283,7 +273,7 @@ function ExamRunner({ attemptId }: { attemptId: string }) {
         submittingRef.current = false;
         setSubmitting(false);
       });
-  }, [data, attemptId, router]);
+  }, [data, attemptId, router, saveQueue]);
 
   async function startExam() {
     setBeginning(true);
