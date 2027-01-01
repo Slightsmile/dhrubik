@@ -48,6 +48,7 @@ model User {
   attempts       ExamAttempt[]
   vaultItems     MistakeVault[]
   pushSubs       PushSubscription[]
+  resetTokens    PasswordResetToken[]
 
   @@map("users")
 }
@@ -237,4 +238,21 @@ model PushSubscription {
 
   @@index([userId])
   @@map("push_subscriptions")
+}
+
+// ── Password reset ─────────────────────────────────────────────────────────
+
+// Only the SHA-256 hash of a reset token is stored; the raw token exists only
+// in the emailed link. Single-use, 30-minute expiry.
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("password_reset_tokens")
 }

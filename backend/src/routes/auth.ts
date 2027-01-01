@@ -4,9 +4,10 @@ import { Prisma, type User } from "@prisma/client";
 import { ApiError } from "../lib/errors";
 import { clearAuthCookie, isApiClient, setAuthCookie, signToken, toAuthUser } from "../lib/auth";
 import { prisma } from "../lib/prisma";
-import { loginSchema, registerSchema, type LoginInput, type RegisterInput } from "../lib/schemas";
+import { forgotPasswordSchema, loginSchema, registerSchema, resetPasswordSchema, type LoginInput, type RegisterInput } from "../lib/schemas";
 import { currentUser, requireAuth } from "../middleware/auth";
 import { validate, validated } from "../middleware/validate";
+import { requestPasswordReset, resetPassword } from "../services/passwordReset";
 import { getPlanState } from "../services/subscription";
 
 const router = Router();
@@ -61,6 +62,25 @@ router.post("/login", validate({ body: loginSchema }), async (req, res) => {
 router.post("/logout", (_req, res) => {
   clearAuthCookie(res);
   res.json({ ok: true });
+});
+
+/**
+ * Request a password-reset link. Always answers 200 with the same message so
+ * the endpoint cannot be used to discover which emails have accounts.
+ * Outside production with no email provider configured, the response also
+ * carries `devResetUrl` for local testing.
+ */
+router.post("/forgot-password", validate({ body: forgotPasswordSchema }), async (_req, res) => {
+  const { body } = validated<{ email: string }>(res);
+  const result = await requestPasswordReset(body.email);
+  res.json({ ok: true, message: "If an account exists for that email, a reset link is on its way.", ...result });
+});
+
+/** Consume a reset token and set the new password. Signs out every existing session. */
+router.post("/reset-password", validate({ body: resetPasswordSchema }), async (_req, res) => {
+  const { body } = validated<{ token: string; newPassword: string }>(res);
+  await resetPassword(body.token, body.newPassword);
+  res.json({ ok: true, message: "Your password has been updated. Log in with the new password." });
 });
 
 router.get("/me", requireAuth, async (_req, res) => {

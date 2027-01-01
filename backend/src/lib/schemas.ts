@@ -17,6 +17,15 @@ export const registerSchema = z.object({
   targetBcsBatch: targetBcsBatchSchema.optional(),
 });
 
+export const forgotPasswordSchema = z.object({
+  email: emailSchema,
+});
+
+export const resetPasswordSchema = z.object({
+  token: z.string().trim().min(16, "Reset token is missing").max(256),
+  newPassword: passwordSchema,
+});
+
 export const loginSchema = z.object({
   email: emailSchema,
   password: z.string().min(1, "Password is required"),

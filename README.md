@@ -46,7 +46,7 @@ Built for the MARKORA SOLUTIONS technical assessment. Bangla and English content
 | Route | Who | What |
 | --- | --- | --- |
 | `/` | public | Landing page. Signed-in visitors are sent to `/dashboard` |
-| `/login`, `/register` | public | Email and password with show/hide, forgot-password help, batch select and consent links. Both land on `/dashboard` after success. Demo accounts live in this README only |
+| `/login`, `/register` | public | Email and password with show/hide, forgot-password and reset flow, batch select and consent links. Both land on `/dashboard` after success. Demo accounts live in this README only |
 | `/dashboard` | signed in | Exam mode cards, continue an open exam, recent attempts |
 | `/exam/[attemptId]` | owner | The exam engine: timer, palette, auto-save, submit |
 | `/results`, `/results/[attemptId]` | signed in | Attempt history; Free gets the basic scorecard, Pro gets charts and full answer review |
@@ -329,6 +329,8 @@ Base URL: `http://localhost:4000/api` (or `/api` through the frontend). Every re
 | POST | `/auth/register` | 🔓 | `{ name, email, password, targetBcsBatch? }` | `201 { user, token? }` + sets the HttpOnly cookie. `409` if the email exists. Password ≥ 8 chars. The `token` field is only returned to explicit API clients (`X-Client: api` header or `?client=api`) — browsers use the cookie only |
 | POST | `/auth/login` | 🔓 | `{ email, password }` | `200 { user, token? }` + sets the cookie. `401 INVALID_CREDENTIALS` (same error for unknown email and wrong password). `token` is only returned to API clients (`X-Client: api`) |
 | POST | `/auth/logout` | 🔓 | — | Clears the cookie |
+| POST | `/auth/forgot-password` | 🔓 | `{ email }` | Always `200 { ok, message }` (no account enumeration). Emails a 30-minute single-use reset link via Resend when `RESEND_API_KEY` is set; outside production without a provider it also returns `devResetUrl` and logs the link |
+| POST | `/auth/reset-password` | 🔓 | `{ token, newPassword }` | `200 { ok, message }`. Marks the token used, invalidates every other session (tokenVersion bump) and all other reset links. `400 RESET_TOKEN_INVALID` for unknown, used or expired tokens |
 | GET | `/auth/me` | 🔒 | — | `{ user, plan: { plan, isActivePro, subscription } }` |
 | PUT | `/profile` | 🔒 | `{ name?, targetBcsBatch? }` | At least one field |
 
@@ -560,6 +562,7 @@ Things that are easy to get wrong:
 - **Passwords** hashed with `bcrypt` (cost 10); never serialised in any response.
 - **Session** — JWT (`{ userId, role, tv }`) in an `HttpOnly`, `SameSite=Lax` cookie named `dhrubik_token`, `Secure` in production. The user is re-loaded on every request, so role changes apply immediately. The JWT is never returned in the JSON body for browser callers (only to explicit API clients via `X-Client: api`).
 - **Session invalidation** — every user has a `tokenVersion` (`tv`) embedded in their tokens; changing or resetting the password bumps it, instantly invalidating every other session. The device that changed the password gets a fresh cookie.
+- **Password reset** — single-use tokens (32 random bytes, stored only as a SHA-256 hash, 30-minute expiry); requesting a new link invalidates earlier ones; the reset endpoint answers identically for unknown emails.
 - **CSRF** — non-GET requests arriving with a foreign `Origin`/`Referer` (outside `FRONTEND_URL`) are rejected with `403 FORBIDDEN_ORIGIN`. Bearer-token calls and requests with no browser origin (curl, tests) are unaffected.
 - **Headers** — `helmet` (CSP, `nosniff`, frame protections…).
 - **CORS** — strict allow-list from `FRONTEND_URL`; other origins get no usable `Access-Control-Allow-Origin`.
@@ -598,7 +601,7 @@ The demo accounts in [Test credentials](#test-credentials) are seeded on this in
 | Build | `npm ci && npx prisma generate && npm run build && npx prisma migrate deploy` |
 | Start | `npm start` (runs `node dist/index.js`) |
 | Health check | `/api/health` |
-| Environment | `DATABASE_URL`, `JWT_SECRET`, `FRONTEND_URL`, `NODE_ENV=production`, `PORT` (platform-provided), optional `GEMINI_API_KEY`, `GEMINI_MODEL`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (see [Installable app & notifications](#installable-app--notifications)) |
+| Environment | `DATABASE_URL`, `JWT_SECRET`, `FRONTEND_URL`, `NODE_ENV=production`, `PORT` (platform-provided), optional `RESEND_API_KEY`, `EMAIL_FROM`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (see [Installable app & notifications](#installable-app--notifications)) |
 
 Seed once after the first deploy (Render shell): `npm run db:seed`. The app trusts one proxy hop (`trust proxy = 1`) so rate limiting sees real client IPs.
 
