@@ -1,5 +1,7 @@
 # Dhrubik — AI-Powered BCS Preliminary Online Examination Platform
 
+[![CI](https://github.com/Slightsmile/dhrubik/actions/workflows/ci.yml/badge.svg)](https://github.com/Slightsmile/dhrubik/actions/workflows/ci.yml)
+
 A production-ready, mobile-first platform for practising the **BCS Preliminary** exam: a 100-question Full Mock and a 50-question Quick Run under real exam conditions (server-side timer, negative marking), a personal **Mistake Vault**, and a backend-only **AI coach** that explains questions and builds a 7-day study plan.
 
 Built for the MARKORA SOLUTIONS technical assessment. Bangla and English content throughout (UTF-8).
