@@ -71,6 +71,9 @@ const EXAM_COPY = {
     backDashboard: "ড্যাশবোর্ডে ফিরে যান",
     examLabel: "পরীক্ষা",
     loadingExam: "পরীক্ষা প্রস্তুত হচ্ছে…",
+    timeWarning10: "পরীক্ষা শেষ হতে ১০ মিনিট বাকি।",
+    timeWarning5: "পরীক্ষা শেষ হতে ৫ মিনিট বাকি।",
+    timeWarning1: "শেষ ১ মিনিট! সময় শেষ হলে পরীক্ষা নিজে থেকেই জমা হবে।",
     question: (n: number) => `প্রশ্ন ${n}`,
   },
   en: {
@@ -127,6 +130,9 @@ const EXAM_COPY = {
     backDashboard: "Back to dashboard",
     examLabel: "Exam",
     loadingExam: "Preparing your exam…",
+    timeWarning10: "10 minutes left in the exam.",
+    timeWarning5: "5 minutes left in the exam.",
+    timeWarning1: "Last minute! The exam submits itself when time runs out.",
     question: (n: number) => `Question ${n}`,
   },
 } as const;
@@ -426,6 +432,9 @@ function ExamRunner({ attemptId }: { attemptId: string }) {
   const urgent = remainingMs <= 5 * 60 * 1000;
   const critical = remainingMs <= 60 * 1000;
   const saveLabel = saveState === "saving" ? T.saving : saveState === "saved" ? T.saved : saveState === "error" ? T.saveError : "";
+  // Announces each milestone once as the live region text changes (10 → 5 → 1 minute).
+  const timeAnnouncement =
+    remainingMs <= 60 * 1000 ? T.timeWarning1 : remainingMs <= 5 * 60 * 1000 ? T.timeWarning5 : remainingMs <= 10 * 60 * 1000 ? T.timeWarning10 : "";
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-5xl flex-col md:flex-row">
@@ -702,6 +711,11 @@ function ExamRunner({ attemptId }: { attemptId: string }) {
           <p className="text-center text-xs text-muted">{T.discardHint}</p>
         </div>
       </Modal>
+
+      {/* Screen-reader timer milestones (10 / 5 / 1 minute left) */}
+      <span className="sr-only" role="status" aria-live="assertive" aria-atomic="true">
+        {timeAnnouncement}
+      </span>
 
       {/* Submit confirmation */}
       <Modal open={confirmOpen} onClose={() => setConfirmOpen(false)} title={T.confirmTitle}>

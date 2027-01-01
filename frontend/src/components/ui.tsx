@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { LoaderCircle } from "lucide-react";
 import { cn } from "@/lib/cn";
 
@@ -295,21 +295,31 @@ export function Modal({
   children: React.ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  const restoreFocusTo = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
     if (open && !dialog.open) {
+      // Remember what had focus so closing returns the user there.
+      restoreFocusTo.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
       dialog.showModal();
-      // Native focusing picks the first control; a [data-autofocus] child overrides it.
+      // Native <dialog> traps focus and handles Escape; a [data-autofocus]
+      // child overrides the default first-control focus.
       dialog.querySelector<HTMLElement>("[data-autofocus]")?.focus();
     }
-    if (!open && dialog.open) dialog.close();
+    if (!open && dialog.open) {
+      dialog.close();
+      restoreFocusTo.current?.focus();
+      restoreFocusTo.current = null;
+    }
   }, [open]);
 
   return (
     <dialog
       ref={ref}
+      aria-labelledby={titleId}
       onClose={onClose}
       onCancel={(e) => {
         e.preventDefault();
@@ -322,7 +332,7 @@ export function Modal({
     >
       {open && (
         <div className="p-5 sm:p-6">
-          <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
+          <h2 id={titleId} className="text-xl font-semibold tracking-tight">{title}</h2>
           <div className="mt-3">{children}</div>
         </div>
       )}

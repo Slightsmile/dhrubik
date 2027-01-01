@@ -25,6 +25,7 @@ function methodLabel(method: string) {
 export default function ProfilePage() {
   const { user, plan, isPro, refresh, logout } = useAuth();
   const { lang } = useLang();
+  const t = (bn: string, en: string) => (lang === "bn" ? bn : en);
   const router = useRouter();
   const [name, setName] = useState(user?.name ?? "");
   const [batch, setBatch] = useState(user?.targetBcsBatch ?? "");
@@ -64,10 +65,10 @@ export default function ProfilePage() {
         examDate: examDate || null,
       });
       await refresh();
-      setMessage("Profile updated");
+      setMessage(t("প্রোফাইল আপডেট হয়েছে", "Profile updated"));
     } catch (err) {
       setErrors(fieldErrors(err));
-      if (!(err instanceof ApiError) || err.status !== 400) setMessage(err instanceof Error ? err.message : "Could not update profile");
+      if (!(err instanceof ApiError) || err.status !== 400) setMessage(err instanceof Error ? err.message : t("প্রোফাইল আপডেট করা যায়নি", "Could not update profile"));
     } finally {
       setLoading(false);
     }
@@ -83,7 +84,7 @@ export default function ProfilePage() {
       return;
     }
     if (pw.newPassword !== pw.confirm) {
-      setPwErrors({ confirm: "Passwords do not match" });
+      setPwErrors({ confirm: t("পাসওয়ার্ড দুটি মিলছে না", "Passwords do not match") });
       return;
     }
     setPwLoading(true);
@@ -94,7 +95,7 @@ export default function ProfilePage() {
     } catch (err) {
       setPwErrors(fieldErrors(err));
       if (err instanceof ApiError && err.status === 401) setPwErrors({ currentPassword: "Current password is incorrect" });
-      else if (!(err instanceof ApiError) || err.status !== 400) setPwError(err instanceof Error ? err.message : "Could not change password");
+      else if (!(err instanceof ApiError) || err.status !== 400) setPwError(err instanceof Error ? err.message : t("পাসওয়ার্ড বদলানো যায়নি", "Could not change password"));
     } finally {
       setPwLoading(false);
     }
@@ -108,7 +109,7 @@ export default function ProfilePage() {
       await logout();
       router.replace("/");
     } catch (err) {
-      setDeleteError(err instanceof Error ? err.message : "Could not delete the account");
+      setDeleteError(err instanceof Error ? err.message : t("অ্যাকাউন্ট মুছে ফেলা যায়নি", "Could not delete the account"));
     } finally {
       setDeleting(false);
     }
@@ -128,7 +129,7 @@ export default function ProfilePage() {
   return (
     <div className="mx-auto flex w-full max-w-xl flex-col gap-6">
       <header>
-        <h1 className="text-3xl font-bold tracking-[-0.03em] md:text-4xl">Profile</h1>
+        <h1 className="text-3xl font-bold tracking-[-0.03em] md:text-4xl">{t("প্রোফাইল", "Profile")}</h1>
         <p className="mt-1 text-ink-soft">{user?.email}</p>
       </header>
 
@@ -136,7 +137,7 @@ export default function ProfilePage() {
       <Card className="p-5 md:p-6">
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
           <div>
-            <p className="text-sm text-muted">Plan</p>
+            <p className="text-sm text-muted">{t("প্ল্যান", "Plan")}</p>
             <p className="text-lg font-semibold">{isPro ? "Pro" : "Free"}</p>
           </div>
           <Badge tone={isPro ? "brand" : "neutral"}>{isPro ? "PRO" : "FREE"}</Badge>
@@ -144,33 +145,36 @@ export default function ProfilePage() {
         {plan?.subscription ? (
           <dl className="mt-4 grid gap-2 rounded-field bg-paper p-4 text-sm">
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-              <dt className="text-muted">Status</dt>
-              <dd className="font-medium">{plan.subscription.status === "ACTIVE" ? "Active" : "Expired"}</dd>
+              <dt className="text-muted">{t("স্ট্যাটাস", "Status")}</dt>
+              <dd className="font-medium">{plan.subscription.status === "ACTIVE" ? t("চালু", "Active") : t("মেয়াদোত্তীর্ণ", "Expired")}</dd>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-              <dt className="text-muted">Valid until</dt>
+              <dt className="text-muted">{t("মেয়াদ শেষ", "Valid until")}</dt>
               <dd className="tnum font-medium">{formatDate(plan.subscription.expiryDate)}</dd>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-              <dt className="text-muted">Payment method</dt>
+              <dt className="text-muted">{t("পেমেন্ট পদ্ধতি", "Payment method")}</dt>
               <dd className="font-medium">{methodLabel(plan.subscription.paymentMethod)}</dd>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-              <dt className="text-muted">Price</dt>
-              <dd className="tnum font-medium">{PRO_PRICE_LABEL} / {PRO_DURATION_DAYS} days</dd>
+              <dt className="text-muted">{t("মূল্য", "Price")}</dt>
+              <dd className="tnum font-medium">{PRO_PRICE_LABEL} / {PRO_DURATION_DAYS} {t("দিন", "days")}</dd>
             </div>
           </dl>
         ) : (
           <p className="mt-2 text-sm text-muted">
-            Free plan: one Quick Run and a basic scorecard per day. Pro is {PRO_PRICE_LABEL} / {PRO_DURATION_DAYS} days.
+            {t(
+              `ফ্রি প্ল্যান: প্রতিদিন ১টি Quick Run ও মৌলিক স্কোরকার্ড। Pro ${PRO_PRICE_LABEL} / ${PRO_DURATION_DAYS} দিন।`,
+              `Free plan: one Quick Run and a basic scorecard per day. Pro is ${PRO_PRICE_LABEL} / ${PRO_DURATION_DAYS} days.`,
+            )}
           </p>
         )}
         <div className="mt-4 flex flex-wrap gap-3">
           <Link href="/upgrade" className={buttonClasses(isPro ? "secondary" : "primary", "md")}>
-            {isPro ? "Extend Pro" : "Upgrade to Pro"}
+            {isPro ? t("Pro বাড়ান", "Extend Pro") : t("Pro নিন", "Upgrade to Pro")}
           </Link>
           <Link href="/refund" className="inline-flex min-h-12 items-center text-sm font-medium text-muted underline underline-offset-4">
-            Billing & refund terms
+            {t("বিলিং ও রিফান্ড শর্ত", "Billing & refund terms")}
           </Link>
         </div>
       </Card>
@@ -178,10 +182,10 @@ export default function ProfilePage() {
       {/* Personal details */}
       <Card className="p-5 md:p-6">
         <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
-          <Field label="Full name" error={errors.name}>
+          <Field label={t("পূর্ণ নাম", "Full name")} error={errors.name}>
             <input type="text" autoComplete="name" className={inputClass(!!errors.name)} value={name} onChange={(e) => setName(e.target.value)} />
           </Field>
-          <Field label="Target BCS batch" error={errors.targetBcsBatch} hint="Shown on your dashboard.">
+          <Field label={t("টার্গেট বিসিএস ব্যাচ", "Target BCS batch")} error={errors.targetBcsBatch} hint={t("ড্যাশবোর্ডে দেখা যায়।", "Shown on your dashboard.")}>
             <select className={inputClass(!!errors.targetBcsBatch)} value={batch} onChange={(e) => setBatch(e.target.value)}>
               <option value="">{lang === "bn" ? "ব্যাচ নির্বাচন করুন" : "Select a batch"}</option>
               {BCS_BATCHES.map((b) => (
@@ -191,7 +195,7 @@ export default function ProfilePage() {
               ))}
             </select>
           </Field>
-          <Field label="Exam date" error={errors.examDate} hint="Optional — target BCS preliminary date.">
+          <Field label={t("পরীক্ষার তারিখ", "Exam date")} error={errors.examDate} hint={t("ঐচ্ছিক — টার্গেট বিসিএস প্রিলিমিনারি তারিখ।", "Optional — target BCS preliminary date.")}>
             <input type="date" className={inputClass(!!errors.examDate)} value={examDate} onChange={(e) => setExamDate(e.target.value)} />
           </Field>
           {message && (
@@ -200,7 +204,7 @@ export default function ProfilePage() {
             </p>
           )}
           <Button type="submit" loading={loading}>
-            Save changes
+            {t("পরিবর্তন সংরক্ষণ করুন", "Save changes")}
           </Button>
         </form>
       </Card>
@@ -211,7 +215,7 @@ export default function ProfilePage() {
           <p className="flex items-center gap-2 font-semibold">
             <Globe2 className="size-4 text-muted" aria-hidden /> Language / ভাষা
           </p>
-          <p className="mt-1 text-sm text-muted">Applies to the landing page, auth screens and app navigation on this device.</p>
+          <p className="mt-1 text-sm text-muted">{t("এই ডিভাইসে ল্যান্ডিং পেজ, লগ ইন/রেজিস্টার ও অ্যাপের নেভিগেশনে প্রযোজ্য।", "Applies to the landing page, auth screens and app navigation on this device.")}</p>
         </div>
         <LangToggle />
       </Card>
@@ -219,32 +223,35 @@ export default function ProfilePage() {
       {/* Notifications */}
       <Card className="p-5 md:p-6">
         <p className="flex items-center gap-2 font-semibold">
-          <Bell className="size-4 text-muted" aria-hidden /> Notifications
+          <Bell className="size-4 text-muted" aria-hidden /> {t("নোটিফিকেশন", "Notifications")}
         </p>
         {!notifications.supported ? (
-          <p className="mt-2 text-sm text-muted">This browser can&apos;t receive push notifications.</p>
+          <p className="mt-2 text-sm text-muted">{t("এই ব্রাউজার পুশ নোটিফিকেশন পেতে পারে না।", "This browser can't receive push notifications.")}</p>
         ) : notifications.status?.enabled === false ? (
-          <p className="mt-2 text-sm text-muted">Push notifications aren&apos;t configured on the server yet.</p>
+          <p className="mt-2 text-sm text-muted">{t("সার্ভারে এখনো পুশ নোটিফিকেশন চালু করা হয়নি।", "Push notifications aren't configured on the server yet.")}</p>
         ) : (
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-ink-soft">
               {notifications.status?.subscribed
-                ? `On for this device${notifications.status.devices > 1 ? ` · ${notifications.status.devices} devices` : ""}`
-                : "Off on this device"}
+                ? t(
+                    `এই ডিভাইসে চালু${notifications.status.devices > 1 ? ` · ${notifications.status.devices}টি ডিভাইস` : ""}`,
+                    `On for this device${notifications.status.devices > 1 ? ` · ${notifications.status.devices} devices` : ""}`,
+                  )
+                : t("এই ডিভাইসে বন্ধ", "Off on this device")}
             </p>
             <div className="flex flex-wrap gap-2">
               {notifications.status?.subscribed ? (
                 <>
                   <Button variant="secondary" size="sm" onClick={() => void notifications.sendTest()}>
-                    Send test
+                    {t("টেস্ট পাঠান", "Send test")}
                   </Button>
                   <Button variant="ghost" size="sm" onClick={() => void notifications.disable()}>
-                    Turn off
+                    {t("বন্ধ করুন", "Turn off")}
                   </Button>
                 </>
               ) : (
                 <Button size="sm" onClick={() => void notifications.enable()}>
-                  Enable
+                  {t("চালু করুন", "Enable")}
                 </Button>
               )}
             </div>
@@ -256,10 +263,10 @@ export default function ProfilePage() {
       {/* Password */}
       <Card className="p-5 md:p-6">
         <p className="flex items-center gap-2 font-semibold">
-          <KeyRound className="size-4 text-muted" aria-hidden /> Change password
+          <KeyRound className="size-4 text-muted" aria-hidden /> {t("পাসওয়ার্ড বদলান", "Change password")}
         </p>
         <form onSubmit={changePassword} className="mt-4 flex flex-col gap-4" noValidate>
-          <Field label="Current password" error={pwErrors.currentPassword}>
+          <Field label={t("বর্তমান পাসওয়ার্ড", "Current password")} error={pwErrors.currentPassword}>
             <input
               type="password"
               autoComplete="current-password"
@@ -268,7 +275,7 @@ export default function ProfilePage() {
               onChange={(e) => setPw((p) => ({ ...p, currentPassword: e.target.value }))}
             />
           </Field>
-          <Field label="New password" error={pwErrors.newPassword} hint="At least 8 characters.">
+          <Field label={t("নতুন পাসওয়ার্ড", "New password")} error={pwErrors.newPassword} hint={t("কমপক্ষে ৮ অক্ষর।", "At least 8 characters.")}>
             <input
               type="password"
               autoComplete="new-password"
@@ -277,7 +284,7 @@ export default function ProfilePage() {
               onChange={(e) => setPw((p) => ({ ...p, newPassword: e.target.value }))}
             />
           </Field>
-          <Field label="Confirm new password" error={pwErrors.confirm}>
+          <Field label={t("নতুন পাসওয়ার্ড আবার লিখুন", "Confirm new password")} error={pwErrors.confirm}>
             <input
               type="password"
               autoComplete="new-password"
@@ -289,11 +296,11 @@ export default function ProfilePage() {
           {pwError && <p className="text-sm text-cherry">{pwError}</p>}
           {pwDone && (
             <p className="flex items-center gap-2 text-sm font-medium text-brand">
-              <Check className="size-4" aria-hidden /> Password changed
+              <Check className="size-4" aria-hidden /> {t("পাসওয়ার্ড বদলানো হয়েছে", "Password changed")}
             </p>
           )}
           <Button type="submit" loading={pwLoading}>
-            Update password
+            {t("পাসওয়ার্ড আপডেট করুন", "Update password")}
           </Button>
         </form>
       </Card>
@@ -301,13 +308,16 @@ export default function ProfilePage() {
       {/* Danger zone */}
       <Card className="border-cherry/30 p-5 md:p-6">
         <p className="flex items-center gap-2 font-semibold text-cherry">
-          <Trash2 className="size-4" aria-hidden /> Delete account
+          <Trash2 className="size-4" aria-hidden /> {t("অ্যাকাউন্ট মুছুন", "Delete account")}
         </p>
         <p className="mt-2 text-sm text-ink-soft">
-          Permanently removes your account, attempts, results, vault items and notification subscriptions. This cannot be undone.
+          {t(
+            "আপনার অ্যাকাউন্ট, পরীক্ষা, ফলাফল, ভল্ট ও নোটিফিকেশন সাবস্ক্রিপশন স্থায়ীভাবে মুছে যাবে। এটি ফেরানো যাবে না।",
+            "Permanently removes your account, attempts, results, vault items and notification subscriptions. This cannot be undone.",
+          )}
         </p>
         <Button variant="danger" className="mt-4" onClick={() => { setDeletePassword(""); setDeleteError(null); setDeleteOpen(true); }}>
-          Delete my account
+          {t("আমার অ্যাকাউন্ট মুছুন", "Delete my account")}
         </Button>
       </Card>
 
@@ -334,12 +344,15 @@ export default function ProfilePage() {
         </div>
       </Modal>
 
-      <Modal open={deleteOpen} onClose={() => setDeleteOpen(false)} title="Delete your account?">
+      <Modal open={deleteOpen} onClose={() => setDeleteOpen(false)} title={t("আপনার অ্যাকাউন্ট মুছবেন?", "Delete your account?")}>
         <p className="text-sm text-ink-soft">
-          This permanently deletes your account, all exam attempts, results, vault items and notification subscriptions. Type your password to confirm.
+          {t(
+            "আপনার অ্যাকাউন্ট, সব পরীক্ষা, ফলাফল, ভল্ট ও নোটিফিকেশন সাবস্ক্রিপশন স্থায়ীভাবে মুছে যাবে। নিশ্চিত করতে পাসওয়ার্ড লিখুন।",
+            "This permanently deletes your account, all exam attempts, results, vault items and notification subscriptions. Type your password to confirm.",
+          )}
         </p>
         <div className="mt-4">
-          <Field label="Password" error={deleteError ?? undefined}>
+          <Field label={t("পাসওয়ার্ড", "Password")} error={deleteError ?? undefined}>
             <input
               type="password"
               autoComplete="current-password"
@@ -351,10 +364,10 @@ export default function ProfilePage() {
         </div>
         <div className="mt-6 flex gap-3">
           <Button variant="secondary" className="flex-1" onClick={() => setDeleteOpen(false)}>
-            Cancel
+            {t("বাতিল", "Cancel")}
           </Button>
           <Button variant="danger" className="flex-1" loading={deleting} disabled={!deletePassword} onClick={() => void deleteAccount()}>
-            Delete account
+            {t("অ্যাকাউন্ট মুছুন", "Delete account")}
           </Button>
         </div>
       </Modal>
