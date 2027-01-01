@@ -9,9 +9,14 @@ import { api, formatDate, MODE_LABEL } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import type { AttemptResult, BreakdownRow, ExamConfigs } from "@/lib/types";
 import { AnswerReviewItem } from "@/components/AnswerReviewItem";
-import { ExplainButton } from "@/components/ExplainButton";
 import { AnimatedNumber, Badge, Button, Card, ErrorState, Modal, PageLoader, buttonClasses } from "@/components/ui";
 import { useFetch } from "@/lib/useFetch";
+
+// The AI explain panel (and its network call) loads only when a review item needs it.
+const ExplainButton = dynamic(() => import("@/components/ExplainButton").then((m) => m.ExplainButton), {
+  ssr: false,
+  loading: () => <span className="inline-block h-11 w-48 animate-pulse rounded-full bg-paper" aria-hidden />,
+});
 
 // Recharts measures its container, so the charts render in the browser only.
 const AccuracyChart = dynamic(() => import("@/components/charts").then((m) => m.AccuracyChart), {
