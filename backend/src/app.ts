@@ -4,6 +4,7 @@ import cors from "cors";
 import helmet from "helmet";
 import { getEnv } from "./config/env";
 import { errorHandler, notFoundHandler } from "./lib/errors";
+import { originCheck } from "./middleware/csrf";
 import { aiLimiter, apiLimiter, authLimiter } from "./middleware/rateLimit";
 import adminRoutes from "./routes/admin";
 import aiRoutes from "./routes/ai";
@@ -31,6 +32,8 @@ export function createApp() {
   app.use(cors({ origin: allowedOrigins, credentials: true }));
   app.use(express.json({ limit: "1mb" }));
   app.use(cookieParser());
+  // Reject cross-site state-changing requests that carry a foreign Origin/Referer.
+  app.use("/api", originCheck);
 
   app.use("/api/auth", authLimiter);
   app.use("/api/ai", aiLimiter);

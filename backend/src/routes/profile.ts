@@ -2,7 +2,7 @@ import { Router } from "express";
 import bcrypt from "bcrypt";
 import { ApiError } from "../lib/errors";
 import { prisma } from "../lib/prisma";
-import { toAuthUser } from "../lib/auth";
+import { isApiClient, setAuthCookie, signToken, toAuthUser } from "../lib/auth";
 import {
   changePasswordSchema,
   deleteAccountSchema,
@@ -31,17 +31,21 @@ router.put("/", requireAuth, validate({ body: profileUpdateSchema }), async (_re
 });
 
 /** Change the password after confirming the current one. */
-router.put("/password", requireAuth, validate({ body: changePasswordSchema }), async (_req, res) => {
+router.put("/password", requireAuth, validate({ body: changePasswordSchema }), async (req, res) => {
   const { body } = validated<ChangePasswordInput>(res);
   const me = await prisma.user.findUniqueOrThrow({ where: { id: currentUser(res).id } });
   if (!(await bcrypt.compare(body.currentPassword, me.passwordHash))) {
     throw new ApiError(401, "Current password is incorrect", undefined, "INVALID_CREDENTIALS");
   }
-  await prisma.user.update({
+  // Bumping tokenVersion logs out every other session; this device gets a fresh
+  // token (and cookie) so the person who changed the password stays signed in.
+  const updated = await prisma.user.update({
     where: { id: me.id },
-    data: { passwordHash: await bcrypt.hash(body.newPassword, BCRYPT_COST) },
+    data: { passwordHash: await bcrypt.hash(body.newPassword, BCRYPT_COST), tokenVersion: { increment: 1 } },
   });
-  res.json({ ok: true });
+  const token = signToken(updated);
+  setAuthCookie(res, token);
+  res.json({ ok: true, ...(isApiClient(req) && { token }) });
 });
 
 /** Permanently delete the account (and all attempts, vault items, pushes). */

@@ -1,7 +1,7 @@
 import type { NextFunction, Request, Response } from "express";
 import { Role } from "@prisma/client";
 import { ApiError } from "../lib/errors";
-import { COOKIE_NAME, extractToken, verifyToken, type AuthUser } from "../lib/auth";
+import { COOKIE_NAME, extractToken, verifyToken, type SessionUser } from "../lib/auth";
 import { prisma } from "../lib/prisma";
 import { getPlanState } from "../services/subscription";
 
@@ -12,18 +12,21 @@ const USER_SELECT = {
   role: true,
   targetBcsBatch: true,
   examDate: true,
+  tokenVersion: true,
 } as const;
 
 /** The authenticated user; call only in routes mounted after requireAuth. */
-export function currentUser(res: Response): AuthUser {
+export function currentUser(res: Response): SessionUser {
   const user = res.locals.user;
   if (!user) throw new Error("currentUser() used without requireAuth middleware");
   return user;
 }
 
 /**
- * Requires a valid JWT from the HttpOnly cookie or `Authorization: Bearer`.
+ * Requires a valid JWT from the HttpOnly cookie or `Authorization: Bearer …`.
  * The user is loaded fresh on every request, so role changes apply immediately.
+ * A token signed with an older `tokenVersion` (password change/reset) is
+ * rejected, which invalidates every other session of that user.
  */
 export async function requireAuth(req: Request, res: Response, next: NextFunction) {
   const token = extractToken(req.headers.authorization, req.cookies?.[COOKIE_NAME]);
@@ -32,17 +35,21 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
     return;
   }
 
-  let userId: string;
+  let payload: { userId: string; tv: number };
   try {
-    userId = verifyToken(token).userId;
+    payload = verifyToken(token);
   } catch {
     next(new ApiError(401, "Invalid or expired session", undefined, "UNAUTHENTICATED"));
     return;
   }
 
   try {
-    const user = await prisma.user.findUnique({ where: { id: userId }, select: USER_SELECT });
+    const user = await prisma.user.findUnique({ where: { id: payload.userId }, select: USER_SELECT });
     if (!user) {
+      next(new ApiError(401, "Your session is no longer valid", undefined, "UNAUTHENTICATED"));
+      return;
+    }
+    if (user.tokenVersion !== payload.tv) {
       next(new ApiError(401, "Your session is no longer valid", undefined, "UNAUTHENTICATED"));
       return;
     }

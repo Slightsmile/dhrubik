@@ -1,4 +1,4 @@
-import type { Response } from "express";
+import type { Request, Response } from "express";
 import jwt from "jsonwebtoken";
 import { Role, type User } from "@prisma/client";
 import { getEnv } from "../config/env";
@@ -14,9 +14,16 @@ export interface AuthUser {
   examDate: Date | null;
 }
 
+/** Authenticated user plus the internal session version (never serialised). */
+export interface SessionUser extends AuthUser {
+  tokenVersion: number;
+}
+
 export interface TokenPayload {
   userId: string;
   role: Role;
+  /** Session version the token was signed with; must match the user's current value. */
+  tv: number;
 }
 
 /** "7d" | "12h" | "30m" | "60s" → milliseconds. */
@@ -38,19 +45,29 @@ export function toAuthUser(user: Pick<User, "id" | "name" | "email" | "role" | "
   };
 }
 
-export function signToken(user: AuthUser): string {
+/** Signs a JWT bound to the user's current `tokenVersion`. */
+export function signToken(user: Pick<SessionUser, "id" | "role" | "tokenVersion">): string {
   const env = getEnv();
-  return jwt.sign({ userId: user.id, role: user.role } satisfies TokenPayload, env.JWT_SECRET, {
+  return jwt.sign({ userId: user.id, role: user.role, tv: user.tokenVersion } satisfies TokenPayload, env.JWT_SECRET, {
     expiresIn: env.JWT_EXPIRES_IN as jwt.SignOptions["expiresIn"],
   });
 }
 
 export function verifyToken(token: string): TokenPayload {
   const payload = jwt.verify(token, getEnv().JWT_SECRET);
-  if (typeof payload === "string" || typeof payload.userId !== "string") {
+  if (typeof payload === "string" || typeof payload.userId !== "string" || typeof payload.tv !== "number") {
     throw new Error("Malformed token payload");
   }
-  return { userId: payload.userId, role: payload.role };
+  return { userId: payload.userId, role: payload.role, tv: payload.tv };
+}
+
+/**
+ * True for scripts/tests that authenticate with a Bearer token instead of the
+ * browser cookie. Browser clients never send this, so the browser only ever
+ * receives the token in the HttpOnly cookie, never in the JSON body.
+ */
+export function isApiClient(req: Request): boolean {
+  return req.get("x-client") === "api" || req.query.client === "api";
 }
 
 /** HttpOnly, SameSite=Lax cookie (Secure in production) + Bearer header support. */

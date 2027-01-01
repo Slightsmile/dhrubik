@@ -326,8 +326,8 @@ Base URL: `http://localhost:4000/api` (or `/api` through the frontend). Every re
 
 | Method | Path | Auth | Body | Notes |
 | --- | --- | --- | --- | --- |
-| POST | `/auth/register` | 🔓 | `{ name, email, password, targetBcsBatch? }` | `201 { user, token }` + sets cookie. `409` if the email exists. Password: 8–72 chars |
-| POST | `/auth/login` | 🔓 | `{ email, password }` | `200 { user, token }` + cookie (`dhrubik_token`). `401 INVALID_CREDENTIALS` (same error for unknown email and wrong password) |
+| POST | `/auth/register` | 🔓 | `{ name, email, password, targetBcsBatch? }` | `201 { user, token? }` + sets the HttpOnly cookie. `409` if the email exists. Password ≥ 8 chars. The `token` field is only returned to explicit API clients (`X-Client: api` header or `?client=api`) — browsers use the cookie only |
+| POST | `/auth/login` | 🔓 | `{ email, password }` | `200 { user, token? }` + sets the cookie. `401 INVALID_CREDENTIALS` (same error for unknown email and wrong password). `token` is only returned to API clients (`X-Client: api`) |
 | POST | `/auth/logout` | 🔓 | — | Clears the cookie |
 | GET | `/auth/me` | 🔒 | — | `{ user, plan: { plan, isActivePro, subscription } }` |
 | PUT | `/profile` | 🔒 | `{ name?, targetBcsBatch? }` | At least one field |
@@ -558,7 +558,9 @@ Things that are easy to get wrong:
 ## Security
 
 - **Passwords** hashed with `bcrypt` (cost 10); never serialised in any response.
-- **Session** — JWT (`{ userId, role }`) in an `HttpOnly`, `SameSite=Lax` cookie named `dhrubik_token`, `Secure` in production. The user is re-loaded on every request, so role changes apply immediately.
+- **Session** — JWT (`{ userId, role, tv }`) in an `HttpOnly`, `SameSite=Lax` cookie named `dhrubik_token`, `Secure` in production. The user is re-loaded on every request, so role changes apply immediately. The JWT is never returned in the JSON body for browser callers (only to explicit API clients via `X-Client: api`).
+- **Session invalidation** — every user has a `tokenVersion` (`tv`) embedded in their tokens; changing or resetting the password bumps it, instantly invalidating every other session. The device that changed the password gets a fresh cookie.
+- **CSRF** — non-GET requests arriving with a foreign `Origin`/`Referer` (outside `FRONTEND_URL`) are rejected with `403 FORBIDDEN_ORIGIN`. Bearer-token calls and requests with no browser origin (curl, tests) are unaffected.
 - **Headers** — `helmet` (CSP, `nosniff`, frame protections…).
 - **CORS** — strict allow-list from `FRONTEND_URL`; other origins get no usable `Access-Control-Allow-Origin`.
 - **Rate limiting** — `express-rate-limit` on `/api/auth` (30 / 15 min), `/api/ai` (10 / min) and `/api` (300 / min).

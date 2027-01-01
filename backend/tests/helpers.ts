@@ -23,6 +23,8 @@ type Method = "get" | "post" | "put" | "patch" | "delete";
 /** Authenticated request helper: `api("post", "/api/exams/start", token, { mode })`. */
 export function api(method: Method, path: string, token?: string, body?: unknown) {
   const req = request(app)[method](path);
+  // Marks the caller as an API client so login/register return the bearer token.
+  req.set("X-Client", "api");
   if (token) req.set("Authorization", `Bearer ${token}`);
   return body === undefined ? req : req.send(body as Record<string, unknown>);
 }

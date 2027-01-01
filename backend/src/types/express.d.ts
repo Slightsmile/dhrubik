@@ -1,11 +1,11 @@
-import type { AuthUser } from "../lib/auth";
+import type { SessionUser } from "../lib/auth";
 import type { PlanState } from "../services/subscription";
 
 declare global {
   namespace Express {
     interface Locals {
       /** Set by requireAuth. */
-      user?: AuthUser;
+      user?: SessionUser;
       /** Set by requirePro. */
       plan?: PlanState;
       /** Set by the validate() middleware. */
