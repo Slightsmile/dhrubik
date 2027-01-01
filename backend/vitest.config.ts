@@ -12,5 +12,19 @@ export default defineConfig({
     // Prisma client at the same time.
     fileParallelism: false,
     poolOptions: { forks: { singleFork: true } },
+    coverage: {
+      provider: "v8",
+      include: [
+        "src/lib/scoring.ts",
+        "src/lib/examUtils.ts",
+        "src/lib/csv.ts",
+        "src/lib/auth.ts",
+        "src/services/ai.ts",
+        "src/services/passwordReset.ts",
+        "src/middleware/csrf.ts",
+      ],
+      reporter: ["text", "text-summary"],
+      thresholds: { statements: 85, branches: 75, functions: 90, lines: 85 },
+    },
   },
 });

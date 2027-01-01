@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { vaultRetrySchema, vaultStatusSchema } from "../lib/schemas";
+import { vaultListQuerySchema, vaultRetrySchema } from "../lib/schemas";
 import { currentUser, requireAuth, requirePro } from "../middleware/auth";
 import { validate, validated } from "../middleware/validate";
 import { getVaultPreview, listVault, startVaultRetry } from "../services/vault";
@@ -16,10 +16,11 @@ router.get("/preview", async (_req, res) => {
 // The Mistake Vault itself is a Pro feature.
 router.use(requirePro);
 
-/** Active and mastered mistakes with wrongCount. Optional ?status= filter. */
-router.get("/", validate({ query: vaultStatusSchema }), async (_req, res) => {
-  const { query } = validated<unknown, Record<string, string>, { status?: "ACTIVE" | "MASTERED" }>(res);
-  res.json(await listVault(currentUser(res).id, query.status));
+/** Active and mastered mistakes with wrongCount. Optional ?status= filter and ?page=&pageSize= pagination. */
+router.get("/", validate({ query: vaultListQuerySchema }), async (_req, res) => {
+  const { query } = validated<unknown, Record<string, string>, { status?: "ACTIVE" | "MASTERED"; page?: number; pageSize?: number }>(res);
+  const pagination = query.page !== undefined || query.pageSize !== undefined ? { page: query.page ?? 1, pageSize: query.pageSize ?? 20 } : undefined;
+  res.json(await listVault(currentUser(res).id, query.status, pagination));
 });
 
 /** Starts a focused practice quiz from the user's active mistakes. */

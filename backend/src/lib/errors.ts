@@ -55,7 +55,7 @@ export const errorHandler = (
     return;
   }
 
-  console.error("[api] Unhandled error:", err);
+  console.error("[api] Unhandled error:", { requestId: res.locals.requestId, err });
   res.status(500).json({ error: "Internal server error" });
 };
 

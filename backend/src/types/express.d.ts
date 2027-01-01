@@ -10,6 +10,8 @@ declare global {
       plan?: PlanState;
       /** Set by the validate() middleware. */
       validated?: Validated;
+      /** Set by requestLogger; echoed in x-request-id. */
+      requestId?: string;
     }
   }
 }

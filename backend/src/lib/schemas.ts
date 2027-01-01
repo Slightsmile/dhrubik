@@ -87,6 +87,13 @@ export const vaultStatusSchema = z.object({
   status: z.enum(["ACTIVE", "MASTERED"]).optional(),
 });
 
+export const vaultListQuerySchema = z.object({
+  status: z.enum(["ACTIVE", "MASTERED"]).optional(),
+  // Optional: when omitted the whole list is returned (existing behaviour).
+  page: z.coerce.number().int().min(1).optional(),
+  pageSize: z.coerce.number().int().min(1).max(100).optional(),
+});
+
 export const vaultRetrySchema = z.object({
   count: z.number().int().min(1).max(50).default(20),
 });

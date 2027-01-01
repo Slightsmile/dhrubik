@@ -1,13 +1,11 @@
 import { z } from "zod";
 import { AnswerOption } from "@prisma/client";
 import { CONFIG_MODES, optionSchema } from "./schemas";
+import { pageSchema, pageSizeSchema } from "./pagination";
 
 // ── Admin: shared ─────────────────────────────────────────────────────────────
 
 export const idParamSchema = z.object({ id: z.string().min(1, "id is required") });
-
-const pageSchema = z.coerce.number().int().min(1).default(1);
-const pageSizeSchema = z.coerce.number().int().min(1).max(100).default(20);
 
 export const listQuerySchema = z.object({
   search: z.string().trim().max(120).optional(),

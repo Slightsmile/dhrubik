@@ -18,6 +18,7 @@ import {
 } from "../lib/adminSchemas";
 import { ApiError } from "../lib/errors";
 import { parseDataset } from "../lib/csv";
+import { pageOf, paginate } from "../lib/pagination";
 import { prisma } from "../lib/prisma";
 import { requireAdmin, requireAuth } from "../middleware/auth";
 import { validate, validated } from "../middleware/validate";
@@ -26,9 +27,6 @@ import { startOfDayInDhaka } from "../services/subscription";
 const router = Router();
 
 router.use(requireAuth, requireAdmin);
-
-const paginate = (page: number, pageSize: number) => ({ skip: (page - 1) * pageSize, take: pageSize });
-const pageOf = <T>(items: T[], total: number, page: number, pageSize: number) => ({ items, total, page, pageSize, pages: Math.max(1, Math.ceil(total / pageSize)) });
 
 /** Convert a Prisma unique-violation into a 409 with a readable message. */
 function conflict(err: unknown, message: string): ApiError {
@@ -132,6 +130,56 @@ router.post("/questions", validate({ body: adminCreateQuestionSchema }), async (
  * Subjects and topics are created on demand; rows with an externalId are
  * upserted, so importing the same file twice is safe.
  */
+type ValidBulkRow = {
+  row: number;
+  externalId: string | null;
+  subject: string;
+  topic: string;
+  question: string;
+  optionA: string;
+  optionB: string;
+  optionC: string;
+  optionD: string;
+  correctAnswer: AnswerOption;
+  explanation: string;
+  isPlaceholder: boolean;
+  isActive: boolean;
+};
+
+/** Human-readable message for a failed row (Zod issues → first message). */
+function rowErrorMessage(err: unknown): string {
+  if (err instanceof Error) {
+    return (err as unknown as { details?: { message?: string }[] }).details?.[0]?.message ?? err.message;
+  }
+  return "Invalid row";
+}
+
+function bulkQuestionData(v: ValidBulkRow, subjectId: string, topicId: string) {
+  return {
+    subjectId,
+    topicId,
+    question: v.question,
+    optionA: v.optionA,
+    optionB: v.optionB,
+    optionC: v.optionC,
+    optionD: v.optionD,
+    correctAnswer: v.correctAnswer,
+    explanation: v.explanation,
+    isPlaceholder: v.isPlaceholder,
+    isActive: v.isActive,
+  };
+}
+
+/**
+ * Bulk question import from CSV/TSV (the seed dataset format) or a JSON array.
+ * Subjects and topics are created on demand; rows with an externalId are
+ * upserted, so importing the same file twice is safe.
+ *
+ * Batched: rows are validated in memory first (per-row errors keep their line
+ * numbers), subjects/topics are created with createMany, existing externalIds
+ * are looked up in one query, and writes run in transaction chunks. A failed
+ * chunk is retried row by row so an error is still attributed to its own line.
+ */
 router.post("/questions/bulk", validate({ body: adminBulkImportSchema }), async (_req, res) => {
   const { body } = validated<{ format: "csv" | "json"; data: string }>(res);
   const raw = parseBulkRows(body.format, body.data);
@@ -139,21 +187,17 @@ router.post("/questions/bulk", validate({ body: adminBulkImportSchema }), async 
 
   const result = { created: 0, updated: 0, skipped: 0, errors: [] as { row: number; message: string }[] };
   const seenExternalIds = new Set<string>();
+  const valid: ValidBulkRow[] = [];
 
   for (let i = 0; i < raw.length; i++) {
     const row = raw[i];
     const line = i + 2;
     try {
-      const subject = await prisma.subject.upsert({ where: { name: row.subject }, update: {}, create: { name: row.subject } });
-      const topic = await prisma.topic.upsert({
-        where: { subjectId_name: { subjectId: subject.id, name: row.topic } },
-        update: {},
-        create: { subjectId: subject.id, name: row.topic },
-      });
+      // Validate everything except the ids (they are resolved once the subject/topic maps exist).
       const parsed = adminCreateQuestionSchema.parse({
         externalId: row.externalId || null,
-        subjectId: subject.id,
-        topicId: topic.id,
+        subjectId: "pending",
+        topicId: "pending",
         question: row.question,
         optionA: row.optionA,
         optionB: row.optionB,
@@ -164,15 +208,18 @@ router.post("/questions/bulk", validate({ body: adminBulkImportSchema }), async 
         isPlaceholder: row.isPlaceholder,
         isActive: true,
       });
+      if (!row.subject) throw new Error("subject is required");
+      if (!row.topic) throw new Error("topic is required");
       if (parsed.externalId && seenExternalIds.has(parsed.externalId)) {
         result.skipped += 1;
         continue;
       }
       if (parsed.externalId) seenExternalIds.add(parsed.externalId);
-
-      const data = {
-        subjectId: parsed.subjectId,
-        topicId: parsed.topicId,
+      valid.push({
+        row: line,
+        externalId: parsed.externalId ?? null,
+        subject: row.subject,
+        topic: row.topic,
         question: parsed.question,
         optionA: parsed.optionA,
         optionB: parsed.optionB,
@@ -182,27 +229,81 @@ router.post("/questions/bulk", validate({ body: adminBulkImportSchema }), async 
         explanation: parsed.explanation,
         isPlaceholder: parsed.isPlaceholder,
         isActive: parsed.isActive,
-      };
-      if (parsed.externalId) {
-        const existing = await prisma.question.findUnique({ where: { externalId: parsed.externalId }, select: { id: true } });
-        if (existing) {
-          await prisma.question.update({ where: { id: existing.id }, data });
-          result.updated += 1;
-        } else {
-          await prisma.question.create({ data: { ...data, externalId: parsed.externalId } });
-          result.created += 1;
-        }
-      } else {
-        await prisma.question.create({ data });
-        result.created += 1;
-      }
+      });
     } catch (err) {
-      const message =
-        err instanceof Error
-          ? ((err as unknown as { details?: { message?: string }[] }).details?.[0]?.message ?? err.message)
-          : "Invalid row";
-      result.errors.push({ row: line, message });
+      result.errors.push({ row: line, message: rowErrorMessage(err) });
     }
+  }
+
+  if (valid.length > 0) {
+    // 1. Subjects and topics in two batches instead of two round-trips per row.
+    const subjectNames = [...new Set(valid.map((v) => v.subject))];
+    await prisma.subject.createMany({ data: subjectNames.map((name) => ({ name })), skipDuplicates: true });
+    const subjects = await prisma.subject.findMany({ where: { name: { in: subjectNames } }, select: { id: true, name: true } });
+    const subjectIdByName = new Map(subjects.map((s) => [s.name, s.id]));
+
+    const topicKey = (subjectId: string, name: string) => JSON.stringify([subjectId, name]);
+    const topicSeeds = new Map<string, { subjectId: string; name: string }>();
+    for (const v of valid) {
+      const subjectId = subjectIdByName.get(v.subject)!;
+      topicSeeds.set(topicKey(subjectId, v.topic), { subjectId, name: v.topic });
+    }
+    await prisma.topic.createMany({ data: [...topicSeeds.values()], skipDuplicates: true });
+    const topics = await prisma.topic.findMany({
+      where: { subjectId: { in: [...new Set(subjects.map((s) => s.id))] } },
+      select: { id: true, subjectId: true, name: true },
+    });
+    const topicIdByKey = new Map(topics.map((t) => [topicKey(t.subjectId, t.name), t.id]));
+
+    // 2. One lookup for every externalId already in the bank.
+    const externalIds = valid.map((v) => v.externalId).filter((x): x is string => Boolean(x));
+    const existing = externalIds.length
+      ? await prisma.question.findMany({ where: { externalId: { in: externalIds } }, select: { id: true, externalId: true } })
+      : [];
+    const existingIdByExternal = new Map(existing.map((q) => [q.externalId as string, q.id]));
+
+    type Entry = { v: ValidBulkRow; subjectId: string; topicId: string; existingId?: string };
+    const entries: Entry[] = valid.map((v) => {
+      const subjectId = subjectIdByName.get(v.subject)!;
+      return {
+        v,
+        subjectId,
+        topicId: topicIdByKey.get(topicKey(subjectId, v.topic))!,
+        existingId: v.externalId ? existingIdByExternal.get(v.externalId) : undefined,
+      };
+    });
+
+    const opFor = (e: Entry) => {
+      const data = bulkQuestionData(e.v, e.subjectId, e.topicId);
+      return e.existingId
+        ? prisma.question.update({ where: { id: e.existingId }, data })
+        : prisma.question.create({ data: { ...data, ...(e.v.externalId ? { externalId: e.v.externalId } : {}) } });
+    };
+    const countOk = (e: Entry) => {
+      if (e.existingId) result.updated += 1;
+      else result.created += 1;
+    };
+
+    // 3. Writes in transaction chunks; a failed chunk falls back to per-row so
+    //    the error is attributed to the exact line that caused it.
+    const CHUNK = 100;
+    for (let start = 0; start < entries.length; start += CHUNK) {
+      const chunk = entries.slice(start, start + CHUNK);
+      try {
+        await prisma.$transaction(chunk.map(opFor));
+        chunk.forEach(countOk);
+      } catch {
+        for (const e of chunk) {
+          try {
+            await opFor(e);
+            countOk(e);
+          } catch (err) {
+            result.errors.push({ row: e.v.row, message: rowErrorMessage(err) });
+          }
+        }
+      }
+    }
+    result.errors.sort((a, b) => a.row - b.row);
   }
 
   res.status(201).json(result);

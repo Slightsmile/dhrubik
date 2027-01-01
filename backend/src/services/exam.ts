@@ -1,6 +1,7 @@
 import { Prisma } from "@prisma/client";
 import { ApiError } from "../lib/errors";
 import { MODE_LABEL, toAttemptSummary, type AttemptSummary, type ExamQuestion } from "../lib/examTypes";
+import { pageOf, paginate } from "../lib/pagination";
 import { computeEndsAt, isAttemptExpired, isAttemptOpen, shuffle, SUBMIT_GRACE_MS } from "../lib/examUtils";
 import { VAULT_MARKING } from "../lib/scoring";
 import { prisma } from "../lib/prisma";
@@ -234,15 +235,19 @@ export async function saveAnswer(userId: string, attemptId: string, input: SaveA
   }
 }
 
-/** Latest attempts, newest first. Expired in-progress attempts are auto-submitted. */
-export async function listAttempts(userId: string, limit = 20) {
+/** Latest attempts, newest first, paginated. Expired in-progress attempts are auto-submitted. */
+export async function listAttempts(userId: string, page = 1, pageSize = 20) {
   await autoSubmitExpired(userId);
-  const attempts = await prisma.examAttempt.findMany({
-    where: { userId },
-    orderBy: { startedAt: "desc" },
-    take: Math.min(Math.max(limit, 1), 100),
-  });
-  return attempts.map((a) => toAttemptSummary(a));
+  const [attempts, total] = await Promise.all([
+    prisma.examAttempt.findMany({
+      where: { userId },
+      orderBy: { startedAt: "desc" },
+      ...paginate(page, pageSize),
+    }),
+    prisma.examAttempt.count({ where: { userId } }),
+  ]);
+  const { items, ...meta } = pageOf(attempts.map((a) => toAttemptSummary(a)), total, page, pageSize);
+  return { attempts: items, ...meta };
 }
 
 /** Finalises every in-progress attempt that is past its end time + grace. */

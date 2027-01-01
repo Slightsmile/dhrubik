@@ -5,6 +5,7 @@ import helmet from "helmet";
 import { getEnv } from "./config/env";
 import { errorHandler, notFoundHandler } from "./lib/errors";
 import { originCheck } from "./middleware/csrf";
+import { requestLogger } from "./middleware/requestLogger";
 import { aiLimiter, apiLimiter, authLimiter } from "./middleware/rateLimit";
 import adminRoutes from "./routes/admin";
 import aiRoutes from "./routes/ai";
@@ -24,6 +25,7 @@ export function createApp() {
   app.disable("x-powered-by");
   // Trust the first hop (Vercel rewrite / Render proxy) for client IPs.
   app.set("trust proxy", 1);
+  app.use(requestLogger);
 
   app.use(helmet());
   // An array (not a bare string) makes `cors` enforce the allow-list; a

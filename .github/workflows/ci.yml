@@ -61,8 +61,8 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
-      - name: Test (unit + integration)
-        run: npm test
+      - name: Test (unit + integration, with coverage thresholds)
+        run: npm run test:coverage
 
       - name: Build
         run: npm run build

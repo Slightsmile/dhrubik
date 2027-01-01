@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { paginationQuerySchema } from "../lib/pagination";
 import { attemptIdSchema, saveAnswerSchema, startExamSchema, type SaveAnswerInput, type StartExamInput } from "../lib/schemas";
 import { currentUser, requireAuth } from "../middleware/auth";
 import { validate, validated } from "../middleware/validate";
@@ -15,9 +16,10 @@ router.get("/configs", async (_req, res) => {
   res.json(await getExamConfigs(currentUser(res).id));
 });
 
-/** Latest attempts, newest first. */
-router.get("/", async (_req, res) => {
-  res.json({ attempts: await listAttempts(currentUser(res).id) });
+/** Latest attempts, newest first. Optional ?page=&pageSize= (defaults 1 / 20, max 100). */
+router.get("/", validate({ query: paginationQuerySchema }), async (_req, res) => {
+  const { query } = validated<unknown, Record<string, string>, { page: number; pageSize: number }>(res);
+  res.json(await listAttempts(currentUser(res).id, query.page, query.pageSize));
 });
 
 router.post("/start", validate({ body: startExamSchema }), async (_req, res) => {

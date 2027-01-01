@@ -2,6 +2,7 @@ import { Prisma } from "@prisma/client";
 import { ApiError } from "../lib/errors";
 import { toAttemptSummary, type AttemptSummary } from "../lib/examTypes";
 import { computeEndsAt, shuffle } from "../lib/examUtils";
+import { pageOf, paginate } from "../lib/pagination";
 import { prisma } from "../lib/prisma";
 
 /** One Mistake Vault entry with enough of the question to review it. */
@@ -49,17 +50,23 @@ function toVaultItem(v: Prisma.MistakeVaultGetPayload<{ include: typeof itemIncl
 }
 
 /** Vault entries for a user, optionally filtered by status, plus totals. */
-export async function listVault(userId: string, status?: "ACTIVE" | "MASTERED") {
-  const [items, activeCount, masteredCount] = await Promise.all([
+export async function listVault(userId: string, status?: "ACTIVE" | "MASTERED", pagination?: { page: number; pageSize: number }) {
+  const where = { userId, ...(status && { status }) };
+  const [items, filteredTotal, activeCount, masteredCount] = await Promise.all([
     prisma.mistakeVault.findMany({
-      where: { userId, ...(status && { status }) },
+      where,
       orderBy: [{ status: "asc" }, { lastAttemptedAt: "desc" }],
       include: itemInclude,
+      ...(pagination && paginate(pagination.page, pagination.pageSize)),
     }),
+    pagination ? prisma.mistakeVault.count({ where }) : Promise.resolve(0),
     prisma.mistakeVault.count({ where: { userId, status: "ACTIVE" } }),
     prisma.mistakeVault.count({ where: { userId, status: "MASTERED" } }),
   ]);
-  return { items: items.map(toVaultItem), counts: { active: activeCount, mastered: masteredCount, total: activeCount + masteredCount } };
+  const counts = { active: activeCount, mastered: masteredCount, total: activeCount + masteredCount };
+  if (!pagination) return { items: items.map(toVaultItem), counts };
+  const page = pageOf(items.map(toVaultItem), filteredTotal, pagination.page, pagination.pageSize);
+  return { ...page, counts };
 }
 
 /** 45 seconds per question, at least 5 minutes. */

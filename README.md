@@ -364,7 +364,7 @@ Base URL: `http://localhost:4000/api` (or `/api` through the frontend). Every re
 | Method | Path | Auth | Body / Query | Notes |
 | --- | --- | --- | --- | --- |
 | GET | `/exams/configs` | 🔒 | — | Exam mode cards for the dashboard: counts, marking, `freeAccess`, `usedToday`, `inProgressId` |
-| GET | `/exams` | 🔒 | — | `{ attempts }` latest 20. Expired in-progress attempts are auto-submitted first |
+| GET | `/exams` | 🔒 | `?page=&pageSize=` | `{ attempts, total, page, pageSize, pages }` — newest first, page defaults 1 / size 20 (max 100). Expired in-progress attempts are auto-submitted first |
 | POST | `/exams/start` | 🔒 | `{ mode: "FULL_MOCK" \| "QUICK_RUN" }` | `201 { attempt, redirect }`. `403 PRO_ONLY_MODE` if the mode has `freeAccess: false` and the caller is on the Free plan; `403 DAILY_LIMIT_REACHED` on the Free daily cap; `409 ATTEMPT_IN_PROGRESS` if one is already open |
 | GET | `/exams/:attemptId` | 🔒 | — | `{ attempt (with serverTime), config, questions[] }`. **No `correctAnswer` / `explanation`.** An expired attempt is auto-submitted and returned as `SUBMITTED` with `questions: []` |
 | PATCH | `/exams/:attemptId/answer` | 🔒 | `{ questionId, selectedOption?, isMarkedForReview? }` | Saves in real time. `409 EXAM_SUBMITTED` / `403 EXAM_EXPIRED` once closed |
@@ -375,7 +375,7 @@ Base URL: `http://localhost:4000/api` (or `/api` through the frontend). Every re
 
 | Method | Path | Auth | Body / Query | Notes |
 | --- | --- | --- | --- | --- |
-| GET | `/mistake-vault` | 🔒 ⭐ | `?status=ACTIVE\|MASTERED` | `{ items[], counts: { active, mastered, total } }` |
+| GET | `/mistake-vault` | 🔒 ⭐ | `?status=ACTIVE\|MASTERED&page=&pageSize=` | `{ items[], counts: { active, mastered, total } }`; adding `page` or `pageSize` (max 100) also returns `total`, `page`, `pageSize`, `pages` |
 | POST | `/mistake-vault/retry` | 🔒 ⭐ | `{ count?: 1–50, default 20 }` | `201 { attempt, redirect }`. `400 VAULT_EMPTY` if nothing is active; `409 ATTEMPT_IN_PROGRESS` |
 
 ### AI ⭐
@@ -394,6 +394,7 @@ Base URL: `http://localhost:4000/api` (or `/api` through the frontend). Every re
 | GET | `/admin/stats` | Overview counts |
 | GET | `/admin/questions` | `?search=&subjectId=&topicId=&isPlaceholder=&isActive=&page=&pageSize=` → `{ items, total, page, pageSize, pages }` |
 | POST | `/admin/questions` | `{ subjectId, topicId, question, optionA–D, correctAnswer, explanation, isPlaceholder?, isActive?, externalId? }` → `201`. `400` if the topic belongs to another subject |
+| POST | `/admin/questions/bulk` | `{ format: "csv"\|"json", data }` (max 1000 rows) → `201 { created, updated, skipped, errors[{ row, message }] }`. Batched: subjects/topics via `createMany`, one externalId lookup, transaction chunks with per-row fallback; idempotent for repeated externalIds |
 | PUT | `/admin/questions/:id` | Any subset of the create fields |
 | DELETE | `/admin/questions/:id` | `409 QUESTION_IN_USE` if exam answers reference it — deactivate instead |
 | GET / POST / PUT / DELETE | `/admin/subjects`, `/admin/subjects/:id` | `{ name }`. Delete → `409 SUBJECT_IN_USE` while it has questions or topics |
@@ -498,7 +499,8 @@ Created by `npm run db:seed`. The password for all three is **`Password123!`** (
 ```bash
 cd backend
 npm run test:unit          # 53 unit tests — no database needed
-npm run test               # 88 tests: 53 unit + 35 integration against PostgreSQL
+npm run test               # 92 tests: 53 unit + 39 integration against PostgreSQL
+npm run test:coverage      # same suite with v8 coverage + thresholds on the core modules
 npm run typecheck          # tsc --noEmit
 ```
 
@@ -514,6 +516,7 @@ npm run typecheck          # tsc --noEmit
 | `tests/integration/notifications.test.ts` | Device registration and removal, ownership, validation, a test push to a non-existent device is reported as failed |
 | `tests/integration/auth.session.test.ts` | Cookie-only browser JWTs, `tokenVersion` invalidation on password change, CSRF origin blocking |
 | `tests/integration/auth.passwordreset.test.ts` | No account enumeration, full reset flow, token reuse/supersede/expiry, old-session invalidation |
+| `tests/integration/api.hardening.test.ts` | Batched 120-row bulk import + idempotent re-import + per-row errors, `x-request-id`, attempts and vault pagination |
 
 The integration suite needs a migrated, seeded database at `DATABASE_URL` (it tells you exactly what to run if it cannot find one). It creates its own uniquely named users and removes them afterwards. The suite runs files sequentially in a single worker (`vitest.config.ts`) so a hosted database such as Neon does not run out of connections; against a local PostgreSQL it finishes in a few seconds.
 
@@ -536,7 +539,7 @@ The Playwright suite needs a migrated, seeded PostgreSQL (same `DATABASE_URL` as
 
 ### CI
 
-`.github/workflows/ci.yml` runs on every push/PR to `main`: the backend job (Postgres 16 service, migrate + seed, typecheck, 88 tests, build), the frontend job (typecheck, lint, 11 Vitest tests, production build) and an E2E job (Playwright against both servers).
+`.github/workflows/ci.yml` runs on every push/PR to `main`: the backend job (Postgres 16 service, migrate + seed, typecheck, 92 tests with coverage thresholds, build), the frontend job (typecheck, lint, 11 Vitest tests, production build) and an E2E job (Playwright against both servers). Coverage gates the core modules (`scoring`, `examUtils`, `csv`, `auth`, `ai`, `passwordReset`, `csrf`) at ≥85% statements/lines, ≥75% branches, ≥90% functions (currently ~92% lines overall).
 
 ---
 
