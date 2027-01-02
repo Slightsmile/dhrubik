@@ -322,7 +322,7 @@ Base URL: `http://localhost:4000/api` (or `/api` through the frontend). Every re
 
 | Method | Path | Auth | Description |
 | --- | --- | --- | --- |
-| GET | `/health` | 🔓 | `{ status: "ok", time }` |
+| GET | `/health` | 🔓 | `{ status: "ok", time, aiEnabled }` — `aiEnabled` is true when a Gemini key is configured and the admin kill switch is on |
 
 ### Authentication & profile
 
@@ -487,7 +487,9 @@ Both AI features are **backend-only** (Pro) and share one hardened pattern in `b
    - *Weakness analysis*: the user's actual per-topic accuracy — weakest attempted topics first, strengths only where there is real evidence, a starter plan when there is no history.
 7. The response always says which mode produced it: `source: "gemini" | "fallback"` plus a human-readable `note`, and the UI shows an “Offline summary” badge.
 
-Vault retries are excluded from the analysis (they are practice on questions already seen). To enable Gemini: set `GEMINI_API_KEY` (and optionally `GEMINI_API_VERSION` / `GEMINI_MODEL` / `GEMINI_FALLBACK_MODEL`) in `backend/.env` and restart — nothing else changes.
+Vault retries are excluded from the analysis (they are practice on questions already seen). To enable Gemini: set `GEMINI_API_KEY` (and optionally `GEMINI_API_VERSION` / `GEMINI_MODEL` / `GEMINI_FALLBACK_MODEL`) in `backend/.env` locally or in Render's environment variables, then restart/redeploy — nothing else changes.
+
+The API key never leaves the backend: it is read from the server environment only, and there is deliberately no admin-panel field for entering or viewing it. The admin panel exposes only the runtime **AI coach** on/off kill switch (`PUT /admin/ai-settings`).
 
 ---
 
@@ -501,12 +503,12 @@ Reasonable interpretations made where the brief left room; each is easy to chang
 | **Free vs Pro split** | Free = one **Quick Run** per day + **basic results** (scorecard only). Pro = **Full Mock**, unlimited runs, full breakdown + answer review, Mistake Vault, AI coach. `ExamConfig.freeAccess` makes the mode lock configurable per mode from Admin. | Follows the brief (“Free: limited daily practice and basic results; Pro: full mock tests, unlimited Quick Commute Runs, Mistake Vault retry, AI”). The data-driven toggle lets the evaluator flip it live without a redeploy. |
 | **Demo account exemptions** | Seeded `@dhrubik.test` accounts bypass the Free daily cap and the Pro-only mode lock for Free/Admin logins; Admin also passes `requirePro`. | Keeps the three submission credentials usable in a live review no matter which mode the evaluator opens first. Regular `@…` signups follow the normal rules. |
 | **Payment** | Simulated checkout: `POST /subscription/checkout` with `SIMULATED_BKASH` or `SIMULATED_SSLCOMMERZ` activates Pro for 30 days and records `startDate`, `expiryDate` and a unique `paymentRef`. No real money or card details. | The brief explicitly allows a clean simulated checkout with recorded start/expiry dates. The handler is shaped so a real SSLCommerz/bKash webhook can replace it later. |
-| **AI provider & fallback** | Google Gemini (`@google/genai`) behind the Express backend, hardened with a per-user daily quota (Dhaka day), a server-side explanation cache, a primary → fallback model chain, delimited untrusted prompt data, and an admin kill switch — plus a deterministic fallback built from the user's real history. If `GEMINI_API_KEY` is empty, AI is switched off, or every model fails, the response says `source: "fallback"` and the UI shows “Offline summary”; only quota exhaustion returns an error (`429`). | Brief allows Gemini/OpenAI/Anthropic or a reliable fallback; the fallback guarantees the feature works with no key (and is what the live instance currently runs), while the quota, cache and kill switch bound cost and give an immediate off switch. Keys never leave the backend. |
+| **AI provider & fallback** | Google Gemini (`@google/genai`, REST `v1beta`) behind the Express backend, hardened with a per-user daily quota (Dhaka day), a server-side explanation cache, a primary → fallback model chain, delimited untrusted prompt data, and an admin kill switch — plus a deterministic fallback built from the user's real history. If `GEMINI_API_KEY` is empty, AI is switched off, or every model fails, the response says `source: "fallback"` and the UI shows “Offline summary”; only quota exhaustion returns an error (`429`). | Brief allows Gemini/OpenAI/Anthropic or a reliable fallback; the live instance runs live Gemini (`source: "gemini"`, `aiEnabled: true`), while the fallback guarantees the feature still works with no key (or if the admin kill switch is off), and the quota, cache and kill switch bound cost and give an immediate off switch. Keys never leave the backend. |
 | **Timing** | `endsAt` is fixed server-side at exam start and the clock starts when the student leaves the instructions screen (`begunAt`). The client derives remaining time from `endsAt − serverTime`, never from the device clock. | Refreshing the page or changing a device clock cannot extend an exam. A 3-second grace window allows an answer PATCH that races the deadline; past it, answers and results are refused. |
 | **Free daily limit** | Counted per **mode** per Bangladesh calendar day (BST, UTC+6), against `ExamConfig.freeDailyLimit`. | Matches “limited daily practice” and the Bangladesh timezone of the audience; limited independently per mode so one mode does not consume another’s allowance. |
 | **Mistake Vault** | Wrong **and** skipped questions enter the vault as `ACTIVE` at stage 0, due the next day; correct reviews advance 1 → 3 → 7 days; the third consecutive correct review marks the item `MASTERED`; a later wrong answer re-activates it at stage 0. Retries use +1 / 0 marking and 45 seconds per question (minimum 5 minutes). | “Retry until mastered” with practice-friendly marking and spaced repetition (1-3-7 days); excludes vault retries from weakness analysis since they are questions already seen. |
 | **Admin & security** | JWT in an `HttpOnly` cookie with `SameSite=Lax` (first-party via the Next.js `/api` rewrite), bcrypt cost 10, Zod validation on every input, `helmet`, CORS allow-list, ownership checks returning 404, and active-exam payloads that never contain the answer key. | Standard, testable defence-in-depth; integration tests assert the answer-key and ownership guarantees. |
-| **Live instance** | Deployed at <https://dhrubik.vercel.app> (frontend) and <https://dhrubik-api.onrender.com> (API), database on Neon. The API currently runs without a Gemini key, so AI features use the fallback. | Free-tier hosting is accepted by the brief; setting `GEMINI_API_KEY` in Render turns on live AI without a frontend redeploy. |
+| **Live instance** | Deployed at <https://dhrubik.vercel.app> (frontend) and <https://dhrubik-api.onrender.com> (API), database on Neon. `GEMINI_API_KEY` is set on Render, `GET /api/health` reports `aiEnabled: true`, and AI responses come back with `source: "gemini"`. | Free-tier hosting is accepted by the brief; the key stays server-side and live AI needs no frontend redeploy. |
 
 ---
 
@@ -633,7 +635,8 @@ Things that are easy to get wrong:
 - **Validation** — Zod on every body, URL parameter and query string; malformed JSON → `400`.
 - **Authorisation** — ownership checks on every attempt (other users get `404`, so IDs cannot be probed); `requireAdmin` / `requirePro` middleware; the same gates in the UI.
 - **Answer key** — absent from every active-exam payload; the results endpoint returns `409` while an exam is open.
-- **Secrets** — only in environment variables; `.env*` files are git-ignored and the examples contain no real values.
+- **Secrets** — only in environment variables; `.env*` files are git-ignored and the examples contain no real values. `GEMINI_API_KEY` is read only by the Express process; the admin panel exposes only the on/off kill switch, never a key field.
+- **Admin account** — `admin@dhrubik.test` is a seeded database row with `role = ADMIN`, not a hardcoded auth bypass. Regular registration always creates a `USER`; admin checks read the role from the database on every request, and admins cannot be deleted from the app.
 
 ---
 
@@ -652,7 +655,7 @@ Both halves build cleanly from a fresh clone (`npm run build` in `backend/` and 
 
 The demo accounts in [Test credentials](#test-credentials) are seeded on this instance, and the live database holds the **50 official MCQs + 50 placeholders** (100 active questions).
 
-> The live backend runs **without a Gemini API key**, so `GET /api/health` reports `"aiEnabled": false` and every AI feature serves the deterministic fallback (labelled “Offline summary” in the UI). Add `GEMINI_API_KEY` in the Render dashboard to switch it to live model output — no code change or redeploy of the frontend is needed.
+> The live backend runs **live Gemini**: `GET /api/health` reports `"aiEnabled": true` and AI responses carry `source: "gemini"` (e.g. `model: "gemini-flash-lite-latest"`). The deterministic offline fallback remains active automatically if `GEMINI_API_KEY` is unset, the admin kill switch is off, every model fails, or the daily quota is exhausted. The key lives only in Render's environment variables — never in the frontend or repository.
 
 ### Backend — Render (blueprint included)
 
