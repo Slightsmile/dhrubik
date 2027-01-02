@@ -6,10 +6,11 @@ import { useRouter } from "next/navigation";
 import { ArrowRight, CheckCircle2, Crown, Flame, Lock, Play, Sparkles, Target, TrendingDown, Vault } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { api, ApiError, formatDate, shortName } from "@/lib/api";
-import type { AttemptResult, AttemptSummary, ConfigMode, ExamConfigs } from "@/lib/types";
+import type { AttemptResult, AttemptSummary, ConfigMode, ExamConfigs, ProgressReport, VaultPreview } from "@/lib/types";
 import { PRO_PRICE_LABEL } from "@/lib/pricing";
 import { Badge, Button, Card, PageLoader, buttonClasses } from "@/components/ui";
 import { InstallAppCard } from "@/components/InstallAppCard";
+import { DailyQuestionCard } from "@/components/DailyQuestionCard";
 import { useFetch } from "@/lib/useFetch";
 import { useLang } from "@/lib/i18n";
 
@@ -79,6 +80,8 @@ interface DashboardData {
   configs: ExamConfigs;
   attempts: AttemptSummary[];
   lastResult: AttemptResult | null;
+  vault: VaultPreview | null;
+  progress: ProgressReport | null;
 }
 
 const BN_MODE: Record<string, string> = {
@@ -113,6 +116,7 @@ export default function DashboardPage() {
   const [notice, setNotice] = useState<{ mode: ConfigMode; text: string } | null>(null);
   const [preselected, setPreselected] = useState<ConfigMode | null>(null);
   const [examDays, setExamDays] = useState<number | null>(null);
+  const [reviewing, setReviewing] = useState(false);
 
   // Countdown to the target exam date, computed after mount so the render stays pure.
   useEffect(() => {
@@ -143,9 +147,14 @@ export default function DashboardPage() {
   }, []);
 
   const source = useCallback(async (): Promise<DashboardData> => {
-    const [configs, history] = await Promise.all([
+    const [configs, history, vault, progress] = await Promise.all([
       api.get<ExamConfigs>("/exams/configs"),
       api.get<{ attempts: AttemptSummary[] }>("/exams"),
+      // The vault preview is public to any signed-in user (free users see the
+      // count behind the paywall), so it never rejects for plan reasons.
+      api.get<VaultPreview>("/mistake-vault/preview").catch(() => null),
+      // Progress analytics is Pro-only; a Free user gets a graceful null.
+      api.get<ProgressReport>("/stats/progress").catch(() => null),
     ]);
     const lastSubmitted = history.attempts.find((a) => a.status === "SUBMITTED" && a.mode !== "MISTAKE_VAULT");
     let lastResult: AttemptResult | null = null;
@@ -156,7 +165,7 @@ export default function DashboardPage() {
         lastResult = null;
       }
     }
-    return { configs, attempts: history.attempts, lastResult };
+    return { configs, attempts: history.attempts, lastResult, vault, progress };
   }, []);
   const { data, error, loading, reload } = useFetch(source);
 
@@ -183,6 +192,29 @@ export default function DashboardPage() {
     }
   }
 
+  async function startReview() {
+    setReviewing(true);
+    setNotice(null);
+    try {
+      const r = await api.post<{ attempt: AttemptSummary; redirect: string }>("/mistake-vault/retry", { count: 20 });
+      router.push(r.redirect);
+    } catch (err) {
+      if (err instanceof ApiError && err.code === "ATTEMPT_IN_PROGRESS" && err.details) {
+        router.push(`/exam/${(err.details as { attemptId: string }).attemptId}`);
+        return;
+      }
+      if (err instanceof ApiError && err.code === "VAULT_NOT_DUE" && err.details) {
+        const next = (err.details as { nextDueAt: string }).nextDueAt;
+        setNotice({ mode: "QUICK_RUN", text: t(`আজ কোনো রিভিউ due নাই। পরের রিভিউ ${formatDate(next)}।`, `Nothing due for review today. Next review ${formatDate(next)}.`) });
+        void reload();
+        return;
+      }
+      setNotice({ mode: "QUICK_RUN", text: err instanceof Error ? err.message : t("কিছু একটা সমস্যা হয়েছে", "Something went wrong") });
+    } finally {
+      setReviewing(false);
+    }
+  }
+
   if (loading) return <PageLoader label={t("আপনার ড্যাশবোর্ড লোড হচ্ছে…", "Loading your dashboard…")} />;
 
   const configs = data?.configs;
@@ -191,7 +223,11 @@ export default function DashboardPage() {
   const submitted = attempts.filter((a) => a.status === "SUBMITTED");
   const history = submitted.slice(0, 5);
   const streak = currentStreak(attempts);
-  const trend = [...submitted].reverse().slice(-10).map((a) => a.percentage);
+  const trend =
+    data?.progress?.trend && data.progress.trend.length > 0
+      ? data.progress.trend.map((p) => p.percentage).slice(-10)
+      : [...submitted].reverse().slice(-10).map((a) => a.percentage);
+  const progress = data?.progress ?? null;
   // One or two answers is not enough evidence to call a subject weak.
   const weakest = data?.lastResult?.breakdown.subjects
     .filter((s) => s.correct + s.incorrect >= 3)
@@ -296,6 +332,15 @@ export default function DashboardPage() {
           ) : (
             <p className="mt-2 text-sm text-muted">{t("একটি মক দিলে এখানে আপনার দুর্বল বিষয় দেখা যাবে।", "Sit a mock to see your weakest subject here.")}</p>
           )}
+          {progress?.prediction && (
+            <p className="tnum mt-3 border-t border-line pt-3 text-xs leading-relaxed text-muted">
+              {t(
+                `পরবর্তী পরীক্ষার সম্ভাব্য স্কোর: ${progress.prediction.low}–${progress.prediction.high}%`,
+                `Predicted next score: ${progress.prediction.low}–${progress.prediction.high}%`,
+              )}{" "}
+              <span className="text-ink-soft">· {progress.prediction.note}</span>
+            </p>
+          )}
         </Card>
         <Card className="motion-card p-4">
           <p className="flex items-center gap-2 text-xs font-semibold tracking-wide text-muted uppercase">
@@ -315,6 +360,7 @@ export default function DashboardPage() {
       </section>
 
       <InstallAppCard />
+      <DailyQuestionCard onAnswered={() => void reload()} />
 
       {error && (
         <Card className="p-5 text-sm text-cherry">
@@ -440,16 +486,56 @@ export default function DashboardPage() {
       </section>
 
       <section className="grid gap-4 md:grid-cols-2" aria-label={t("Pro টুলস", "Pro tools")}>
-        <Link href="/mistake-vault" className="group rounded-card border border-line bg-surface p-5 transition-colors hover:border-brand">
-          <Vault className="size-5 text-ink" aria-hidden />
-          <h3 className="mt-3 text-lg font-semibold tracking-tight">Mistake Vault</h3>
-          <p className="mt-1 text-sm text-ink-soft">{t("ভুল করা প্রশ্নগুলো আয়ত্ত না হওয়া পর্যন্ত আবার চেষ্টা করুন।", "Retry the questions you got wrong until they're mastered.")}</p>
+        <Card className="group flex flex-col p-5 transition-colors hover:border-brand">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="flex items-center gap-2 text-lg font-semibold tracking-tight">
+              <Vault className="size-5 text-ink" aria-hidden /> Mistake Vault
+            </h3>
+            {data?.vault && data.vault.counts.due > 0 && (
+              <Badge tone="brand">{t(`${data.vault.counts.due}টি due`, `${data.vault.counts.due} due`)}</Badge>
+            )}
+          </div>
+          <p className="mt-2 text-sm text-ink-soft">
+            {t(
+              "ভুল করা প্রশ্নগুলো আয়ত্ত না হওয়া পর্যন্ত আবার চেষ্টা করুন — ১ → ৩ → ৭ দিন পরপর।",
+              "Retry the questions you got wrong until they're mastered — due again in 1 → 3 → 7 days.",
+            )}
+          </p>
+          {data?.vault && data.vault.counts.due > 0 ? (
+            isPro ? (
+              <div className="mt-4 flex flex-1 flex-col justify-end">
+                <Button size="md" className="w-full" loading={reviewing} onClick={() => void startReview()}>
+                  {t("রিভিউ শুরু করুন", "Start review")}
+                  {!reviewing && <ArrowRight className="size-4" aria-hidden />}
+                </Button>
+              </div>
+            ) : (
+              <Link href="/upgrade" className={buttonClasses("primary", "md", "mt-4 w-full")}>
+                {t("Pro দিয়ে আনলক করুন", "Unlock with Pro")}
+                <ArrowRight className="size-4" aria-hidden />
+              </Link>
+            )
+          ) : data?.vault && data.vault.counts.active > 0 ? (
+            <Link
+              href="/mistake-vault"
+              className="mt-4 text-sm font-medium text-brand-deep underline underline-offset-4 group-hover:text-brand"
+            >
+              {t(
+                `আজ কিছু due নয় — পরের রিভিউ ${data.vault.counts.nextDueAt ? formatDate(data.vault.counts.nextDueAt) : "শীঘ্রই"}. ভল্ট দেখুন।`,
+                `Nothing due today — next review ${data.vault.counts.nextDueAt ? formatDate(data.vault.counts.nextDueAt) : "soon"}. Open the vault.`,
+              )}
+            </Link>
+          ) : (
+            <Link href="/mistake-vault" className="mt-4 text-sm font-medium text-muted group-hover:text-brand">
+              {t("ভল্ট এখন খালি — ভালো চলেছে!", "Vault is clear — you've got this!")}
+            </Link>
+          )}
           {!isPro && (
             <p className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-brand">
               <Crown className="size-4" aria-hidden /> Pro
             </p>
           )}
-        </Link>
+        </Card>
         <Link href="/ai" className="group rounded-card border border-line bg-surface p-5 transition-colors hover:border-brand">
           <Sparkles className="size-5 text-ink" aria-hidden />
           <h3 className="mt-3 text-lg font-semibold tracking-tight">{t("স্টাডি কোচ", "Study coach")}</h3>

@@ -4,7 +4,7 @@ import { useCallback, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChevronDown, ChevronLeft, ChevronRight, Crown, RotateCcw, Search, Vault as VaultIcon } from "lucide-react";
-import { api, ApiError } from "@/lib/api";
+import { api, ApiError, formatDate } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { PRO_DURATION_DAYS, PRO_PRICE_LABEL } from "@/lib/pricing";
 import type { VaultPreview, VaultResponse } from "@/lib/types";
@@ -98,16 +98,20 @@ function VaultContent() {
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState<string | null>(null);
 
-  async function retry(activeCount: number) {
+  async function retry(dueCount: number) {
     setStarting(true);
     setStartError(null);
     try {
-      const r = await api.post<{ redirect: string }>("/mistake-vault/retry", { count: Math.min(RETRY_BATCH, activeCount) });
+      const r = await api.post<{ redirect: string }>("/mistake-vault/retry", { count: Math.min(RETRY_BATCH, dueCount) });
       router.push(r.redirect);
     } catch (err) {
       if (err instanceof ApiError && err.code === "ATTEMPT_IN_PROGRESS" && err.details) {
         router.push(`/exam/${(err.details as { attemptId: string }).attemptId}`);
         return;
+      }
+      if (err instanceof ApiError && err.code === "VAULT_NOT_DUE" && err.details) {
+        // Another tab may have reviewed them; refresh so the queue reflects it.
+        void reload();
       }
       setStartError(err instanceof Error ? err.message : "Could not start the retry");
     } finally {
@@ -158,19 +162,29 @@ function VaultContent() {
     <div className="motion-enter flex flex-col gap-6">
       <header>
         <h1 className="text-3xl font-bold tracking-[-0.03em] md:text-4xl">Mistake Vault</h1>
-        <p className="mt-1 text-ink-soft">Your personal list of questions to fix. Answer one correctly in a retry and it graduates to mastered.</p>
+        <p className="mt-1 text-ink-soft">
+          Your personal list of questions to fix. Reviews repeat 1 → 3 → 7 days apart until you master each one — a miss sends it back to the front of the queue.
+        </p>
       </header>
 
       <Card className="flex flex-col gap-4 bg-navy-deep p-6 text-white sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <p className="flex items-center gap-2 text-lg font-semibold tracking-tight">
             <VaultIcon className="size-5" aria-hidden />
-            {counts.active === 0 ? "Your vault is clear" : `${counts.active} question${counts.active === 1 ? "" : "s"} waiting`}
+            {counts.due > 0
+              ? `${counts.due} due today`
+              : counts.active === 0
+                ? "Your vault is clear"
+                : `${counts.active} question${counts.active === 1 ? "" : "s"} waiting`}
           </p>
           <p className="mt-1 text-sm text-white/70">
-            {counts.active === 0
-              ? "Wrong or skipped exam questions will appear here automatically."
-              : `A retry draws up to ${Math.min(RETRY_BATCH, counts.active)} at random, with no negative marking. Mastered questions leave the vault.`}
+            {counts.due > 0
+              ? "Reviews repeat 1 → 3 → 7 days apart. Answer right to move up the schedule; a miss sends it back to day one."
+              : counts.active === 0
+                ? "Wrong or skipped exam questions appear here automatically — tomorrow at the earliest."
+                : counts.nextDueAt
+                  ? `Nothing due for review right now — the next one arrives ${formatDate(counts.nextDueAt)}.`
+                  : "Reviews are spread out so nothing piles up."}
           </p>
           {counts.total > 0 && (
             <div className="mt-4 max-w-sm">
@@ -190,11 +204,11 @@ function VaultContent() {
           variant="secondary"
           size="lg"
           loading={starting}
-          disabled={counts.active === 0}
-          onClick={() => void retry(counts.active)}
+          disabled={counts.due === 0}
+          onClick={() => void retry(counts.due)}
           className="shrink-0 border-white/30 bg-white text-ink hover:border-white"
         >
-          <RotateCcw className="size-4" aria-hidden /> Start a retry
+          <RotateCcw className="size-4" aria-hidden /> {counts.due > 0 ? "Review due questions" : "Nothing due yet"}
         </Button>
       </Card>
       {startError && <p className="text-sm text-cherry">{startError}</p>}
@@ -325,6 +339,12 @@ function VaultContent() {
                 <details className="group px-4 py-3 open:bg-paper/60">
                   <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 py-1 [&::-webkit-details-marker]:hidden">
                     <span className="min-w-0 flex-1 truncate text-base font-medium">{item.question}</span>
+                    {tab === "ACTIVE" &&
+                      (item.due ? (
+                        <Badge tone="amber">Due today</Badge>
+                      ) : (
+                        <Badge tone="neutral">Next {formatDate(item.dueAt)}</Badge>
+                      ))}
                     <Badge tone={tab === "MASTERED" ? "brand" : item.wrongCount > 0 ? "cherry" : "amber"}>
                       {tab === "MASTERED" ? "Mastered ✓" : item.wrongCount === 0 ? "Skipped" : item.wrongCount === 1 ? "Missed once" : `Missed ×${item.wrongCount}`}
                     </Badge>
@@ -335,6 +355,11 @@ function VaultContent() {
                       <Badge>{item.subject}</Badge>
                       <Badge tone="neutral">{item.topic}</Badge>
                       {item.isPlaceholder && <Badge tone="amber">Sample question</Badge>}
+                      {tab === "ACTIVE" && (
+                        <Badge tone="neutral">
+                          Review {item.stage + 1} of 3 · next {formatDate(item.dueAt)}
+                        </Badge>
+                      )}
                     </div>
                     <div className="mt-3">
                       <OptionList options={item} correctAnswer={item.correctAnswer} />

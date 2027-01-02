@@ -6,6 +6,7 @@ import { Overview } from "@/components/admin/Overview";
 import { QuestionsPanel } from "@/components/admin/QuestionsPanel";
 import { SubjectsPanel } from "@/components/admin/SubjectsPanel";
 import { ConfigsPanel } from "@/components/admin/ConfigsPanel";
+import { AuditPanel } from "@/components/admin/AuditPanel";
 import { ResultsPanel, SubscriptionsPanel, UsersPanel } from "@/components/admin/PeoplePanel";
 import { cn } from "@/lib/cn";
 import { useLang } from "@/lib/i18n";
@@ -18,6 +19,7 @@ const PANELS: Record<AdminTab, React.ComponentType> = {
   subscriptions: SubscriptionsPanel,
   results: ResultsPanel,
   configs: ConfigsPanel,
+  audit: AuditPanel,
 };
 
 export default function AdminPage() {

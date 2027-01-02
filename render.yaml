@@ -43,3 +43,14 @@ services:
         sync: false
       - key: VAPID_SUBJECT
         sync: false
+      # Optional: transactional email (Resend) and the notification scheduler.
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      - key: CRON_SECRET
+        sync: false
+      # Optional: unhandled server errors are POSTed here (Sentry store endpoint
+      # or any JSON collector). Empty = logging only.
+      - key: ERROR_WEBHOOK_URL
+        sync: false

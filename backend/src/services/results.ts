@@ -5,6 +5,7 @@ import { isAttemptOpen } from "../lib/examUtils";
 import { buildBreakdown, computeScore, type MarkingScheme } from "../lib/scoring";
 import { prisma } from "../lib/prisma";
 import { getOwnedAttempt, attemptWithAnswers, markingSchemeFor, type AnswerWithQuestion } from "./attempt";
+import { scheduleDueAt } from "./vault";
 
 /** A marked answer as shown on the results page — includes the answer key and explanation. */
 export interface ReviewAnswer {
@@ -75,26 +76,29 @@ async function recordMistakes(
 ) {
   if (wrongIds.length + skippedIds.length === 0) return;
 
-  // Update existing rows first: wrong answers bump wrongCount, skipped leave it alone.
-  // A mastered question answered wrong again goes back to ACTIVE.
+  // A miss (wrong or skipped) restarts the spaced-repetition schedule at
+  // stage 0 — due for review one day later. Update existing rows first:
+  // wrong answers bump wrongCount, skipped leave it alone. A mastered
+  // question answered wrong again goes back to ACTIVE.
+  const dueAfterMiss = scheduleDueAt(0, now);
   if (wrongIds.length) {
     await tx.mistakeVault.updateMany({
       where: { userId, questionId: { in: wrongIds } },
-      data: { wrongCount: { increment: 1 }, status: "ACTIVE", lastAttemptedAt: now },
+      data: { wrongCount: { increment: 1 }, status: "ACTIVE", stage: 0, lastAttemptedAt: now, dueAt: dueAfterMiss },
     });
   }
   if (skippedIds.length) {
     await tx.mistakeVault.updateMany({
       where: { userId, questionId: { in: skippedIds } },
-      data: { status: "ACTIVE", lastAttemptedAt: now },
+      data: { status: "ACTIVE", stage: 0, lastAttemptedAt: now, dueAt: dueAfterMiss },
     });
   }
 
   // Then insert the missing rows; duplicates are ignored so the increments above stand.
   await tx.mistakeVault.createMany({
     data: [
-      ...wrongIds.map((questionId) => ({ userId, questionId, wrongCount: 1, status: "ACTIVE" as const, lastAttemptedAt: now })),
-      ...skippedIds.map((questionId) => ({ userId, questionId, wrongCount: 0, status: "ACTIVE" as const, lastAttemptedAt: now })),
+      ...wrongIds.map((questionId) => ({ userId, questionId, wrongCount: 1, stage: 0, status: "ACTIVE" as const, lastAttemptedAt: now, dueAt: dueAfterMiss })),
+      ...skippedIds.map((questionId) => ({ userId, questionId, wrongCount: 0, stage: 0, status: "ACTIVE" as const, lastAttemptedAt: now, dueAt: dueAfterMiss })),
     ],
     skipDuplicates: true,
   });
@@ -158,11 +162,22 @@ export async function submitExam(userId: string, attemptId: string): Promise<Att
     }
 
     if (attempt.mode === "MISTAKE_VAULT") {
-      // Answering a vault question correctly graduates it to MASTERED.
+      // A correct vault review advances the spaced-repetition stage:
+      // 0 → 1 (due in 3d), 1 → 2 (due in 7d), 2 → MASTERED. The buckets
+      // are disjoint by stage, but the 1 → 2 update must run after the
+      // master bucket so it cannot re-capture rows it just advanced.
       if (ids.correct.length) {
         await tx.mistakeVault.updateMany({
-          where: { userId, questionId: { in: ids.correct }, status: "ACTIVE" },
-          data: { status: "MASTERED", lastAttemptedAt: now },
+          where: { userId, questionId: { in: ids.correct }, status: "ACTIVE", stage: { gte: 2 } },
+          data: { status: "MASTERED", lastAttemptedAt: now, dueAt: now },
+        });
+        await tx.mistakeVault.updateMany({
+          where: { userId, questionId: { in: ids.correct }, status: "ACTIVE", stage: 1 },
+          data: { stage: 2, lastAttemptedAt: now, dueAt: scheduleDueAt(2, now) },
+        });
+        await tx.mistakeVault.updateMany({
+          where: { userId, questionId: { in: ids.correct }, status: "ACTIVE", stage: 0 },
+          data: { stage: 1, lastAttemptedAt: now, dueAt: scheduleDueAt(1, now) },
         });
       }
     }

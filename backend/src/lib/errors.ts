@@ -1,6 +1,7 @@
 import type { NextFunction, Request, Response } from "express";
 import { Prisma } from "@prisma/client";
 import { ZodError } from "zod";
+import { reportError } from "../services/errorReporting";
 
 /** Error with an HTTP status; rendered as `{ error, details? }` by errorHandler. */
 export class ApiError extends Error {
@@ -17,7 +18,7 @@ export class ApiError extends Error {
 
 export const errorHandler = (
   err: unknown,
-  _req: Request,
+  req: Request,
   res: Response,
   _next: NextFunction,
 ): void => {
@@ -56,6 +57,15 @@ export const errorHandler = (
   }
 
   console.error("[api] Unhandled error:", { requestId: res.locals.requestId, err });
+  // Optional external reporting (no-op unless ERROR_WEBHOOK_URL is set).
+  reportError({
+    message: err instanceof Error ? err.message : String(err),
+    stack: err instanceof Error ? err.stack : undefined,
+    requestId: res.locals.requestId,
+    method: req.method,
+    path: req.originalUrl,
+    status: 500,
+  });
   res.status(500).json({ error: "Internal server error" });
 };
 

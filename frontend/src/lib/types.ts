@@ -146,8 +146,14 @@ export interface VaultItem {
   id: string;
   questionId: string;
   wrongCount: number;
+  /** Consecutive correct vault reviews (0–2); a miss resets it to 0. */
+  stage: number;
   status: "ACTIVE" | "MASTERED";
   lastAttemptedAt: string;
+  /** Reviewable from this moment onwards (server time). */
+  dueAt: string;
+  /** True when ACTIVE and due — part of the "due today" queue. */
+  due: boolean;
   question: string;
   optionA: string;
   optionB: string;
@@ -160,13 +166,23 @@ export interface VaultItem {
   topic: string;
 }
 
+export interface VaultCounts {
+  active: number;
+  mastered: number;
+  total: number;
+  /** Active items whose review is due today. */
+  due: number;
+  /** Earliest next review among active items; null when the vault is clear. */
+  nextDueAt: string | null;
+}
+
 export interface VaultResponse {
   items: VaultItem[];
-  counts: { active: number; mastered: number; total: number };
+  counts: VaultCounts;
 }
 
 export interface VaultPreview {
-  counts: { active: number; mastered: number; total: number };
+  counts: VaultCounts;
 }
 
 // ── AI ───────────────────────────────────────────────────────────────────────
@@ -203,5 +219,70 @@ export interface AiResult<T> {
   data: T;
   source: "gemini" | "fallback";
   model?: string;
+  /** True when a previously generated explanation was reused. */
+  cached?: boolean;
   note: string;
+}
+
+// ── Analytics & progress ─────────────────────────────────────────────────────
+
+export interface ProgressScorePoint {
+  attemptId: string;
+  startedAt: string;
+  mode: "FULL_MOCK" | "QUICK_RUN";
+  percentage: number;
+}
+
+export interface ProgressSubjectPoint {
+  subject: string;
+  accuracy: number;
+  attempted: number;
+}
+
+export interface ProgressPrediction {
+  low: number;
+  high: number;
+  note: string;
+}
+
+export interface ProgressReport {
+  trend: ProgressScorePoint[];
+  subjects: ProgressSubjectPoint[];
+  overallAccuracy: number;
+  prediction: ProgressPrediction | null;
+}
+
+// ── Engagement: question of the day ─────────────────────────────────────────
+
+export interface DailyQuestionView {
+  id: string;
+  question: string;
+  optionA: string;
+  optionB: string;
+  optionC: string;
+  optionD: string;
+  subject: string;
+  topic: string;
+  isPlaceholder: boolean;
+}
+
+export interface DailyAnswerReveal {
+  selectedOption: Option;
+  isCorrect: boolean;
+  correctAnswer: Option;
+  explanation: string;
+}
+
+export interface DailyResponse {
+  day: string;
+  streak: number;
+  question: DailyQuestionView;
+  answered: DailyAnswerReveal | null;
+}
+
+export interface DailyAnswerResponse {
+  isCorrect: boolean;
+  correctAnswer: Option;
+  explanation: string;
+  streak: number;
 }

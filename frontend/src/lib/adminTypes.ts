@@ -102,3 +102,20 @@ export interface ExamConfigRecord {
   freeAccess: boolean;
   updatedAt: string;
 }
+
+export interface AiSettings {
+  enabled: boolean;
+}
+
+export interface AuditLogEntry {
+  id: string;
+  adminId: string;
+  adminName: string;
+  action: string;
+  target: string;
+  targetId: string | null;
+  summary: string;
+  createdAt: string;
+}
+
+export type AuditLogPage = Page<AuditLogEntry>;

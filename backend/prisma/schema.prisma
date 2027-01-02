@@ -33,17 +33,17 @@ enum PaymentMethod {
 }
 
 model User {
-  id             String         @id @default(cuid())
+  id             String               @id @default(cuid())
   name           String
-  email          String         @unique
+  email          String               @unique
   passwordHash   String
-  role           Role           @default(USER)
+  role           Role                 @default(USER)
   /// Bumped on password change/reset; every JWT carrying an older value is rejected.
-  tokenVersion   Int            @default(0)
+  tokenVersion   Int                  @default(0)
   targetBcsBatch String?
   examDate       DateTime?
-  createdAt      DateTime       @default(now())
-  updatedAt      DateTime       @updatedAt
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
   subscription   Subscription?
   attempts       ExamAttempt[]
   vaultItems     MistakeVault[]
@@ -211,8 +211,14 @@ model MistakeVault {
   userId          String
   questionId      String
   wrongCount      Int         @default(0)
+  /// Consecutive correct vault reviews (0, 1, 2); a wrong or skipped answer resets it to 0.
+  /// Mastered = three correct reviews through the 1d → 3d → 7d schedule.
+  stage           Int         @default(0)
   status          VaultStatus @default(ACTIVE)
   lastAttemptedAt DateTime    @default(now())
+  /// When the item becomes reviewable next; aligned to a Dhaka midnight so
+  /// "due today" reads as a daily queue (see services/subscription.ts).
+  dueAt           DateTime    @default(now())
   createdAt       DateTime    @default(now())
   updatedAt       DateTime    @updatedAt
   user            User        @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -220,6 +226,7 @@ model MistakeVault {
 
   @@unique([userId, questionId])
   @@index([userId, status])
+  @@index([userId, status, dueAt])
   @@map("mistake_vault")
 }
 
@@ -255,4 +262,131 @@ model PasswordResetToken {
 
   @@index([userId])
   @@map("password_reset_tokens")
+}
+
+// ── AI hardening ─────────────────────────────────────────────────────────────
+
+// Small key/value store for runtime switches an admin can change without a
+// redeploy (currently `ai_enabled`). Values are stored as strings and parsed
+// by the owning service so new switches do not need a schema change.
+model AppSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+
+  @@map("app_settings")
+}
+
+// One row per user per Dhaka calendar day (`day` is that day's Dhaka midnight
+// as a UTC instant). `count` is incremented atomically before a live Gemini
+// call; cache hits and deterministic fallback responses are not counted.
+model AiDailyUsage {
+  id        String   @id @default(cuid())
+  userId    String
+  day       DateTime
+  count     Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, day])
+  @@index([day])
+  @@map("ai_daily_usage")
+}
+
+// Generated explanations, reused across users. `cacheKey` is a SHA-256 hash of
+// the question content, correct answer, stored explanation, selected option,
+// and language, so editing a question naturally invalidates old entries.
+model AiExplanationCache {
+  id             String        @id @default(cuid())
+  cacheKey       String        @unique
+  questionId     String
+  selectedOption AnswerOption?
+  language       String
+  model          String
+  payload        Json
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@index([questionId])
+  @@index([updatedAt])
+  @@map("ai_explanation_cache")
+}
+
+// ── Notifications & email ────────────────────────────────────────────────────
+
+// Every outbound notification is written here before delivery. Rows with
+// `status = "PENDING"` and a due `nextAttemptAt` are retried by the
+// scheduler; a unique `dedupeKey` prevents duplicate sends.
+model NotificationOutbox {
+  id            String             @id @default(cuid())
+  userId        String
+  channel       NotificationChannel
+  kind          String
+  to            String?
+  subject       String?
+  text          String?
+  payload       Json?
+  dedupeKey     String?            @unique
+  status        NotificationStatus @default(PENDING)
+  attempts      Int                @default(0)
+  lastError     String?
+  nextAttemptAt DateTime           @default(now())
+  sentAt        DateTime?
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+
+  @@index([status, nextAttemptAt])
+  @@index([userId, kind])
+  @@map("notification_outbox")
+}
+
+enum NotificationChannel {
+  EMAIL
+  PUSH
+}
+
+enum NotificationStatus {
+  PENDING
+  SENT
+  FAILED
+  SKIPPED
+}
+
+// ── Analytics & admin audit log ──────────────────────────────────────────────
+
+// Immutable log of who changed what in the question bank / exam config, and
+// when. Written by the admin routes; listed by the admin UI.
+model AuditLog {
+  id        String   @id @default(cuid())
+  adminId   String
+  adminName String
+  action    String
+  /** What was changed: question / subject / topic / exam-config / ai-settings. */
+  target    String
+  targetId  String?
+  summary   String
+  createdAt DateTime @default(now())
+
+  @@index([target, createdAt])
+  @@index([adminId])
+  @@map("audit_logs")
+}
+
+// ── Engagement ───────────────────────────────────────────────────────────────
+
+// One answer per user per Dhaka calendar day to that day's daily question.
+// `day` is the Dhaka midnight as a UTC instant; the unique key stops a user
+// answering the same day twice and feeds the study streak.
+model DailyQuestionAnswer {
+  id              String   @id @default(cuid())
+  userId          String
+  day             DateTime
+  questionId      String
+  selectedOption  AnswerOption
+  isCorrect       Boolean
+  createdAt       DateTime @default(now())
+
+  @@unique([userId, day])
+  @@index([userId, createdAt])
+  @@map("daily_question_answers")
 }

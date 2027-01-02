@@ -1,0 +1,112 @@
+Please find attached the official 50-MCQ BCS Preliminary dataset
+(MARKORA_BCS_50_MCQ_Dataset.csv) along with the final, complete
+technical assessment brief below. Everything required to design,
+build, deploy, and submit this project is included in this email and
+attachment—no further files are pending, so you may begin immediately.
+
+Project Goal
+Independently design, build, and deploy a functional, mobile-first
+AI-Powered BCS Preliminary Online Examination Platform within 7 days.
+
+1. User Authentication & Subscription
+- Registration and login with secure password hashing (e.g.
+bcrypt/argon2) and session/JWT authentication.
+- Profile: name, email, target BCS batch, subscription status.
+- Free plan: limited daily practice and basic results.
+- Pro plan: full mock tests, unlimited Quick Commute Runs, Mistake
+Vault retry, and AI features.
+- Payment: Use a sandbox payment gateway (SSLCommerz, Stripe, or
+bKash) OR a clean simulated checkout flow (no real payment required)
+that records subscription start and expiry dates.
+
+2. MCQ Question Bank & Attached Dataset
+- Attached file: MARKORA_BCS_50_MCQ_Dataset.csv (UTF-8, 50 BCS
+Preliminary MCQs across 10 subjects, 5 questions per subject).
+- Columns: id, subject, topic, question, option_a, option_b, option_c,
+option_d, correct_answer, explanation.
+- Supports both Bangla and English (UTF-8), four options (A, B, C, D),
+and allows changing answers before submission.
+- For the 100-question Full Mock Exam: you may either seed additional
+sample/placeholder questions to reach 100 or handle the 50-question
+pool cleanly. Clearly document your approach in the README.
+
+3. Examination System
+- Full Mock Exam: 100 questions, 100 marks, 60 minutes (question count
+configurable by admin).
+- Quick Commute Run: 50 questions, 50 marks, 30 minutes, with a
+thumb-friendly mobile interface.
+- Marking: Correct: +1 | Incorrect: -0.5 | Unanswered: 0.
+- Previous/Next navigation, question status palette, and Mark for Review.
+- Confirmation prompt before manual submission; automatic submission
+when time expires.
+- The countdown timer must remain accurate across page refreshes.
+
+4. Results & Analytics
+- Score, percentage, pass/fail status, and correct, incorrect, and
+unanswered counts.
+- Subject-wise and topic-wise performance breakdown.
+- Wrong and skipped questions are saved in a Mistake Vault, which
+users can retry until mastered.
+
+5. AI Features (Pro Users)
+- Weakness analysis and a personalised study strategy.
+- An "Explain Simply with AI" button for incorrectly answered
+questions, with simple examples.
+- Use OpenAI, Gemini, or Anthropic API on the backend, OR implement a
+clean mock/fallback mode that works reliably without an external API
+key.
+- API keys must remain strictly on the backend and never be exposed to
+the frontend.
+
+6. Admin Dashboard
+- Secure login with role-based access control.
+- Add, edit, and delete MCQs, subjects, and topics.
+- View users, subscriptions, and exam results.
+- Configure exam duration, marking rules, and Free/Pro limits.
+
+Technology & Hosting
+- Any suitable modern stack is welcome (e.g. React/Next.js, Tailwind
+CSS, Node.js, PostgreSQL, MySQL, or MongoDB). Explain your choices in
+the README.
+- Free-tier deployment (e.g. Vercel, Netlify, Render, Railway,
+Supabase, Neon, MongoDB Atlas) is completely acceptable as long as
+both frontend and backend are live and accessible during evaluation.
+
+7-Day Suggested Timeline
+- Day 1: Planning, database design, architecture, and wireframes.
+- Day 2: Backend, authentication, and subscription.
+- Day 3: Question bank, exam interface, and timer.
+- Day 4: Both exam modes and marking logic.
+- Day 5: Analytics, Mistake Vault, and AI features.
+- Day 6: Admin dashboard, security, testing, and bug fixing.
+- Day 7: Deployment, documentation, and final submission.
+
+Submission Checklist
+Reply directly to this email (hr@markorasolutions.io) with:
+- Public GitHub repository link with daily commit history.
+- Live application URLs (frontend and backend).
+- Ready-to-use test login credentials for Free user, Pro user, and Admin.
+- README covering: setup steps, seed command (importing
+MARKORA_BCS_50_MCQ_Dataset.csv), tech stack rationale, .env.example
+(no real keys), database schema, API documentation, and brief notes on
+subscription restrictions, Mistake Vault retry logic, AI integration,
+and fallback mode.
+
+Evaluation (100 Marks)
+- Requirement Understanding: 10
+- Database & Architecture: 15
+- Backend, API & AI Integration: 15
+- Frontend & Mobile Experience: 10
+- Core Functionality & Accuracy: 20
+- Security & Error Handling: 10
+- Code Quality & Testing: 10
+- Deployment & Documentation: 5
+- Live Demonstration: 5
+
+Important Rules
+- This is strictly an individual assessment; plagiarism results in
+immediate disqualification.
+- Shortlisted candidates will attend a 30–60 minute live technical
+review (demo + minor live code modification).
+- Reasonable engineering assumptions are welcome—just document them
+clearly in your README.

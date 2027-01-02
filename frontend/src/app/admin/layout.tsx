@@ -16,6 +16,7 @@ export const ADMIN_TABS = [
   { id: "subscriptions", label: "Subscriptions", bn: "সাবস্ক্রিপশন" },
   { id: "results", label: "Results", bn: "ফলাফল" },
   { id: "configs", label: "Exam settings", bn: "পরীক্ষার সেটিংস" },
+  { id: "audit", label: "Audit log", bn: "অডিট লগ" },
 ] as const;
 
 export type AdminTab = (typeof ADMIN_TABS)[number]["id"];

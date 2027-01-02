@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { AnswerOption, Prisma, type ExamMode } from "@prisma/client";
 import {
+  adminAiSettingsSchema,
   adminBulkImportSchema,
   adminCreateQuestionSchema,
   adminExamConfigSchema,
@@ -11,6 +12,7 @@ import {
   adminUpdateQuestionSchema,
   idParamSchema,
   listQuerySchema,
+  type AdminAiSettings,
   type AdminCreateQuestion,
   type AdminExamConfig,
   type AdminQuestionQuery,
@@ -22,11 +24,20 @@ import { pageOf, paginate } from "../lib/pagination";
 import { prisma } from "../lib/prisma";
 import { requireAdmin, requireAuth } from "../middleware/auth";
 import { validate, validated } from "../middleware/validate";
+import { getAiEnabled, setAiEnabled } from "../services/appSettings";
 import { startOfDayInDhaka } from "../services/subscription";
+import { writeAuditLog } from "../services/audit";
 
 const router = Router();
 
 router.use(requireAuth, requireAdmin);
+
+/** Append one immutable admin-audit row (fire-and-forget but awaited). */
+async function audit(res: { locals: { user?: { id: string; name: string } } }, input: { action: string; target: string; targetId?: string | null; summary: string }) {
+  const admin = res.locals.user;
+  if (!admin) return;
+  await writeAuditLog({ adminId: admin.id, adminName: admin.name, ...input });
+}
 
 /** Convert a Prisma unique-violation into a 409 with a readable message. */
 function conflict(err: unknown, message: string): ApiError {
@@ -119,6 +130,7 @@ router.post("/questions", validate({ body: adminCreateQuestionSchema }), async (
       data: { ...body, correctAnswer: body.correctAnswer as AnswerOption, externalId: body.externalId || null },
       include: QUESTION_INCLUDE,
     });
+    await audit(res, { action: "create", target: "question", targetId: question.id, summary: `Created question "${question.question.slice(0, 60)}"` });
     res.status(201).json({ question: toAdminQuestion(question) });
   } catch (err) {
     throw conflict(err, "That externalId is already in use");
@@ -393,6 +405,7 @@ router.put("/questions/:id", validate({ params: idParamSchema, body: adminUpdate
       data: { ...body, ...(body.externalId !== undefined && { externalId: body.externalId || null }) },
       include: QUESTION_INCLUDE,
     });
+    await audit(res, { action: "update", target: "question", targetId: params.id, summary: `Updated question "${question.question.slice(0, 60)}"` });
     res.json({ question: toAdminQuestion(question) });
   } catch (err) {
     throw conflict(err, "That externalId is already in use");
@@ -410,6 +423,7 @@ router.delete("/questions/:id", validate({ params: idParamSchema }), async (_req
   } catch (err) {
     throw conflict(err, "Cannot delete this question");
   }
+  await audit(res, { action: "delete", target: "question", targetId: params.id, summary: `Deleted question ${params.id}` });
   res.json({ ok: true });
 });
 
@@ -443,6 +457,7 @@ router.post("/subjects", validate({ body: adminSubjectSchema }), async (_req, re
   const { body } = validated<{ name: string }>(res);
   try {
     const subject = await prisma.subject.create({ data: { name: body.name } });
+    await audit(res, { action: "create", target: "subject", targetId: subject.id, summary: `Created subject "${body.name}"` });
     res.status(201).json({ subject });
   } catch (err) {
     throw conflict(err, "A subject with this name already exists");
@@ -453,6 +468,7 @@ router.put("/subjects/:id", validate({ params: idParamSchema, body: adminSubject
   const { params, body } = validated<{ name: string }, { id: string }>(res);
   try {
     const subject = await prisma.subject.update({ where: { id: params.id }, data: { name: body.name } });
+    await audit(res, { action: "update", target: "subject", targetId: params.id, summary: `Renamed subject to "${body.name}"` });
     res.json({ subject });
   } catch (err) {
     throw conflict(err, "A subject with this name already exists");
@@ -464,6 +480,7 @@ router.delete("/subjects/:id", validate({ params: idParamSchema }), async (_req,
   const questions = await prisma.question.count({ where: { subjectId: params.id } });
   if (questions > 0) throw new ApiError(409, "Move or delete this subject's questions first", undefined, "SUBJECT_IN_USE");
   await prisma.subject.delete({ where: { id: params.id } }).catch((err: unknown) => { throw conflict(err, "Cannot delete this subject"); });
+  await audit(res, { action: "delete", target: "subject", targetId: params.id, summary: `Deleted subject ${params.id}` });
   res.json({ ok: true });
 });
 
@@ -471,6 +488,7 @@ router.post("/topics", validate({ body: adminTopicSchema }), async (_req, res) =
   const { body } = validated<{ subjectId: string; name: string }>(res);
   try {
     const topic = await prisma.topic.create({ data: { subjectId: body.subjectId, name: body.name } });
+    await audit(res, { action: "create", target: "topic", targetId: topic.id, summary: `Created topic "${body.name}"` });
     res.status(201).json({ topic });
   } catch (err) {
     throw conflict(err, "This subject already has a topic with that name");
@@ -481,6 +499,7 @@ router.put("/topics/:id", validate({ params: idParamSchema, body: adminTopicSche
   const { params, body } = validated<{ subjectId: string; name: string }, { id: string }>(res);
   try {
     const topic = await prisma.topic.update({ where: { id: params.id }, data: { subjectId: body.subjectId, name: body.name } });
+    await audit(res, { action: "update", target: "topic", targetId: params.id, summary: `Renamed topic to "${body.name}"` });
     res.json({ topic });
   } catch (err) {
     throw conflict(err, "This subject already has a topic with that name");
@@ -492,6 +511,7 @@ router.delete("/topics/:id", validate({ params: idParamSchema }), async (_req, r
   const questions = await prisma.question.count({ where: { topicId: params.id } });
   if (questions > 0) throw new ApiError(409, "Move or delete this topic's questions first", undefined, "TOPIC_IN_USE");
   await prisma.topic.delete({ where: { id: params.id } }).catch((err: unknown) => { throw conflict(err, "Cannot delete this topic"); });
+  await audit(res, { action: "delete", target: "topic", targetId: params.id, summary: `Deleted topic ${params.id}` });
   res.json({ ok: true });
 });
 
@@ -618,7 +638,21 @@ router.get("/exam-configs", async (_req, res) => {
 router.put("/exam-configs/:mode", validate({ params: adminModeParamSchema, body: adminExamConfigSchema }), async (_req, res) => {
   const { params, body } = validated<AdminExamConfig, { mode: "FULL_MOCK" | "QUICK_RUN" }>(res);
   const config = await prisma.examConfig.update({ where: { mode: params.mode }, data: body });
+  await audit(res, { action: "update", target: "exam-config", targetId: params.mode, summary: `Updated ${params.mode} config (${body.questionCount} questions, ${body.durationMinutes} min, pass ${body.passPercentage}%)` });
   res.json({ config });
+});
+
+// ── AI kill switch ────────────────────────────────────────────────────────────
+
+router.get("/ai-settings", async (_req, res) => {
+  res.json({ enabled: await getAiEnabled() });
+});
+
+router.put("/ai-settings", validate({ body: adminAiSettingsSchema }), async (_req, res) => {
+  const { body } = validated<AdminAiSettings>(res);
+  const enabled = await setAiEnabled(body.enabled);
+  await audit(res, { action: "toggle", target: "ai-settings", summary: `Turned AI ${enabled ? "on" : "off"}` });
+  res.json({ enabled });
 });
 
 export default router;

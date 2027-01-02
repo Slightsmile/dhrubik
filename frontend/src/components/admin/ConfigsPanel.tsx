@@ -2,7 +2,7 @@
 
 import { useCallback, useState } from "react";
 import { api, MODE_LABEL } from "@/lib/api";
-import type { ExamConfigRecord } from "@/lib/adminTypes";
+import type { AiSettings, ExamConfigRecord } from "@/lib/adminTypes";
 import { Badge, Button, Card, ErrorState, Field, PageLoader, inputClass } from "@/components/ui";
 import { useFetch } from "@/lib/useFetch";
 import { errorMessage, fieldError, useSubmit, useT } from "./ui";
@@ -39,10 +39,66 @@ export function ConfigsPanel() {
           " off makes that mode Pro-only.",
         )}
       </p>
+      <AiSettingsPanel />
       {data.configs.map((c) => (
         <ConfigForm key={c.id} config={c} onSaved={() => void reload()} />
       ))}
     </section>
+  );
+}
+
+function AiSettingsPanel() {
+  const source = useCallback(() => api.get<AiSettings>("/admin/ai-settings"), []);
+  const { data, error, loading } = useFetch(source);
+
+  if (loading) return <PageLoader />;
+  if (error) return <ErrorState message={error.message} />;
+  if (!data) return null;
+  return <AiSettingsForm key={String(data.enabled)} initialEnabled={data.enabled} />;
+}
+
+function AiSettingsForm({ initialEnabled }: { initialEnabled: boolean }) {
+  const t = useT();
+  const [enabled, setEnabled] = useState(initialEnabled);
+  const [busy, setBusy] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function save(next: boolean) {
+    setBusy(true);
+    setSaved(false);
+    setError(null);
+    try {
+      const result = await api.put<AiSettings>("/admin/ai-settings", { enabled: next });
+      setEnabled(result.enabled);
+      setSaved(true);
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Card className="p-5 md:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <Badge tone={enabled ? "brand" : "cherry"}>{enabled ? t("চালু", "On") : t("বন্ধ", "Off")}</Badge>
+          <h2 className="text-xl font-semibold tracking-tight">{t("AI কোচ", "AI coach")}</h2>
+        </div>
+        <Button variant={enabled ? "secondary" : "primary"} loading={busy} onClick={() => void save(!enabled)}>
+          {enabled ? t("AI বন্ধ করুন", "Turn AI off") : t("AI চালু করুন", "Turn AI on")}
+        </Button>
+      </div>
+      <p className="mt-3 max-w-2xl text-sm text-ink-soft">
+        {t(
+          "লাইভ AI তৈরি সঙ্গে সঙ্গে চালু বা বন্ধ করুন। বন্ধ থাকলে শিক্ষার্থীরা ক্যাশ করা ব্যাখ্যার বদলে অফলাইন সারাংশ দেখবে।",
+          "Turn live AI generation on or off immediately. While off, students see the deterministic offline summary instead of generated or cached explanations.",
+        )}
+      </p>
+      {saved && <p className="mt-3 text-sm font-medium text-brand">{t("সেভ হয়েছে", "Saved")}</p>}
+      {error && <p className="mt-3 text-sm text-cherry">{error}</p>}
+    </Card>
   );
 }
 

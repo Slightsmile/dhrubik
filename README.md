@@ -34,7 +34,7 @@ Built for the MARKORA SOLUTIONS technical assessment. Bangla and English content
 | **Exams** | Full Mock (100 Q / 60 min, **Pro only**) and Quick Commute Run (50 Q / 30 min, Free daily allowance); randomised question draw; server-authoritative `endsAt`; auto-save of every answer; mark-for-review; Question Status Palette; confirmation before submit; automatic submit at `00:00`; which modes the Free plan can start is an admin toggle (`freeAccess`) |
 | **Marking** | `+1` correct, `−0.5` wrong, `0` unanswered; pass at 40% — all editable by the Admin |
 | **Results** | Score card, pass/fail badge and outcome donut for everyone; subject-wise accuracy, weakest topics and the full answer review with Bangla/English explanations for Pro |
-| **Mistake Vault** (Pro) | Every wrong or skipped question is kept; focused retries; a question graduates to *mastered* once answered correctly |
+| **Mistake Vault** (Pro) | Every wrong or skipped question is kept; spaced-repetition retries repeat 1 → 3 → 7 days apart; a question graduates to *mastered* after three correct reviews in a row |
 | **AI coach** (Pro) | "Explain simply" per question and a weakness report + 7-day plan — with a deterministic offline fallback so it always works |
 | **Subscriptions** | Free plan: one Quick Run per day + basic results; Pro (৳199 / 30 days) unlocks the Full Mock, unlimited runs, full results and the Pro tools — activated via bKash/Nagad or card (launch offer: no payment taken while the gateway is connected) |
 | **Admin** | CRUD for questions, subjects and topics; read-only users, subscriptions and results; exam settings |
@@ -341,7 +341,7 @@ Base URL: `http://localhost:4000/api` (or `/api` through the frontend). Every re
 | Method | Path | Auth | Body | Notes |
 | --- | --- | --- | --- | --- |
 | GET | `/subscription/status` | 🔒 | — | Plan, per-mode `freeDailyLimit`, `freeAccess`, `usedToday`, `resetsAt` |
-| POST | `/subscription/checkout` | 🔒 | `{ paymentMethod: "SIMULATED_BKASH" \| "SIMULATED_SSLCOMMERZ" }` | `201 { message, subscription }`. Activates Pro for 30 days (extends an active subscription), records a unique `paymentRef`. Also pushes a confirmation to the user's devices |
+| POST | `/subscription/checkout` | 🔒 | `{ paymentMethod: "SIMULATED_BKASH" \| "SIMULATED_SSLCOMMERZ" }` | `201 { message, subscription }`. Activates Pro for 30 days (extends an active subscription), records a unique `paymentRef`. Enqueues a **payment-receipt email** (deduped by `paymentRef`) and a **push confirmation** through the durable outbox — delivery failures never affect the checkout result |
 
 ### Notifications (web push)
 
@@ -351,6 +351,25 @@ Base URL: `http://localhost:4000/api` (or `/api` through the frontend). Every re
 | POST | `/notifications/subscribe` | 🔒 | `{ endpoint, keys: { p256dh, auth } }` | Registers one device (the browser's push subscription). `201 { subscribed: true }`. `503 NOTIFICATIONS_DISABLED` without VAPID keys |
 | DELETE | `/notifications/subscription` | 🔒 | `?endpoint=` | Forgets one device. `{ subscribed: false, removed }` |
 | POST | `/notifications/test` | 🔒 | — | Sends a test notification to the caller's devices. `400 NO_SUBSCRIPTION` if none is registered, `502 PUSH_FAILED` if the push service refused |
+
+### Engagement — question of the day
+
+| Method | Path | Auth | Body | Notes |
+| --- | --- | --- | --- | --- |
+| GET | `/daily` | 🔒 | — | `{ day, streak, question, answered }`. One deterministic question per **Dhaka calendar day** (same for everyone, stable across restarts); the answer key and explanation are withheld until answered. `answered` is `null` or `{ selectedOption, isCorrect, correctAnswer, explanation }` |
+| POST | `/daily/answer` | 🔒 | `{ selectedOption }` | `201 { isCorrect, correctAnswer, explanation, streak }`. One answer per Dhaka day — a second attempt returns `409 DAILY_ALREADY_ANSWERED` |
+
+The **study streak** counts consecutive Dhaka days with either a submitted exam or a daily-question answer. Today having no activity yet does not break the streak (it is measured from yesterday until the day is over). The dashboard shows the streak and the daily-question card; answering it also updates the streak immediately.
+
+### Notifications & email (outbox + scheduler)
+
+| Method | Path | Auth | Notes |
+| --- | --- | --- | --- |
+| POST | `/scheduler/run` | cron secret **or** admin session | Runs all periodic notification work: enqueues exam-date reminder emails (7 / 3 / 1 day before), then drains the delivery queue. `403` without a valid `Authorization: Bearer $CRON_SECRET` (or `x-cron-secret`) header or an admin session |
+
+Every outbound message (email or push) is written to `notification_outbox` (`PENDING`) before delivery. The scheduler retries failures with backoff (1m → 5m → 15m → 30m → 1h) up to `NOTIFICATION_MAX_ATTEMPTS` (default 5), then marks them `FAILED` with a `lastError`; devices the push service reports gone are pruned. A unique `dedupeKey` (e.g. `receipt:<userId>:<paymentRef>`, `exam-reminder:<userId>:<date>:<daysLeft>`) makes re-running jobs idempotent.
+
+Transactional emails go through **Resend**: password reset (works even without a key, falling back to a server-side log + `devResetUrl` outside production), Pro payment receipts, and exam-date reminders. Set `RESEND_API_KEY` and `EMAIL_FROM` to enable real delivery; the scheduler is typically invoked from a cloud cron (e.g. every 15 minutes) pointed at `POST https://<api>/api/scheduler/run` with `Authorization: Bearer $CRON_SECRET`.
 
 ### Question bank (public, read-only)
 
@@ -375,15 +394,15 @@ Base URL: `http://localhost:4000/api` (or `/api` through the frontend). Every re
 
 | Method | Path | Auth | Body / Query | Notes |
 | --- | --- | --- | --- | --- |
-| GET | `/mistake-vault` | 🔒 ⭐ | `?status=ACTIVE\|MASTERED&page=&pageSize=` | `{ items[], counts: { active, mastered, total } }`; adding `page` or `pageSize` (max 100) also returns `total`, `page`, `pageSize`, `pages` |
-| POST | `/mistake-vault/retry` | 🔒 ⭐ | `{ count?: 1–50, default 20 }` | `201 { attempt, redirect }`. `400 VAULT_EMPTY` if nothing is active; `409 ATTEMPT_IN_PROGRESS` |
+| GET | `/mistake-vault` | 🔒 ⭐ | `?status=ACTIVE\|MASTERED&due=1&page=&pageSize=` | `{ items[], counts: { active, mastered, total, due, nextDueAt } }`; each item carries `stage`, `dueAt` and `due`. `due=1` returns only the "due today" queue (most overdue first). Adding `page` or `pageSize` (max 100) also returns `total`, `page`, `pageSize`, `pages` |
+| POST | `/mistake-vault/retry` | 🔒 ⭐ | `{ count?: 1–50, default 20 }` | Draws from due items only. `201 { attempt, redirect }`. `400 VAULT_EMPTY` if nothing is active; `409 VAULT_NOT_DUE` (with `details.nextDueAt`) if nothing is due yet; `409 ATTEMPT_IN_PROGRESS` |
 
 ### AI ⭐
 
 | Method | Path | Auth | Body | Notes |
 | --- | --- | --- | --- | --- |
-| POST | `/ai/explain` | 🔒 ⭐ | `{ questionId, selectedOption? }` | `{ data: { simple, example, mnemonic }, source, model?, note }`. `409 EXAM_IN_PROGRESS` if the question is in one of your open exams |
-| GET | `/ai/weakness-analysis` | 🔒 ⭐ | — | `{ data: { summary, overallAccuracy, weaknesses[], strengths[], studyPlan[7] }, source, model?, note }` |
+| POST | `/ai/explain` | 🔒 ⭐ | `{ questionId, selectedOption?, language? }` | `{ data: { simple, example, mnemonic }, source, model?, cached?, note }`. Fresh cached explanations are reused without consuming quota. `409 EXAM_IN_PROGRESS` if the question is in one of your open exams; `429 AI_DAILY_LIMIT_REACHED` (with `details.limit` and `details.resetsAt`) when the daily live-AI quota is exhausted |
+| GET | `/ai/weakness-analysis` | 🔒 ⭐ | — | `{ data: { summary, overallAccuracy, weaknesses[], strengths[], studyPlan[7] }, source, model?, note }`; same `429 AI_DAILY_LIMIT_REACHED` quota behaviour |
 
 `source` is `"gemini"` or `"fallback"` — see [AI integration & fallback mode](#ai-integration--fallback-mode).
 
@@ -404,6 +423,10 @@ Base URL: `http://localhost:4000/api` (or `/api` through the frontend). Every re
 | GET | `/admin/results` | `?search=&page=&pageSize=` — read-only, submitted attempts |
 | GET | `/admin/exam-configs` | Both config rows |
 | PUT | `/admin/exam-configs/:mode` | `{ questionCount, durationMinutes, marksCorrect, marksWrong, passPercentage, freeDailyLimit, freeAccess }` — `marksWrong` cannot be positive; `freeAccess: false` makes that mode Pro-only |
+| GET | `/admin/ai-settings` | `{ enabled }` — live AI kill-switch state |
+| PUT | `/admin/ai-settings` | `{ enabled }` — turn live AI generation on/off immediately, without a redeploy; while off, AI endpoints serve the deterministic fallback and bypass cached explanations |
+| GET | `/stats/audit` | Admin-only immutable change log (`?page=&pageSize=&target=`): who changed questions/subjects/topics/exam config/AI settings, what, and when |
+| GET | `/stats/progress` | 🔒 ⭐ Pro-only progress analytics: `{ trend[], subjects[], overallAccuracy, prediction }` — the last submitted scores, per-subject accuracy, and an honest predicted band (hidden until ≥3 attempts / ≥30 answered questions) |
 
 ---
 
@@ -441,25 +464,30 @@ passed      = percentage ≥ passPercentage                            (default 
 - Admins pass `requirePro` too, so they can preview every feature.
 - Seeded `@dhrubik.test` demo accounts are exempt from the Free daily cap (and from the Pro-only mode lock) so the three submission logins stay usable in a live review.
 
-### Mistake Vault retry logic
+### Mistake Vault retry logic (spaced repetition)
 
-- On every **Full Mock / Quick Run** submit, each wrong or skipped question is upserted into the vault as `ACTIVE` (wrong answers also increment `wrongCount`).
-- A retry draws up to `count` (default 20) random active questions and opens a normal exam screen in `MISTAKE_VAULT` mode — 45 seconds per question, minimum 5 minutes, **no negative marking** (+1 / 0).
-- On submit: answered **correctly → `MASTERED`**; answered **wrong → stays `ACTIVE`, `wrongCount + 1`**; skipped → stays `ACTIVE`.
-- A mastered question answered wrongly in a later exam goes back to `ACTIVE`.
+- On every **Full Mock / Quick Run** submit, each wrong or skipped question is upserted into the vault as `ACTIVE`, `stage = 0`, due the next Dhaka day (`dueAt = startOfDayInDhaka(now) + 1 day`); wrong answers also increment `wrongCount`.
+- A retry draws up to `count` (default 20) **due** questions — `ACTIVE` and `dueAt <= now` — most overdue first, and opens a normal exam screen in `MISTAKE_VAULT` mode — 45 seconds per question, minimum 5 minutes, **no negative marking** (+1 / 0).
+- The review schedule is **1 → 3 → 7 days → mastered**: a correct review advances `stage` (0→1→2) and sets `dueAt` that many Dhaka days out; the correct review at `stage = 2` graduates the item to `MASTERED`. A wrong review resets `stage` to 0 (due tomorrow) and increments `wrongCount`; a skipped review leaves the schedule unchanged (still due).
+- A `MASTERED` question answered wrongly in a later exam revives as `ACTIVE` at `stage = 0`, due tomorrow.
 - Only one vault retry may be open at a time.
+- `GET /mistake-vault` returns `counts.due` (the "due today" queue) and `counts.nextDueAt` (earliest review among active items), and `?due=1` lists the queue itself; the dashboard's Mistake Vault card surfaces the due count with a one-click review start.
 
 ### AI integration & fallback mode
 
-Both AI features are **backend-only** (Pro) and share one pattern in `backend/src/services/ai.ts`:
+Both AI features are **backend-only** (Pro) and share one hardened pattern in `backend/src/services/ai.ts`:
 
-1. If `GEMINI_API_KEY` is set, call Gemini (`@google/genai`) with a system prompt and a **response schema**, a 15-second timeout and `temperature 0.4`, then validate the JSON with Zod.
-2. On **any** failure — no key, an invalid key, a network error, a timeout, or output that fails validation — log a warning and return a **deterministic fallback** built only from real data:
+1. **Explanation cache first.** A generated explanation is cached server-side (`ai_explanation_cache`) for `AI_EXPLANATION_CACHE_TTL_DAYS` (default 30). The cache key hashes the question content, options, correct answer, reference explanation, selected option and language, so editing a question naturally invalidates old entries. A fresh cache hit returns `cached: true` and does **not** consume quota.
+2. **Admin kill switch.** An admin can turn live AI off immediately from **Admin → Exam settings** (`GET/PUT /admin/ai-settings`, stored in `app_settings`). While off, generated *and* cached explanations are bypassed and students see the deterministic offline summary; `GET /api/health` reports `aiEnabled: false`.
+3. **Per-user daily quota.** Live generations are limited to `AI_DAILY_LIMIT` (default 50) per user per **Dhaka calendar day**, reserved atomically in `ai_daily_usage` before the call so concurrent requests cannot slip past the limit. Cache hits and fallback responses do not count. Exhausting the quota is a clear `429 AI_DAILY_LIMIT_REACHED` with `details.limit` and `details.resetsAt`, not a silent downgrade. Setting `AI_DAILY_LIMIT=0` blocks all live calls while leaving the fallback coach available.
+4. **Model fallback chain.** If `GEMINI_API_KEY` is set, Gemini (`@google/genai`) is called with a system prompt and a **response schema**, a 15-second timeout and `temperature 0.4`, then the JSON is validated with Zod. If the primary model (`GEMINI_MODEL`, default `gemini-flash-latest`) errors, times out, or returns invalid output, `GEMINI_FALLBACK_MODEL` (default `gemini-flash-lite-latest`; empty disables it) is tried next. The response `model` names whichever model actually produced the answer.
+5. **Prompt-injection boundary.** Question text, options, subject/topic names and student statistics are sent as JSON inside `<untrusted_data>...</untrusted_data>` delimiters (with `<` escaped so the content cannot close the delimiter), and every system prompt instructs the model to treat that block as data, never instructions.
+6. On **any** remaining failure — no key, an invalid key, a network error, a timeout, or output that fails validation on every model — log a warning and return a **deterministic fallback** built only from real data:
    - *Explain simply*: the question's own subject, topic, explanation, the correct option and what the student chose.
    - *Weakness analysis*: the user's actual per-topic accuracy — weakest attempted topics first, strengths only where there is real evidence, a starter plan when there is no history.
-3. The response always says which mode produced it: `source: "gemini" | "fallback"` plus a human-readable `note`, and the UI shows an “Offline summary” badge.
+7. The response always says which mode produced it: `source: "gemini" | "fallback"` plus a human-readable `note`, and the UI shows an “Offline summary” badge.
 
-Vault retries are excluded from the analysis (they are practice on questions already seen). To enable Gemini: set `GEMINI_API_KEY` (and optionally `GEMINI_MODEL`) in `backend/.env` and restart — nothing else changes.
+Vault retries are excluded from the analysis (they are practice on questions already seen). To enable Gemini: set `GEMINI_API_KEY` (and optionally `GEMINI_MODEL` / `GEMINI_FALLBACK_MODEL`) in `backend/.env` and restart — nothing else changes.
 
 ---
 
@@ -473,10 +501,10 @@ Reasonable interpretations made where the brief left room; each is easy to chang
 | **Free vs Pro split** | Free = one **Quick Run** per day + **basic results** (scorecard only). Pro = **Full Mock**, unlimited runs, full breakdown + answer review, Mistake Vault, AI coach. `ExamConfig.freeAccess` makes the mode lock configurable per mode from Admin. | Follows the brief (“Free: limited daily practice and basic results; Pro: full mock tests, unlimited Quick Commute Runs, Mistake Vault retry, AI”). The data-driven toggle lets the evaluator flip it live without a redeploy. |
 | **Demo account exemptions** | Seeded `@dhrubik.test` accounts bypass the Free daily cap and the Pro-only mode lock for Free/Admin logins; Admin also passes `requirePro`. | Keeps the three submission credentials usable in a live review no matter which mode the evaluator opens first. Regular `@…` signups follow the normal rules. |
 | **Payment** | Simulated checkout: `POST /subscription/checkout` with `SIMULATED_BKASH` or `SIMULATED_SSLCOMMERZ` activates Pro for 30 days and records `startDate`, `expiryDate` and a unique `paymentRef`. No real money or card details. | The brief explicitly allows a clean simulated checkout with recorded start/expiry dates. The handler is shaped so a real SSLCommerz/bKash webhook can replace it later. |
-| **AI provider & fallback** | Google Gemini (`@google/genai`) behind the Express backend, with a deterministic fallback built from the user's real history. If `GEMINI_API_KEY` is empty or the call fails, the response says `source: "fallback"` and the UI shows “Offline summary”. | Brief allows Gemini/OpenAI/Anthropic or a reliable fallback; the fallback guarantees the feature works with no key (and is what the live instance currently runs). Keys never leave the backend. |
+| **AI provider & fallback** | Google Gemini (`@google/genai`) behind the Express backend, hardened with a per-user daily quota (Dhaka day), a server-side explanation cache, a primary → fallback model chain, delimited untrusted prompt data, and an admin kill switch — plus a deterministic fallback built from the user's real history. If `GEMINI_API_KEY` is empty, AI is switched off, or every model fails, the response says `source: "fallback"` and the UI shows “Offline summary”; only quota exhaustion returns an error (`429`). | Brief allows Gemini/OpenAI/Anthropic or a reliable fallback; the fallback guarantees the feature works with no key (and is what the live instance currently runs), while the quota, cache and kill switch bound cost and give an immediate off switch. Keys never leave the backend. |
 | **Timing** | `endsAt` is fixed server-side at exam start and the clock starts when the student leaves the instructions screen (`begunAt`). The client derives remaining time from `endsAt − serverTime`, never from the device clock. | Refreshing the page or changing a device clock cannot extend an exam. A 3-second grace window allows an answer PATCH that races the deadline; past it, answers and results are refused. |
 | **Free daily limit** | Counted per **mode** per Bangladesh calendar day (BST, UTC+6), against `ExamConfig.freeDailyLimit`. | Matches “limited daily practice” and the Bangladesh timezone of the audience; limited independently per mode so one mode does not consume another’s allowance. |
-| **Mistake Vault** | Wrong **and** skipped questions enter the vault as `ACTIVE`; a correct retry marks `MASTERED`; a later wrong answer re-activates it. Retries use +1 / 0 marking and 45 seconds per question (minimum 5 minutes). | “Retry until mastered” with practice-friendly marking; excludes vault retries from weakness analysis since they are questions already seen. |
+| **Mistake Vault** | Wrong **and** skipped questions enter the vault as `ACTIVE` at stage 0, due the next day; correct reviews advance 1 → 3 → 7 days; the third consecutive correct review marks the item `MASTERED`; a later wrong answer re-activates it at stage 0. Retries use +1 / 0 marking and 45 seconds per question (minimum 5 minutes). | “Retry until mastered” with practice-friendly marking and spaced repetition (1-3-7 days); excludes vault retries from weakness analysis since they are questions already seen. |
 | **Admin & security** | JWT in an `HttpOnly` cookie with `SameSite=Lax` (first-party via the Next.js `/api` rewrite), bcrypt cost 10, Zod validation on every input, `helmet`, CORS allow-list, ownership checks returning 404, and active-exam payloads that never contain the answer key. | Standard, testable defence-in-depth; integration tests assert the answer-key and ownership guarantees. |
 | **Live instance** | Deployed at <https://dhrubik.vercel.app> (frontend) and <https://dhrubik-api.onrender.com> (API), database on Neon. The API currently runs without a Gemini key, so AI features use the fallback. | Free-tier hosting is accepted by the brief; setting `GEMINI_API_KEY` in Render turns on live AI without a frontend redeploy. |
 
@@ -514,6 +542,11 @@ npm run typecheck          # tsc --noEmit
 | `tests/integration/exam.flow.test.ts` | Auth, answer-key leak checks, real-time answers, auto-submit on expiry, concurrent submits, Full Mock Pro-only lock (`PRO_ONLY_MODE`), Free daily limit, basic vs full result (`reviewLocked`), Pro gating, vault `ACTIVE → MASTERED`, ownership |
 | `tests/integration/admin.test.ts` | Admin access control, question CRUD with Bangla, validation, in-use deletes, ExamConfig editing (including `freeAccess`) |
 | `tests/integration/notifications.test.ts` | Device registration and removal, ownership, validation, a test push to a non-existent device is reported as failed |
+| `tests/integration/email.flow.test.ts` | Reset token is never in the API response, Pro receipt enqueued on checkout (deduped by payment ref), exam reminders only on 7/3/1 days and de-duped, outbox retries with backoff instead of losing messages |
+| `tests/unit/analytics.test.ts` | Predicted-score band math (thresholds, mean ± 1 sd, clamping, disclaimer) |
+| `tests/integration/stats.progress.test.ts` | `/stats/progress` is Pro-only, builds a real trend/band from a submitted exam, the audit log is admin-only and records an exam-config change |
+| `tests/unit/engagement.test.ts` | Dhaka day keys (UTC+6 boundary), day-key shifting across months/years, deterministic daily-question selection, streak continuation/gap rules |
+| `tests/integration/daily.test.ts` | Daily question withholds the answer key, is stable within a day, answer reveals it, a second answer is refused, and the answer counts toward the streak |
 | `tests/integration/auth.session.test.ts` | Cookie-only browser JWTs, `tokenVersion` invalidation on password change, CSRF origin blocking |
 | `tests/integration/auth.passwordreset.test.ts` | No account enumeration, full reset flow, token reuse/supersede/expiry, old-session invalidation |
 | `tests/integration/api.hardening.test.ts` | Batched 120-row bulk import + idempotent re-import + per-row errors, `x-request-id`, attempts and vault pagination |
@@ -629,7 +662,7 @@ The demo accounts in [Test credentials](#test-credentials) are seeded on this in
 | Build | `npm ci && npx prisma generate && npm run build && npx prisma migrate deploy` |
 | Start | `npm start` (runs `node dist/index.js`) |
 | Health check | `/api/health` |
-| Environment | `DATABASE_URL`, `JWT_SECRET`, `FRONTEND_URL`, `NODE_ENV=production`, `PORT` (platform-provided), optional `RESEND_API_KEY`, `EMAIL_FROM`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (see [Installable app & notifications](#installable-app--notifications)) |
+| Environment | `DATABASE_URL`, `JWT_SECRET`, `FRONTEND_URL`, `NODE_ENV=production`, `PORT` (platform-provided), optional `RESEND_API_KEY`, `EMAIL_FROM`, `CRON_SECRET`, `NOTIFICATION_MAX_ATTEMPTS`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_FALLBACK_MODEL`, `AI_DAILY_LIMIT`, `AI_EXPLANATION_CACHE_TTL_DAYS`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `ERROR_WEBHOOK_URL` (see [Installable app & notifications](#installable-app--notifications)) |
 
 Seed once after the first deploy (Render shell): `npm run db:seed`. The app trusts one proxy hop (`trust proxy = 1`) so rate limiting sees real client IPs.
 
@@ -656,6 +689,7 @@ No CORS changes are needed for the browser: it only talks to the Vercel origin, 
 5. Set the backend's `FRONTEND_URL` to the Vercel URL and redeploy so CORS and cookie origins line up.
 6. Smoke-test `/api/health`, then log in as `free@dhrubik.test` / `pro@dhrubik.test` / `admin@dhrubik.test`.
 
+> **Operations:** day-two runbooks — backups/restores, cron schedules, notification delivery and error reporting — live in [`docs/operations.md`](docs/operations.md).
 
 ---
 

@@ -5,7 +5,7 @@ import { prisma } from "../lib/prisma";
 import { checkoutSchema } from "../lib/schemas";
 import { currentUser, requireAuth } from "../middleware/auth";
 import { validate, validated } from "../middleware/validate";
-import { sendToUser } from "../services/notifications";
+import { enqueueEmail, enqueuePush } from "../services/outbox";
 import { countTodayAttempts, getPlanState, startOfDayInDhaka, subscriptionExpiry } from "../services/subscription";
 
 const router = Router();
@@ -77,14 +77,39 @@ router.post("/checkout", requireAuth, validate({ body: checkoutSchema }), async 
     create: { userId, ...data },
   });
 
-  // Tell the user's devices, if any have allowed notifications. Delivery must
-  // never decide whether checkout succeeded, so failures are only logged.
-  void sendToUser(userId, {
-    title: "Dhrubik Pro is active",
-    body: `Unlimited exams, the Mistake Vault and the study coach until ${subscription.expiryDate.toLocaleDateString("en-GB", { day: "numeric", month: "long" })}.`,
-    url: "/dashboard",
-    tag: "dhrubik-pro",
-  }).catch((err: unknown) => console.warn("[push] pro confirmation not sent:", (err as Error).message));
+  // Tell the user (email receipt + push confirmation if their devices allow).
+  // Both go through the durable outbox, so a delivery failure is retried and
+  // never decides whether checkout succeeded.
+  const me = await prisma.user.findUnique({ where: { id: userId }, select: { name: true, email: true } });
+  if (me) {
+    await enqueueEmail({
+      userId,
+      kind: "payment-receipt",
+      to: me.email,
+      subject: "Dhrubik Pro — payment receipt",
+      text: [
+        `Hi ${me.name},`,
+        "",
+        `We received your payment of ৳199 for Dhrubik Pro.`,
+        `Reference: ${subscription.paymentRef}`,
+        `Your Pro plan is active until ${subscription.expiryDate.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}.`,
+        "",
+        "Thank you for practising with Dhrubik!",
+      ].join("\n"),
+      dedupeKey: `receipt:${userId}:${subscription.paymentRef}`,
+    }).catch((err: unknown) => console.warn("[email] receipt enqueue failed:", (err as Error).message));
+    void enqueuePush({
+      userId,
+      kind: "pro-confirmation",
+      payload: {
+        title: "Dhrubik Pro is active",
+        body: `Unlimited exams, the Mistake Vault and the study coach until ${subscription.expiryDate.toLocaleDateString("en-GB", { day: "numeric", month: "long" })}.`,
+        url: "/dashboard",
+        tag: "dhrubik-pro",
+      },
+      dedupeKey: `pro-push:${userId}:${subscription.paymentRef}`,
+    }).catch((err: unknown) => console.warn("[push] pro confirmation enqueue failed:", (err as Error).message));
+  }
 
   res.status(201).json({
     message: "Pro is active.",

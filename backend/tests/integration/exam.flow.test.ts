@@ -240,6 +240,18 @@ describe("exam lifecycle over HTTP", () => {
     expect(beforeRetry.body.counts).toMatchObject({ active: 50, mastered: 0 });
     const priorCount = new Map<string, number>(beforeRetry.body.items.map((i: { questionId: string; wrongCount: number }) => [i.questionId, i.wrongCount]));
 
+    // Spaced repetition: fresh misses are not due for a day, so a retry is
+    // blocked until the schedule releases them.
+    expect(beforeRetry.body.counts.due).toBe(0);
+    const notDue = await api("post", "/api/mistake-vault/retry", u.token, { count: 12 });
+    expect(notDue.status).toBe(409);
+    expect(notDue.body.code).toBe("VAULT_NOT_DUE");
+    expect(new Date(notDue.body.details.nextDueAt).getTime()).toBeGreaterThan(Date.now());
+
+    // Fast-forward: treat these items as stage-2 veterans that are due now,
+    // so one correct review in the retry graduates them to MASTERED.
+    await prisma.mistakeVault.updateMany({ where: { userId: u.userId, status: "ACTIVE" }, data: { stage: 2, dueAt: new Date() } });
+
     const retry = await api("post", "/api/mistake-vault/retry", u.token, { count: 12 });
     expect(retry.status).toBe(201);
     expect(retry.body.attempt.mode).toBe("MISTAKE_VAULT");

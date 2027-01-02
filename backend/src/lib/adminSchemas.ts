@@ -80,3 +80,19 @@ export const adminExamConfigSchema = z.object({
 export const adminModeParamSchema = z.object({ mode: z.enum(CONFIG_MODES) });
 
 export type AdminExamConfig = z.infer<typeof adminExamConfigSchema>;
+
+// ── Admin: AI kill switch ────────────────────────────────────────────────────
+
+export const adminAiSettingsSchema = z.object({
+  enabled: z.boolean(),
+});
+
+export type AdminAiSettings = z.infer<typeof adminAiSettingsSchema>;
+
+// ── Admin: audit log query ───────────────────────────────────────────────────
+
+export const adminAuditQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).optional(),
+  pageSize: z.coerce.number().int().min(1).max(100).optional(),
+  target: z.enum(["question", "subject", "topic", "exam-config", "ai-settings"]).optional(),
+});

@@ -1,5 +1,10 @@
 import { Router } from "express";
 import { prisma } from "../lib/prisma";
+import { currentUser, requireAdmin, requireAuth, requirePro } from "../middleware/auth";
+import { validate, validated } from "../middleware/validate";
+import { adminAuditQuerySchema } from "../lib/adminSchemas";
+import { listAuditLogs } from "../services/audit";
+import { getProgressReport } from "../services/analytics";
 
 const router = Router();
 
@@ -17,6 +22,23 @@ router.get("/public", async (_req, res) => {
     }),
   ]);
   res.json({ mocksTaken, questionsAnswered });
+});
+
+/** Progress analytics: score trend, per-subject accuracy, predicted band. Pro-only. */
+router.get("/progress", requireAuth, requirePro, async (_req, res) => {
+  res.json(await getProgressReport(currentUser(res).id));
+});
+
+/** Admin audit trail of question bank / config changes. */
+router.get("/audit", requireAuth, requireAdmin, validate({ query: adminAuditQuerySchema }), async (_req, res) => {
+  const { query } = validated<unknown, Record<string, string>, { page?: number; pageSize?: number; target?: string }>(res);
+  res.json(
+    await listAuditLogs({
+      page: query.page ?? 1,
+      pageSize: query.pageSize ?? 20,
+      target: query.target ?? undefined,
+    }),
+  );
 });
 
 export default router;

@@ -89,6 +89,9 @@ export const vaultStatusSchema = z.object({
 
 export const vaultListQuerySchema = z.object({
   status: z.enum(["ACTIVE", "MASTERED"]).optional(),
+  // The "due today" queue: ACTIVE items whose dueAt has passed. A 2-value
+  // string enum — z.coerce.boolean() would treat "false" as truthy.
+  due: z.enum(["1", "true"]).optional(),
   // Optional: when omitted the whole list is returned (existing behaviour).
   page: z.coerce.number().int().min(1).optional(),
   pageSize: z.coerce.number().int().min(1).max(100).optional(),

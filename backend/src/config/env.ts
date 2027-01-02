@@ -15,8 +15,23 @@ const envSchema = z.object({
   // Optional: when empty the AI service runs in deterministic fallback mode.
   GEMINI_API_KEY: z.string().default(""),
   GEMINI_MODEL: z.string().default("gemini-flash-latest"),
+  // Tried when the primary model errors, times out, or returns invalid JSON.
+  // Set to an empty string to disable model fallback.
+  GEMINI_FALLBACK_MODEL: z.string().default("gemini-flash-lite-latest"),
+  // Actual Gemini calls allowed per user per Dhaka calendar day. Cache hits
+  // and deterministic fallback responses do not consume quota. 0 blocks all
+  // live AI calls while leaving the fallback coach available.
+  AI_DAILY_LIMIT: z.coerce.number().int().min(0).max(10000).default(50),
+  // How long a generated question explanation may be reused.
+  AI_EXPLANATION_CACHE_TTL_DAYS: z.coerce.number().int().min(1).max(365).default(30),
   // Optional: Resend API key for password-reset emails. Empty = link is logged server-side.
   RESEND_API_KEY: z.string().default(""),
+  // Optional: protects the scheduled notification job endpoint.
+  // Empty disables the endpoint (it still requires an admin session, if any).
+  CRON_SECRET: z.string().default(""),
+  // How many delivery attempts a notification may receive before it is
+  // marked FAILED for good.
+  NOTIFICATION_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(20).default(5),
   EMAIL_FROM: z.string().default("Dhrubik <onboarding@resend.dev>"),
   // Optional: web push. Generate a pair with `npx web-push generate-vapid-keys`.
   // With either key empty the notification feature is reported as off.
@@ -24,6 +39,9 @@ const envSchema = z.object({
   VAPID_PRIVATE_KEY: z.string().default(""),
   // How the push service can reach this server if something goes wrong.
   VAPID_SUBJECT: z.string().default("mailto:admin@example.com"),
+  // Optional: POST target for unhandled server errors (Sentry store endpoint
+  // or any JSON collector). Empty = logging only.
+  ERROR_WEBHOOK_URL: z.string().default(""),
 });
 
 export type Env = z.infer<typeof envSchema>;

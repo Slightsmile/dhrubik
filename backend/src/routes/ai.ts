@@ -36,13 +36,16 @@ router.post("/explain", validate({ body: explainSchema }), async (_req, res) => 
     throw new ApiError(409, "Finish the exam in progress before asking about its questions", undefined, "EXAM_IN_PROGRESS");
   }
 
-  res.json(await explainQuestion(toExplainInput(question, body.selectedOption ?? null, body.language ?? "en")));
+  res.json(
+    await explainQuestion(toExplainInput(question, body.selectedOption ?? null, body.language ?? "en"), { userId }),
+  );
 });
 
 /** Weakness report + personalised 7-day study plan from the user's history. */
 router.get("/weakness-analysis", async (_req, res) => {
-  const stats = await getUserStats(currentUser(res).id);
-  res.json(await analyzeWeakness(stats));
+  const userId = currentUser(res).id;
+  const stats = await getUserStats(userId);
+  res.json(await analyzeWeakness(stats, { userId }));
 });
 
 function toExplainInput(
@@ -51,6 +54,7 @@ function toExplainInput(
   language: "en" | "bn",
 ) {
   return {
+    questionId: q.id,
     question: q.question,
     optionA: q.optionA,
     optionB: q.optionB,

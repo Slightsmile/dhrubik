@@ -6,6 +6,7 @@ import { getEnv } from "./config/env";
 import { errorHandler, notFoundHandler } from "./lib/errors";
 import { originCheck } from "./middleware/csrf";
 import { requestLogger } from "./middleware/requestLogger";
+import { getAiEnabled } from "./services/appSettings";
 import { aiLimiter, apiLimiter, authLimiter } from "./middleware/rateLimit";
 import adminRoutes from "./routes/admin";
 import aiRoutes from "./routes/ai";
@@ -13,7 +14,9 @@ import authRoutes from "./routes/auth";
 import examRoutes from "./routes/exams";
 import mistakeVaultRoutes from "./routes/mistakeVault";
 import notificationRoutes from "./routes/notifications";
+import dailyRoutes from "./routes/daily";
 import profileRoutes from "./routes/profile";
+import schedulerRoutes from "./routes/scheduler";
 import questionRoutes from "./routes/questions";
 import statsRoutes from "./routes/stats";
 import subscriptionRoutes from "./routes/subscription";
@@ -41,8 +44,11 @@ export function createApp() {
   app.use("/api/ai", aiLimiter);
   app.use("/api", apiLimiter);
 
-  app.get("/api/health", (_req, res) => {
-    res.json({ status: "ok", time: new Date().toISOString(), aiEnabled: env.GEMINI_API_KEY.trim().length > 0 });
+  app.get("/api/health", async (_req, res) => {
+    const configured = env.GEMINI_API_KEY.trim().length > 0;
+    // Health must stay answerable even if the settings lookup fails.
+    const aiEnabled = configured ? await getAiEnabled().catch(() => false) : false;
+    res.json({ status: "ok", time: new Date().toISOString(), aiEnabled });
   });
 
   app.use("/api/auth", authRoutes);
@@ -52,7 +58,9 @@ export function createApp() {
   app.use("/api/stats", statsRoutes);
   app.use("/api/exams", examRoutes);
   app.use("/api/mistake-vault", mistakeVaultRoutes);
+  app.use("/api/daily", dailyRoutes);
   app.use("/api/notifications", notificationRoutes);
+  app.use("/api/scheduler", schedulerRoutes);
   app.use("/api/ai", aiRoutes);
   app.use("/api/admin", adminRoutes);
 
