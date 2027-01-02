@@ -526,8 +526,8 @@ Created by `npm run db:seed`. The password for all three is **`Password123!`** (
 
 ```bash
 cd backend
-npm run test:unit          # 53 unit tests — no database needed
-npm run test               # 92 tests: 53 unit + 39 integration against PostgreSQL
+npm run test:unit          # 64 unit tests — no database needed
+npm run test               # 118 tests: 64 unit + 54 integration across 18 files against PostgreSQL
 npm run test:coverage      # same suite with v8 coverage + thresholds on the core modules
 npm run typecheck          # tsc --noEmit
 ```
@@ -550,6 +550,8 @@ npm run typecheck          # tsc --noEmit
 | `tests/integration/auth.session.test.ts` | Cookie-only browser JWTs, `tokenVersion` invalidation on password change, CSRF origin blocking |
 | `tests/integration/auth.passwordreset.test.ts` | No account enumeration, full reset flow, token reuse/supersede/expiry, old-session invalidation |
 | `tests/integration/api.hardening.test.ts` | Batched 120-row bulk import + idempotent re-import + per-row errors, `x-request-id`, attempts and vault pagination |
+| `tests/integration/ai.hardening.test.ts` | AI quota, explanation cache, admin kill switch, fallback source labelling |
+| `tests/integration/vault.srs.test.ts` | Spaced-repetition schedule: 1 → 3 → 7 days, mastery after three correct reviews, wrong/skip resets |
 
 The integration suite needs a migrated, seeded database at `DATABASE_URL` (it tells you exactly what to run if it cannot find one). It creates its own uniquely named users and removes them afterwards. The suite runs files sequentially in a single worker (`vitest.config.ts`) so a hosted database such as Neon does not run out of connections; against a local PostgreSQL it finishes in a few seconds.
 
@@ -572,7 +574,7 @@ The Playwright suite needs a migrated, seeded PostgreSQL (same `DATABASE_URL` as
 
 ### CI
 
-`.github/workflows/ci.yml` runs on every push/PR to `main`: the backend job (Postgres 16 service, migrate + seed, typecheck, 92 tests with coverage thresholds, build), the frontend job (typecheck, lint, 11 Vitest tests, production build) and an E2E job (Playwright against both servers). Coverage gates the core modules (`scoring`, `examUtils`, `csv`, `auth`, `ai`, `passwordReset`, `csrf`) at ≥85% statements/lines, ≥75% branches, ≥90% functions (currently ~92% lines overall).
+`.github/workflows/ci.yml` runs on every push/PR to `main`: the backend job (Postgres 16 service, migrate + seed, typecheck, 118 tests with coverage thresholds, build), the frontend job (typecheck, lint, 11 Vitest tests, production build) and an E2E job (Playwright against both servers). Coverage gates the core modules (`scoring`, `examUtils`, `csv`, `auth`, `ai`, `passwordReset`, `csrf`) at ≥85% statements/lines, ≥75% branches, ≥90% functions (currently ~92% lines overall).
 
 ---
 
