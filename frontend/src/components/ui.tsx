@@ -40,8 +40,19 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 
 export function Button({ variant = "primary", size = "md", loading = false, className = "", children, disabled, ...rest }: ButtonProps) {
   return (
-    <button className={buttonClasses(variant, size, className)} disabled={disabled || loading} {...rest}>
-      {loading && <LoaderCircle className="size-4 animate-spin motion-enter" aria-hidden />}
+    <button
+      // While loading, the spinner replaces any leading icon in `children`
+      // so the button never shows two icons at once.
+      className={buttonClasses(variant, size, cn(className, loading && "[&>svg]:hidden"))}
+      disabled={disabled || loading}
+      aria-busy={loading || undefined}
+      {...rest}
+    >
+      {loading && (
+        <span className="inline-flex shrink-0" aria-hidden>
+          <LoaderCircle className="size-4 animate-spin" />
+        </span>
+      )}
       {children}
     </button>
   );
