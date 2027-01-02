@@ -14,6 +14,9 @@ const envSchema = z.object({
   JWT_EXPIRES_IN: z.string().default("7d"),
   // Optional: when empty the AI service runs in deterministic fallback mode.
   GEMINI_API_KEY: z.string().default(""),
+  // REST version prefix used when calling Gemini. @google/genai 3.x defaults
+  // to v1, but the "-latest" model aliases only exist on v1beta.
+  GEMINI_API_VERSION: z.string().default("v1beta"),
   GEMINI_MODEL: z.string().default("gemini-flash-latest"),
   // Tried when the primary model errors, times out, or returns invalid JSON.
   // Set to an empty string to disable model fallback.

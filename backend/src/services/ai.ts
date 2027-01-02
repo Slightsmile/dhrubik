@@ -132,7 +132,7 @@ export async function reserveAiQuota(
 /** One structured Gemini call with a hard timeout. Throws on any failure. */
 async function geminiJson(model: string, systemInstruction: string, prompt: string, responseSchema: Schema): Promise<unknown> {
   const env = getEnv();
-  const ai = new GoogleGenAI({ apiKey: env.GEMINI_API_KEY });
+  const ai = new GoogleGenAI({ apiKey: env.GEMINI_API_KEY, apiVersion: env.GEMINI_API_VERSION });
   const response = await ai.models.generateContent({
     model,
     contents: prompt,
